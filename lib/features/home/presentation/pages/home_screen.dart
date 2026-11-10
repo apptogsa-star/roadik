@@ -1,0 +1,217 @@
+import 'package:roadik/config/routes/app_routes.dart';
+import 'package:roadik/core/theme/app_theme.dart';
+import 'package:roadik/core/utils/app_sizes.dart';
+import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/widgets/home_shimmer_widget.dart';
+import 'package:roadik/core/widgets/section_header.dart';
+import 'package:roadik/features/home/presentation/cubit/home_cubit.dart';
+import 'package:roadik/features/home/presentation/cubit/home_state.dart';
+import 'package:roadik/features/home/presentation/widgets/banners.dart';
+import 'package:roadik/features/home/presentation/widgets/emergency_quick_dial_sheet.dart';
+import 'package:roadik/features/home/presentation/widgets/explore_car_brands_section.dart';
+import 'package:roadik/features/home/presentation/widgets/header.dart';
+import 'package:roadik/features/home/presentation/widgets/home_dynamic_section.dart';
+import 'package:roadik/features/home/presentation/widgets/roadik_categories_grid.dart';
+import 'package:roadik/features/home/presentation/widgets/roadik_drawer.dart';
+import 'package:roadik/features/home/presentation/widgets/roadik_reels_horizontal_feed.dart';
+import 'package:roadik/features/products/presentation/widgets/products_horizontal_list.dart';
+import 'package:roadik/features/profile/presentation/cubit/profile_cubit.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen>
+    with AutomaticKeepAliveClientMixin {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final cubit = context.read<HomeCubit>();
+      if (cubit.state.categories.isEmpty) {
+        cubit.initializeHome();
+      }
+      context.read<ProfileCubit>().loadProfile();
+    });
+
+    _scrollController.addListener(_onLoading);
+  }
+
+  void _onLoading() {
+    if (context.read<HomeCubit>().state.homePayload != null) return;
+    final maxScroll = _scrollController.position.maxScrollExtent;
+    final currentScroll = _scrollController.position.pixels;
+    if (maxScroll - currentScroll <= 200) {
+      context.read<HomeCubit>().getProducts();
+    }
+  }
+
+  Future<void> _onRefresh() async {
+    await context.read<HomeCubit>().initializeHome();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      key: _scaffoldKey,
+      drawer: const RoadikDrawer(),
+      backgroundColor: theme.scaffoldBackgroundColor,
+      body: Stack(
+        children: [
+          SafeArea(
+            child: RefreshIndicator(
+              onRefresh: _onRefresh,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                controller: _scrollController,
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Header(
+                      onOpenDrawer: () =>
+                          _scaffoldKey.currentState?.openDrawer(),
+                    ),
+                  ),
+                  BlocBuilder<HomeCubit, HomeState>(
+                    builder: (context, state) {
+                      if (_shouldShowInitialShimmer(state)) {
+                        return const SliverToBoxAdapter(
+                          child: HomeShimmerWidget(),
+                        );
+                      }
+
+                      final sections = state.homePayload?.sections ?? const [];
+                      if (state.homePayload != null && sections.isEmpty) {
+                        return SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(28.r),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.explore_outlined,
+                                    size: 42.r,
+                                    color: Colors.grey,
+                                  ),
+                                  AppSizes.h(12),
+                                  Text(
+                                    'لا توجد أقسام للعرض حاليًا',
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleMedium,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+
+                      if (state.homePayload != null) {
+                        return SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) => HomeDynamicSection(
+                              section: sections[index],
+                              contract: state.homePayload?.contract,
+                            ),
+                            childCount: sections.length,
+                          ),
+                        );
+                      }
+
+                      return SliverList(
+                        delegate: SliverChildListDelegate([
+                          // 1. Official Roadik 6 Categories Grid
+                          const RoadikCategoriesGrid(),
+                          AppSizes.h(16),
+
+                          // 2. Official "استكشف عربيتك" Brand Logos (Horizontal Scroll)
+                          const ExploreCarBrandsSection(),
+                          AppSizes.h(16),
+
+                          // 3. Official "أحدث الريلز"
+                          const RoadikReelsHorizontalFeed(),
+                          AppSizes.h(16),
+
+                          // 4. Promo Banner Slider (Underneath, single slider with images)
+                          HomePageBanners(banners: state.banners.data),
+                          AppSizes.h(16),
+
+                          // 5. Fallback Featured Products / Marketplace Items
+                          if (state.featuredProducts.isNotEmpty) ...[
+                            SectionHeader(
+                              title: AppStrings.latestProducts.tr(context),
+                              actionLabel: AppStrings.all.tr(context),
+                              onActionPressed: () {
+                                Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.categoryScreen,
+                                );
+                              },
+                            ),
+                            ProductsHorizontalList(
+                              products: state.featuredProducts,
+                            ),
+                          ],
+                          AppSizes.h(16),
+                          if (state.isLoading && state.page > 1)
+                            Padding(
+                              padding: EdgeInsets.all(16.r),
+                              child: const Center(
+                                child: CircularProgressIndicator(),
+                              ),
+                            )
+                          else
+                            AppSizes.h(20),
+                        ]),
+                      );
+                    },
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 80)),
+                ],
+              ),
+            ),
+          ),
+          // Floating Quick Gas Station Launcher (Reduced padding above bottom nav)
+          Positioned(
+            bottom: 68.h,
+            left: 16.w,
+            child: const EmergencyQuickDialFab(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool _shouldShowInitialShimmer(HomeState state) {
+    if (state.homePayload != null) return false;
+    return state.categories.isEmpty &&
+        state.banners.data.isEmpty &&
+        state.featuredProducts.isEmpty &&
+        state.isLoadingCategories;
+  }
+}

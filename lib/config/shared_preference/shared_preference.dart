@@ -1,0 +1,236 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+class AppPreferences {
+  AppPreferences._internal();
+
+  static final AppPreferences _instance = AppPreferences._internal();
+
+  factory AppPreferences() => _instance;
+
+  static SharedPreferences? _prefs;
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
+  static String? _secureToken;
+
+  static Future<void> init() async {
+    _prefs ??= await SharedPreferences.getInstance();
+    _secureToken = await _secureStorage.read(key: _tokenKey);
+
+    // Migrate tokens saved by older app builds from plain preferences.
+    final legacyToken = _prefs!.getString(_tokenKey);
+    if ((_secureToken == null || _secureToken!.isEmpty) &&
+        legacyToken != null &&
+        legacyToken.isNotEmpty) {
+      await _secureStorage.write(key: _tokenKey, value: legacyToken);
+      _secureToken = legacyToken;
+    }
+    await _prefs!.remove(_tokenKey);
+  }
+
+  Future<bool> setString(String key, String value) async {
+    return await _prefs!.setString(key, value);
+  }
+
+  String? getString(String key) {
+    return _prefs!.getString(key);
+  }
+
+  Future<bool> setBool(String key, bool value) async {
+    return await _prefs!.setBool(key, value);
+  }
+
+  bool? getBool(String key) {
+    return _prefs!.getBool(key);
+  }
+
+  Future<bool> setInt(String key, int value) async {
+    return await _prefs!.setInt(key, value);
+  }
+
+  int? getInt(String key) {
+    return _prefs!.getInt(key);
+  }
+
+  Future<bool> remove(String key) async {
+    return await _prefs!.remove(key);
+  }
+
+  Future<bool> clear() async {
+    return await _prefs!.clear();
+  }
+
+  static const String _tokenKey = 'token';
+  static const String _emailKey = 'email';
+  static const String _nameKey = 'name';
+  static const String _phoneKey = 'phone';
+  static const String _roleKey = 'role';
+  static const String _isLoggedInKey = 'is_logged_in';
+  static const String _defaultDashboardKey = 'default_dashboard';
+  static const String _isProviderKey = 'is_provider';
+  static const String _imageKey = 'image';
+  static const String _isGuestKey = 'is_guest';
+  static const String _guestTokenKey = 'guest_token';
+  static const String _expiredGuestTokenKey = 'expired_guest_token';
+  static const String _isOnboardingCompletedKey = 'is_onboarding_completed';
+
+  Future<void> saveToken(String token) async {
+    if (token.isEmpty) {
+      await clearToken();
+      return;
+    }
+    await _secureStorage.write(key: _tokenKey, value: token);
+    _secureToken = token;
+    await remove(_tokenKey);
+  }
+
+  String? get token => _secureToken;
+
+  Future<void> clearToken() async {
+    await _secureStorage.delete(key: _tokenKey);
+    _secureToken = null;
+    await remove(_tokenKey);
+  }
+
+  Future<void> saveEmail(String? email) async {
+    if (email == null) return;
+    await setString(_emailKey, email);
+  }
+
+  String? get email => getString(_emailKey);
+
+  Future<void> saveName(String? name) async {
+    if (name == null) return;
+    await setString(_nameKey, name);
+  }
+
+  String? get name => getString(_nameKey);
+
+  Future<void> savePhone(String? phone) async {
+    if (phone == null) return;
+    await setString(_phoneKey, phone);
+  }
+
+  String? get phone => getString(_phoneKey);
+
+  Future<void> saveImage(String? image) async {
+    if (image == null) return;
+    await setString(_imageKey, image);
+  }
+
+  String? get image => getString(_imageKey);
+
+  Future<void> saveRole(String? role) async {
+    if (role == null) return;
+    await setString(_roleKey, role);
+  }
+
+  String get role => getString(_roleKey) ?? 'user';
+
+  Future<void> saveUserData({
+    String? name,
+    String? email,
+    String? phone,
+    String? image,
+    String? role,
+    String? token,
+  }) async {
+    if (name != null) await saveName(name);
+    if (email != null) await saveEmail(email);
+    if (phone != null) await savePhone(phone);
+    if (image != null) await saveImage(image);
+    if (role != null) await saveRole(role);
+    if (token != null) await saveToken(token);
+  }
+
+  Future<void> saveDefaultDashboard(bool value) async {
+    await setBool(_defaultDashboardKey, value);
+  }
+
+  bool get defaultDashboard => getBool(_defaultDashboardKey) ?? false;
+
+  Future<void> setLoggedIn(bool value) async {
+    await setBool(_isLoggedInKey, value);
+  }
+
+  bool get isLoggedIn => getBool(_isLoggedInKey) ?? false;
+
+  Future<void> saveIsProvider(bool value) async {
+    await setBool(_isProviderKey, value);
+  }
+
+  bool get isProvider =>
+      (getBool(_isProviderKey) ?? false) || role == 'provider';
+
+  Future<void> logout() async {
+    final guestInfoCandidate = guestToken;
+    final expiredGuestInfoCandidate = expiredGuestToken;
+    await clearToken();
+    await clear();
+    if (guestInfoCandidate != null) {
+      await saveGuestToken(guestInfoCandidate);
+    }
+    if (expiredGuestInfoCandidate != null) {
+      await saveExpiredGuestToken(expiredGuestInfoCandidate);
+    }
+  }
+
+  Future<void> clearAuthSession() async {
+    await clearToken();
+    await Future.wait([
+      remove(_emailKey),
+      remove(_nameKey),
+      remove(_phoneKey),
+      remove(_roleKey),
+      remove(_imageKey),
+      remove(_defaultDashboardKey),
+      remove(_isProviderKey),
+      setLoggedIn(false),
+      setGuestMode(false),
+    ]);
+  }
+
+  // --- Guest Mode Methods ---
+
+  Future<void> setGuestMode(bool value) async {
+    await setBool(_isGuestKey, value);
+  }
+
+  bool get isGuest => getBool(_isGuestKey) ?? false;
+
+  Future<void> saveGuestToken(String token) async {
+    await setString(_guestTokenKey, token);
+  }
+
+  Future<void> clearGuestToken() async {
+    await remove(_guestTokenKey);
+  }
+
+  Future<void> saveExpiredGuestToken(String token) async {
+    await setString(_expiredGuestTokenKey, token);
+  }
+
+  Future<void> clearExpiredGuestToken() async {
+    await remove(_expiredGuestTokenKey);
+  }
+
+  bool get hasGuestToken => guestToken != null && guestToken!.isNotEmpty;
+
+  bool isValidGuestToken([String? token]) {
+    final value = token ?? guestToken;
+    return value != null && value.isNotEmpty;
+  }
+
+  String? get guestToken => getString(_guestTokenKey);
+
+  String? get expiredGuestToken => getString(_expiredGuestTokenKey);
+
+  bool get hasExpiredGuestToken => isValidGuestToken(expiredGuestToken);
+
+  // --- Onboarding ---
+
+  Future<void> setOnboardingCompleted(bool value) async {
+    await setBool(_isOnboardingCompletedKey, value);
+  }
+
+  bool get isOnboardingCompleted => getBool(_isOnboardingCompletedKey) ?? false;
+}

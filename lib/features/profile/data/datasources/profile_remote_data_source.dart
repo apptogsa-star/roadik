@@ -1,0 +1,129 @@
+import 'dart:io';
+import 'package:dio/dio.dart';
+import '../../../../core/constants/end_points.dart';
+import '../../../../core/errors/failures.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/api_exception.dart';
+import '../../../../core/network/api_response_parser.dart';
+import '../../../auth/data/models/user_model.dart';
+
+abstract class ProfileRemoteDataSource {
+  Future<UserModel> getProfile();
+  Future<UserModel> updateProfile({
+    String? name,
+    String? email,
+    String? phone,
+  });
+  Future<UserModel> uploadAvatar(File imageFile);
+}
+
+class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
+  final ApiClient apiClient;
+
+  ProfileRemoteDataSourceImpl({required this.apiClient});
+
+  @override
+  Future<UserModel> getProfile() async {
+    try {
+      final response = await apiClient.get(AppEndPoints.profileEndPoint);
+
+      return ApiResponseParser.requireData(
+        response,
+        parser: (data) => UserModel.fromJson(
+          data is Map<String, dynamic> ? data : Map<String, dynamic>.from(data as Map),
+        ),
+        fallbackMessage: 'Failed to load profile',
+      );
+    } on DioException catch (e) {
+      final exception = ApiResponseParser.exceptionFromDio(
+        e,
+        fallbackMessage: 'Failed to load profile',
+      );
+      if (exception.statusCode == 422) {
+        throw ValidationFailure(exception.message, errors: exception.errors);
+      }
+      throw ServerFailure(exception.message);
+    } on ApiException catch (e) {
+      throw ServerFailure(e.message);
+    } catch (e) {
+      throw ServerFailure(e.toString());
+    }
+  }
+
+  @override
+  Future<UserModel> updateProfile({
+    String? name,
+    String? email,
+    String? phone,
+  }) async {
+    try {
+      final response = await apiClient.put(
+        AppEndPoints.profileEndPoint,
+        data: {
+          if (name != null) 'name': name,
+          if (email != null) 'email': email,
+          if (phone != null) 'phone': phone,
+        },
+      );
+
+      return ApiResponseParser.requireData(
+        response,
+        parser: (data) => UserModel.fromJson(
+          data is Map<String, dynamic> ? data : Map<String, dynamic>.from(data as Map),
+        ),
+        fallbackMessage: 'Failed to update profile',
+      );
+    } on DioException catch (e) {
+      final exception = ApiResponseParser.exceptionFromDio(
+        e,
+        fallbackMessage: 'Failed to update profile',
+      );
+      if (exception.statusCode == 422) {
+        throw ValidationFailure(exception.message, errors: exception.errors);
+      }
+      throw ServerFailure(exception.message);
+    } on ApiException catch (e) {
+      throw ServerFailure(e.message);
+    } catch (e) {
+      throw ServerFailure(e.toString());
+    }
+  }
+
+  @override
+  Future<UserModel> uploadAvatar(File imageFile) async {
+    try {
+      final formData = FormData.fromMap({
+        'image': await MultipartFile.fromFile(
+          imageFile.path,
+          filename: imageFile.path.split('/').last,
+        ),
+      });
+
+      final response = await apiClient.post(
+        AppEndPoints.profileAvatarEndPoint,
+        data: formData,
+      );
+
+      return ApiResponseParser.requireData(
+        response,
+        parser: (data) => UserModel.fromJson(
+          data is Map<String, dynamic> ? data : Map<String, dynamic>.from(data as Map),
+        ),
+        fallbackMessage: 'Failed to upload avatar',
+      );
+    } on DioException catch (e) {
+      final exception = ApiResponseParser.exceptionFromDio(
+        e,
+        fallbackMessage: 'Failed to upload avatar',
+      );
+      if (exception.statusCode == 422) {
+        throw ValidationFailure(exception.message, errors: exception.errors);
+      }
+      throw ServerFailure(exception.message);
+    } on ApiException catch (e) {
+      throw ServerFailure(e.message);
+    } catch (e) {
+      throw ServerFailure(e.toString());
+    }
+  }
+}

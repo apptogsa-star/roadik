@@ -1,0 +1,122 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:roadik/config/shared_preference/shared_preference.dart';
+import 'package:roadik/features/cart/presentation/cubit/cart_cubit.dart';
+import 'features/my_orders/presentation/cubit/my_orders_cubit.dart';
+import 'core/localization/app_localizations.dart';
+import 'core/localization/localization_cubit.dart';
+import 'core/theme/theme_cubit.dart';
+import 'core/utils/app_strings.dart';
+import 'core/app_config/app_bootstrap_service.dart';
+import 'features/auth/presentation/cubit/auth_cubit.dart';
+import 'features/favorites/presentation/cubit/favorites_cubit.dart';
+import 'features/home/presentation/cubit/home_cubit.dart';
+import 'features/profile/presentation/cubit/profile_cubit.dart';
+import 'injection_container.dart' as di;
+import 'config/routes/app_routes.dart';
+import 'core/theme/app_theme.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'core/constants/app_features.dart';
+import 'core/navigation/app_navigator.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'dart:async';
+import 'core/network/fcm_service.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    await Firebase.initializeApp();
+  } catch (error) {
+    debugPrint('Firebase initialization unavailable: $error');
+  }
+
+  await Future.wait([
+    di.init(),
+    AppPreferences.init(),
+    initializeDateFormatting('ar', null),
+  ]);
+  await AppBootstrapService.instance.load();
+  try {
+    final googleSignInSettings =
+        AppBootstrapService.instance.settings.integrations.googleSignIn;
+    if (googleSignInSettings.clientId.isNotEmpty) {
+      await GoogleSignIn.instance.initialize(
+        serverClientId: googleSignInSettings.clientId,
+      );
+    }
+  } catch (e) {
+    debugPrint('Google Sign In initialization bypassed: $e');
+  }
+
+  runApp(const MyApp());
+  if (Firebase.apps.isNotEmpty) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(di.sl<FcmService>().initialize());
+    });
+  }
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => di.sl<ThemeCubit>()),
+        BlocProvider(create: (_) => di.sl<LocalizationCubit>()),
+        BlocProvider(create: (_) => di.sl<AuthCubit>()),
+        BlocProvider(create: (_) => di.sl<HomeCubit>()),
+        if (AppFeatures.favorites)
+          BlocProvider(create: (_) => di.sl<FavoritesCubit>()),
+        BlocProvider(create: (_) => di.sl<MyOrdersCubit>()),
+        BlocProvider(create: (_) => di.sl<ProfileCubit>()),
+        BlocProvider(create: (_) => di.sl<CartCubit>()),
+      ],
+      child: ScreenUtilInit(
+        designSize: const Size(375, 812),
+        minTextAdapt: true,
+        splitScreenMode: true,
+        builder: (context, child) {
+          return BlocBuilder<ThemeCubit, ThemeMode>(
+            builder: (context, themeMode) {
+              return BlocBuilder<LocalizationCubit, Locale>(
+                builder: (context, locale) {
+                  return MaterialApp(
+                    navigatorKey: AppNavigator.navigatorKey,
+                    title:
+                        AppBootstrapService.instance.settings.appName.isNotEmpty
+                        ? AppBootstrapService.instance.settings.appName
+                        : AppStrings.appName,
+                    debugShowCheckedModeBanner: false,
+                    themeMode: themeMode,
+                    locale: locale,
+                    supportedLocales:
+                        AppBootstrapService.instance.languages.isNotEmpty
+                        ? AppBootstrapService.instance.languages
+                              .map((language) => Locale(language.code, ''))
+                              .toList()
+                        : const [Locale('ar', ''), Locale('en', '')],
+                    localizationsDelegates: [
+                      AppLocalizations.delegate,
+                      GlobalMaterialLocalizations.delegate,
+                      GlobalWidgetsLocalizations.delegate,
+                      GlobalCupertinoLocalizations.delegate,
+                    ],
+                    theme: AppTheme.light,
+                    darkTheme: AppTheme.dark,
+                    onGenerateRoute: AppRoutes.onGenerateRoute,
+                    initialRoute: AppRoutes.initial,
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
