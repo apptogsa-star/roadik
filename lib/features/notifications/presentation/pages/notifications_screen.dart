@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/utils/app_colors.dart';
-import 'package:roadik/config/routes/app_routes.dart';
+import '../../../reels/presentation/pages/reels_screen.dart';
 
 enum NotificationType {
   emergency,
@@ -20,6 +23,7 @@ class RoadikNotificationItem {
   final NotificationType type;
   bool isRead;
   final String? route;
+  final String? actionLabel;
 
   RoadikNotificationItem({
     required this.id,
@@ -29,6 +33,7 @@ class RoadikNotificationItem {
     required this.type,
     this.isRead = false,
     this.route,
+    this.actionLabel,
   });
 }
 
@@ -51,6 +56,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       type: NotificationType.emergency,
       isRead: false,
       route: AppRoutes.chatsList,
+      actionLabel: 'تتبع مسار الونش',
     ),
     RoadikNotificationItem(
       id: '2',
@@ -60,6 +66,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       type: NotificationType.partner,
       isRead: false,
       route: AppRoutes.ourPartners,
+      actionLabel: 'استكشف العرض',
     ),
     RoadikNotificationItem(
       id: '3',
@@ -69,6 +76,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       type: NotificationType.order,
       isRead: true,
       route: AppRoutes.myOrders,
+      actionLabel: 'عرض تفاصيل الحجز',
     ),
     RoadikNotificationItem(
       id: '4',
@@ -77,7 +85,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       time: 'منذ يومين',
       type: NotificationType.reel,
       isRead: true,
-      route: AppRoutes.categoryScreen,
+      route: null,
+      actionLabel: 'مشاهدة الريل',
     ),
     RoadikNotificationItem(
       id: '5',
@@ -86,7 +95,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       time: 'منذ 4 أيام',
       type: NotificationType.system,
       isRead: true,
-      route: null,
+      route: AppRoutes.settings,
+      actionLabel: 'إعدادات الأمان',
     ),
   ];
 
@@ -106,178 +116,273 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return _notifications;
   }
 
+  int get _unreadCount => _notifications.where((n) => !n.isRead).length;
+
   void _markAllAsRead() {
+    HapticFeedback.mediumImpact();
     setState(() {
       for (final n in _notifications) {
         n.isRead = true;
       }
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('تم تحديد جميع الإشعارات كمقروءة'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: const Row(
+          children: [
+            Icon(Icons.done_all_rounded, color: AppColors.roadikYellow, size: 20),
+            SizedBox(width: 8),
+            Text('تم تحديد جميع الإشعارات كمقروءة'),
+          ],
+        ),
+        backgroundColor: const Color(0xFF1E222D),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
 
-  void _clearNotifications() {
+  void _deleteNotification(RoadikNotificationItem item, int index) {
+    final deletedItem = item;
+    final deletedIndex = index;
+
+    setState(() {
+      _notifications.removeAt(index);
+    });
+
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('تم حذف الإشعار: "${deletedItem.title}"'),
+        backgroundColor: const Color(0xFF1E222D),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+        action: SnackBarAction(
+          label: 'تراجع',
+          textColor: AppColors.roadikYellow,
+          onPressed: () {
+            setState(() {
+              _notifications.insert(deletedIndex, deletedItem);
+            });
+          },
+        ),
+      ),
+    );
+  }
+
+  void _clearAllNotifications() {
+    if (_notifications.isEmpty) return;
+    final backup = List<RoadikNotificationItem>.from(_notifications);
+
     setState(() {
       _notifications.clear();
     });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('تم مسح جميع الإشعارات'),
+        backgroundColor: const Color(0xFF1E222D),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+        action: SnackBarAction(
+          label: 'تراجع',
+          textColor: AppColors.roadikYellow,
+          onPressed: () {
+            setState(() {
+              _notifications.addAll(backup);
+            });
+          },
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F1115) : const Color(0xFFF7F8FA),
+      backgroundColor: isDark ? const Color(0xFF0C0E12) : const Color(0xFFF6F7F9),
       appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF14171F) : Colors.white,
+        backgroundColor: isDark ? const Color(0xFF141720) : Colors.white,
         elevation: 0,
         centerTitle: false,
-        title: Text(
-          'الإشعارات',
-          style: TextStyle(
-            fontSize: 18.sp,
-            fontWeight: FontWeight.bold,
-            color: isDark ? Colors.white : Colors.black87,
+        leading: IconButton(
+          icon: Container(
+            padding: EdgeInsets.all(7.r),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E222D) : const Color(0xFFEFF1F4),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Directionality.of(context) == TextDirection.rtl
+                  ? Icons.chevron_right_rounded
+                  : Icons.chevron_left_rounded,
+              color: isDark ? Colors.white : Colors.black87,
+              size: 20.sp,
+            ),
           ),
+          onPressed: () => Navigator.pop(context),
         ),
-        actions: [
-          if (_notifications.any((n) => !n.isRead))
-            TextButton.icon(
-              onPressed: _markAllAsRead,
-              icon: Icon(
-                Icons.done_all_rounded,
-                size: 16.sp,
-                color: AppColors.roadikYellow,
+        title: Row(
+          children: [
+            Text(
+              'الإشعارات',
+              style: TextStyle(
+                fontSize: 18.sp,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : Colors.black87,
               ),
-              label: Text(
-                'تحديد كمقروء',
-                style: TextStyle(
-                  fontSize: 11.5.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.roadikYellow,
+            ),
+            if (_unreadCount > 0) ...[
+              SizedBox(width: 8.w),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                decoration: BoxDecoration(
+                  color: AppColors.roadikRed,
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Text(
+                  '$_unreadCount جديدة',
+                  style: TextStyle(
+                    fontSize: 10.sp,
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-            ),
-          if (_notifications.isNotEmpty)
-            IconButton(
-              tooltip: 'مسح الكل',
-              icon: Icon(
-                Icons.delete_sweep_outlined,
-                size: 20.sp,
-                color: Colors.grey,
+            ],
+          ],
+        ),
+        actions: [
+          PopupMenuButton<String>(
+            icon: Container(
+              padding: EdgeInsets.all(7.r),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1E222D) : const Color(0xFFEFF1F4),
+                shape: BoxShape.circle,
               ),
-              onPressed: () {
-                showDialog(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    backgroundColor: isDark ? const Color(0xFF1A1E27) : Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
-                    title: const Text('مسح الإشعارات'),
-                    content: const Text('هل ترغب في مسح جميع الإشعارات من قائمتك؟'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        child: const Text('إلغاء', style: TextStyle(color: Colors.grey)),
-                      ),
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.roadikRed,
-                          foregroundColor: Colors.white,
-                        ),
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          _clearNotifications();
-                        },
-                        child: const Text('مسح الكل'),
-                      ),
-                    ],
-                  ),
-                );
-              },
+              child: Icon(
+                Icons.more_vert_rounded,
+                color: isDark ? Colors.white70 : Colors.black87,
+                size: 18.sp,
+              ),
             ),
-          SizedBox(width: 4.w),
+            color: isDark ? const Color(0xFF181C26) : Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14.r),
+              side: BorderSide(
+                color: isDark ? const Color(0xFF282E3E) : Colors.grey.withValues(alpha: 0.15),
+              ),
+            ),
+            onSelected: (value) {
+              if (value == 'read_all') {
+                _markAllAsRead();
+              } else if (value == 'clear_all') {
+                _confirmClearAllDialog();
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'read_all',
+                child: Row(
+                  children: [
+                    const Icon(Icons.done_all_rounded, size: 18, color: AppColors.roadikYellow),
+                    SizedBox(width: 10.w),
+                    const Text('تحديد الكل كمقروء'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'clear_all',
+                child: Row(
+                  children: [
+                    const Icon(Icons.delete_sweep_rounded, size: 18, color: AppColors.roadikRed),
+                    SizedBox(width: 10.w),
+                    const Text('مسح كل الإشعارات'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(width: 8.w),
         ],
       ),
       body: Column(
         children: [
-          // Filter Tabs
+          // 1. Smooth Horizontal Filter Bar (No Overflow Possible!)
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-            color: isDark ? const Color(0xFF14171F) : Colors.white,
-            child: Row(
-              children: [
-                _buildFilterChip('الكل (${_notifications.length})', 'all', isDark),
-                SizedBox(width: 8.w),
-                _buildFilterChip('الطلبات والطوارئ', 'emergency', isDark),
-                SizedBox(width: 8.w),
-                _buildFilterChip('العروض والشركاء', 'offers', isDark),
-                SizedBox(width: 8.w),
-                _buildFilterChip('الريلز', 'reels', isDark),
-              ],
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(vertical: 10.h),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF141720) : Colors.white,
+              border: Border(
+                bottom: BorderSide(
+                  color: isDark ? const Color(0xFF222632) : Colors.grey.withValues(alpha: 0.15),
+                  width: 0.8,
+                ),
+              ),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: Row(
+                children: [
+                  _buildFilterPill('الكل (${_notifications.length})', 'all', isDark),
+                  SizedBox(width: 8.w),
+                  _buildFilterPill('🚨 الطوارئ والطلبات', 'emergency', isDark),
+                  SizedBox(width: 8.w),
+                  _buildFilterPill('🏷️ العروض والشركاء', 'offers', isDark),
+                  SizedBox(width: 8.w),
+                  _buildFilterPill('🎬 ريلز السيارات', 'reels', isDark),
+                ],
+              ),
             ),
           ),
-          Divider(
-            height: 1,
-            thickness: 0.5,
-            color: isDark ? const Color(0xFF232733) : Colors.grey.withValues(alpha: 0.2),
-          ),
 
-          // Notifications List
+          // 2. Notifications List
           Expanded(
             child: _filteredNotifications.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 72.r,
-                          height: 72.r,
-                          decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1A1E27) : Colors.grey.shade100,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.notifications_none_rounded,
-                            size: 36.sp,
-                            color: Colors.grey,
-                          ),
-                        ),
-                        SizedBox(height: 14.h),
-                        Text(
-                          'لا توجد إشعارات حالياً',
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white70 : Colors.black87,
-                          ),
-                        ),
-                        SizedBox(height: 6.h),
-                        Text(
-                          'ستصلك هنا إشعارات فورية عن حالة طلباتك وعروض شركائنا',
-                          style: TextStyle(fontSize: 11.5.sp, color: Colors.grey),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.separated(
-                    padding: EdgeInsets.symmetric(vertical: 8.h),
+                ? _buildEmptyState(isDark)
+                : ListView.builder(
+                    padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 24.h),
+                    physics: const BouncingScrollPhysics(),
                     itemCount: _filteredNotifications.length,
-                    separatorBuilder: (_, __) => Divider(
-                      height: 1,
-                      thickness: 0.5,
-                      indent: 72.w,
-                      endIndent: 16.w,
-                      color: isDark ? const Color(0xFF1F242F) : Colors.grey.withValues(alpha: 0.18),
-                    ),
                     itemBuilder: (context, index) {
                       final item = _filteredNotifications[index];
-                      return _buildNotificationTile(context, item, isDark, isRtl);
+                      return Dismissible(
+                        key: ValueKey(item.id),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          margin: EdgeInsets.only(bottom: 12.h),
+                          alignment: Alignment.centerLeft,
+                          padding: EdgeInsets.symmetric(horizontal: 20.w),
+                          decoration: BoxDecoration(
+                            color: AppColors.roadikRed,
+                            borderRadius: BorderRadius.circular(16.r),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'حذف',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13.sp,
+                                ),
+                              ),
+                              SizedBox(width: 6.w),
+                              const Icon(Icons.delete_outline_rounded, color: Colors.white),
+                            ],
+                          ),
+                        ),
+                        onDismissed: (_) {
+                          _deleteNotification(item, index);
+                        },
+                        child: _buildNotificationCard(context, item, isDark),
+                      );
                     },
                   ),
           ),
@@ -286,153 +391,332 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  Widget _buildFilterChip(String label, String key, bool isDark) {
+  Widget _buildFilterPill(String label, String key, bool isDark) {
     final isSelected = _selectedFilter == key;
     return GestureDetector(
-      onTap: () => setState(() => _selectedFilter = key),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() => _selectedFilter = key);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 7.h),
         decoration: BoxDecoration(
           color: isSelected
               ? AppColors.roadikYellow
-              : (isDark ? const Color(0xFF1E222C) : const Color(0xFFF0F2F5)),
+              : (isDark ? const Color(0xFF1E222D) : const Color(0xFFF0F2F5)),
           borderRadius: BorderRadius.circular(20.r),
           border: Border.all(
             color: isSelected
                 ? AppColors.roadikYellow
-                : (isDark ? const Color(0xFF2E3444) : Colors.transparent),
+                : (isDark ? const Color(0xFF2C3242) : Colors.transparent),
+            width: 1.0,
           ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: AppColors.roadikYellow.withValues(alpha: 0.25),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 11.sp,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.black87 : (isDark ? Colors.white70 : Colors.black87),
+            fontSize: 11.5.sp,
+            fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
+            color: isSelected ? Colors.black : (isDark ? Colors.white70 : Colors.black87),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildNotificationTile(
+  Widget _buildNotificationCard(
     BuildContext context,
     RoadikNotificationItem item,
     bool isDark,
-    bool isRtl,
   ) {
-    final (icon, iconColor, bgColor) = _getNotificationStyle(item.type);
+    final (icon, iconColor, bgGlow) = _getNotificationTheme(item.type);
 
     return InkWell(
       onTap: () {
         setState(() {
           item.isRead = true;
         });
-        if (item.route != null) {
-          Navigator.pushNamed(context, item.route!);
-        }
+        _handleNotificationAction(context, item);
       },
+      borderRadius: BorderRadius.circular(16.r),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-        color: !item.isRead
-            ? (isDark
-                ? AppColors.roadikYellow.withValues(alpha: 0.04)
-                : AppColors.roadikYellow.withValues(alpha: 0.06))
-            : Colors.transparent,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Thematic Icon Badge
-            Stack(
-              clipBehavior: Clip.none,
+        margin: EdgeInsets.only(bottom: 12.h),
+        decoration: BoxDecoration(
+          color: isDark
+              ? (item.isRead ? const Color(0xFF141720) : const Color(0xFF191D28))
+              : (item.isRead ? Colors.white : const Color(0xFFFFFDF5)),
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(
+            color: !item.isRead
+                ? AppColors.roadikYellow.withValues(alpha: 0.4)
+                : (isDark ? const Color(0xFF202532) : Colors.grey.withValues(alpha: 0.15)),
+            width: !item.isRead ? 1.2 : 1.0,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16.r),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 46.r,
-                  height: 46.r,
-                  decoration: BoxDecoration(
-                    color: bgColor,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: iconColor.withValues(alpha: 0.3),
-                      width: 1.2,
+                // Glowing Indicator Strip on the Edge for Unread
+                if (!item.isRead)
+                  Container(
+                    width: 4.5.w,
+                    decoration: const BoxDecoration(
+                      color: AppColors.roadikYellow,
                     ),
                   ),
-                  child: Center(
-                    child: Icon(icon, color: iconColor, size: 22.sp),
+
+                // Main Content
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.all(14.r),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Row: Icon, Title & Time
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Thematic Circular Badge
+                            Container(
+                              width: 40.r,
+                              height: 40.r,
+                              decoration: BoxDecoration(
+                                color: bgGlow,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: iconColor.withValues(alpha: 0.35),
+                                  width: 1.2,
+                                ),
+                              ),
+                              child: Center(
+                                child: FaIcon(icon, color: iconColor, size: 17.sp),
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+
+                            // Title & Time
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          item.title,
+                                          style: TextStyle(
+                                            fontSize: 13.5.sp,
+                                            fontWeight: !item.isRead
+                                                ? FontWeight.w900
+                                                : FontWeight.w700,
+                                            color: isDark ? Colors.white : Colors.black87,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      SizedBox(width: 6.w),
+                                      Text(
+                                        item.time,
+                                        style: TextStyle(
+                                          fontSize: 10.sp,
+                                          color: !item.isRead
+                                              ? AppColors.roadikYellow
+                                              : Colors.grey,
+                                          fontWeight: !item.isRead
+                                              ? FontWeight.bold
+                                              : FontWeight.normal,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  SizedBox(height: 5.h),
+
+                                  // Body Text
+                                  Text(
+                                    item.body,
+                                    style: TextStyle(
+                                      fontSize: 11.5.sp,
+                                      color: isDark
+                                          ? Colors.white.withValues(alpha: 0.75)
+                                          : const Color(0xFF555B68),
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        // Action Button Pill if available
+                        if (item.actionLabel != null) ...[
+                          SizedBox(height: 10.h),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 12.w,
+                                  vertical: 5.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: iconColor.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(12.r),
+                                  border: Border.all(
+                                    color: iconColor.withValues(alpha: 0.35),
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      item.actionLabel!,
+                                      style: TextStyle(
+                                        fontSize: 10.5.sp,
+                                        fontWeight: FontWeight.bold,
+                                        color: iconColor,
+                                      ),
+                                    ),
+                                    SizedBox(width: 4.w),
+                                    Icon(
+                                      Directionality.of(context) == TextDirection.rtl
+                                          ? Icons.chevron_left_rounded
+                                          : Icons.chevron_right_rounded,
+                                      color: iconColor,
+                                      size: 14.sp,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
-                if (!item.isRead)
-                  Positioned(
-                    top: 0,
-                    right: isRtl ? null : 0,
-                    left: isRtl ? 0 : null,
-                    child: Container(
-                      width: 10.r,
-                      height: 10.r,
-                      decoration: BoxDecoration(
-                        color: AppColors.roadikRed,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isDark ? const Color(0xFF0F1115) : Colors.white,
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                  ),
               ],
             ),
-            SizedBox(width: 12.w),
+          ),
+        ),
+      ),
+    );
+  }
 
-            // Content
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          item.title,
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            fontWeight: !item.isRead ? FontWeight.bold : FontWeight.w600,
-                            color: isDark ? Colors.white : Colors.black87,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      SizedBox(width: 8.w),
-                      Text(
-                        item.time,
-                        style: TextStyle(
-                          fontSize: 10.sp,
-                          color: !item.isRead ? AppColors.roadikYellow : Colors.grey,
-                          fontWeight: !item.isRead ? FontWeight.bold : FontWeight.normal,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 4.h),
-                  Text(
-                    item.body,
-                    style: TextStyle(
-                      fontSize: 11.5.sp,
-                      color: isDark ? Colors.white70 : Colors.black54,
-                      height: 1.35,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+  void _handleNotificationAction(BuildContext context, RoadikNotificationItem item) {
+    if (item.type == NotificationType.reel) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const ReelsScreen()),
+      );
+      return;
+    }
+    if (item.route != null) {
+      Navigator.pushNamed(context, item.route!);
+    }
+  }
+
+  (FaIconData, Color, Color) _getNotificationTheme(NotificationType type) {
+    switch (type) {
+      case NotificationType.emergency:
+        return (
+          FontAwesomeIcons.truckPickup,
+          AppColors.roadikRed,
+          AppColors.roadikRed.withValues(alpha: 0.15),
+        );
+      case NotificationType.order:
+        return (
+          FontAwesomeIcons.calendarCheck,
+          const Color(0xFF00C853),
+          const Color(0xFF00C853).withValues(alpha: 0.15),
+        );
+      case NotificationType.partner:
+        return (
+          FontAwesomeIcons.tag,
+          AppColors.roadikYellow,
+          AppColors.roadikYellow.withValues(alpha: 0.15),
+        );
+      case NotificationType.reel:
+        return (
+          FontAwesomeIcons.circlePlay,
+          const Color(0xFFE040FB),
+          const Color(0xFFE040FB).withValues(alpha: 0.15),
+        );
+      case NotificationType.system:
+        return (
+          FontAwesomeIcons.shieldHalved,
+          const Color(0xFF2979FF),
+          const Color(0xFF2979FF).withValues(alpha: 0.15),
+        );
+    }
+  }
+
+  Widget _buildEmptyState(bool isDark) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(28.r),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 80.r,
+              height: 80.r,
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF161A24) : Colors.grey.shade100,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isDark ? const Color(0xFF272D3D) : Colors.grey.shade300,
+                ),
+              ),
+              child: Center(
+                child: FaIcon(
+                  FontAwesomeIcons.bellSlash,
+                  size: 32.sp,
+                  color: Colors.grey,
+                ),
               ),
             ),
-            SizedBox(width: 6.w),
-            Icon(
-              isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-              color: isDark ? Colors.white24 : Colors.grey.shade400,
-              size: 16.sp,
+            SizedBox(height: 18.h),
+            Text(
+              'لا توجد إشعارات حالياً',
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : Colors.black87,
+              ),
+            ),
+            SizedBox(height: 6.h),
+            Text(
+              'ستصلك هنا إشعارات فورية عن حالة طلباتك وعروض وتحديثات المنصة',
+              style: TextStyle(
+                fontSize: 11.5.sp,
+                color: Colors.grey,
+                height: 1.3,
+              ),
+              textAlign: TextAlign.center,
             ),
           ],
         ),
@@ -440,38 +724,40 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  (IconData, Color, Color) _getNotificationStyle(NotificationType type) {
-    switch (type) {
-      case NotificationType.emergency:
-        return (
-          Icons.emergency_rounded,
-          AppColors.roadikRed,
-          AppColors.roadikRed.withValues(alpha: 0.14),
-        );
-      case NotificationType.order:
-        return (
-          Icons.check_circle_rounded,
-          AppColors.success,
-          AppColors.success.withValues(alpha: 0.14),
-        );
-      case NotificationType.partner:
-        return (
-          Icons.star_rounded,
-          AppColors.roadikYellow,
-          AppColors.roadikYellow.withValues(alpha: 0.14),
-        );
-      case NotificationType.reel:
-        return (
-          Icons.play_circle_fill_rounded,
-          Colors.purpleAccent,
-          Colors.purpleAccent.withValues(alpha: 0.14),
-        );
-      case NotificationType.system:
-        return (
-          Icons.shield_rounded,
-          Colors.blueAccent,
-          Colors.blueAccent.withValues(alpha: 0.14),
-        );
-    }
+  void _confirmClearAllDialog() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? const Color(0xFF1A1E27) : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18.r)),
+        title: Row(
+          children: [
+            const Icon(Icons.delete_sweep_rounded, color: AppColors.roadikRed),
+            SizedBox(width: 8.w),
+            const Text('مسح الإشعارات'),
+          ],
+        ),
+        content: const Text('هل ترغب في مسح جميع الإشعارات من قائمتك؟ يمكنك التراجع فوراً بعد الحذف.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('إلغاء', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.roadikRed,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _clearAllNotifications();
+            },
+            child: const Text('مسح الكل'),
+          ),
+        ],
+      ),
+    );
   }
 }
