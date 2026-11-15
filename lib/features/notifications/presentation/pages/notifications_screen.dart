@@ -102,6 +102,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   List<RoadikNotificationItem> get _filteredNotifications {
     if (_selectedFilter == 'all') return _notifications;
+    if (_selectedFilter == 'unread') {
+      return _notifications.where((n) => !n.isRead).toList();
+    }
     if (_selectedFilter == 'emergency') {
       return _notifications
           .where((n) => n.type == NotificationType.emergency || n.type == NotificationType.order)
@@ -142,12 +145,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  void _deleteNotification(RoadikNotificationItem item, int index) {
+  void _deleteNotification(RoadikNotificationItem item) {
+    final actualIndex = _notifications.indexWhere((n) => n.id == item.id);
+    if (actualIndex == -1) return;
     final deletedItem = item;
-    final deletedIndex = index;
+    final deletedIndex = actualIndex;
 
     setState(() {
-      _notifications.removeAt(index);
+      _notifications.removeAt(actualIndex);
     });
 
     ScaffoldMessenger.of(context).clearSnackBars();
@@ -162,9 +167,94 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           textColor: AppColors.roadikYellow,
           onPressed: () {
             setState(() {
-              _notifications.insert(deletedIndex, deletedItem);
+              _notifications.insert(deletedIndex.clamp(0, _notifications.length), deletedItem);
             });
           },
+        ),
+      ),
+    );
+  }
+
+  void _showItemOptions(BuildContext context, RoadikNotificationItem item) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    HapticFeedback.mediumImpact();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDark ? const Color(0xFF161A24) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 16.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40.w,
+                height: 4.h,
+                margin: EdgeInsets.only(bottom: 16.h),
+                decoration: BoxDecoration(
+                  color: Colors.grey.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(2.r),
+                ),
+              ),
+              ListTile(
+                leading: Icon(
+                  item.isRead ? Icons.mark_email_unread_rounded : Icons.mark_email_read_rounded,
+                  color: AppColors.roadikYellow,
+                ),
+                title: Text(
+                  item.isRead ? 'تحديد كغير مقروء' : 'تحديد كمقروء',
+                  style: TextStyle(
+                    color: isDark ? Colors.white : Colors.black87,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  setState(() => item.isRead = !item.isRead);
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.copy_rounded, color: isDark ? Colors.white70 : Colors.black54),
+                title: Text(
+                  'نسخ نص الإشعار',
+                  style: TextStyle(
+                    color: isDark ? Colors.white : Colors.black87,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Clipboard.setData(ClipboardData(text: '${item.title}\n${item.body}'));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: const Text('تم نسخ نص الإشعار'),
+                      backgroundColor: const Color(0xFF1E222D),
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+                      duration: const Duration(seconds: 1),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_outline_rounded, color: AppColors.roadikRed),
+                title: const Text(
+                  'حذف هذا الإشعار',
+                  style: TextStyle(
+                    color: AppColors.roadikRed,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _deleteNotification(item);
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -330,6 +420,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               child: Row(
                 children: [
                   _buildFilterPill('الكل (${_notifications.length})', 'all', isDark),
+                  if (_unreadCount > 0) ...[
+                    SizedBox(width: 8.w),
+                    _buildFilterPill('🔔 غير مقروءة ($_unreadCount)', 'unread', isDark),
+                  ],
                   SizedBox(width: 8.w),
                   _buildFilterPill('🚨 الطوارئ والطلبات', 'emergency', isDark),
                   SizedBox(width: 8.w),
@@ -356,7 +450,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         direction: DismissDirection.endToStart,
                         background: Container(
                           margin: EdgeInsets.only(bottom: 12.h),
-                          alignment: Alignment.centerLeft,
+                          alignment: AlignmentDirectional.centerEnd,
                           padding: EdgeInsets.symmetric(horizontal: 20.w),
                           decoration: BoxDecoration(
                             color: AppColors.roadikRed,
@@ -379,7 +473,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ),
                         ),
                         onDismissed: (_) {
-                          _deleteNotification(item, index);
+                          _deleteNotification(item);
                         },
                         child: _buildNotificationCard(context, item, isDark),
                       );
@@ -448,6 +542,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         });
         _handleNotificationAction(context, item);
       },
+      onLongPress: () => _showItemOptions(context, item),
       borderRadius: BorderRadius.circular(16.r),
       child: Container(
         margin: EdgeInsets.only(bottom: 12.h),
