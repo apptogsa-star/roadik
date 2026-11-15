@@ -73,6 +73,74 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('vehicle filter opens the dependent make and model controls', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(375, 812),
+        builder: (_, _) => const MaterialApp(home: ExploreScreen()),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('explore.filterVehicles'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('explore.selectMake'), findsOneWidget);
+    expect(find.text('explore.selectModel'), findsOneWidget);
+    final vehicleDropdowns = find.byType(DropdownButton<String>);
+    await tester.tap(vehicleDropdowns.at(0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('explore.hyundai').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(vehicleDropdowns.at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('explore.elantra').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(vehicleDropdowns.at(2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2020').last);
+    await tester.pumpAndSettle();
+    expect(vehicleDropdowns, findsNWidgets(5));
+
+    await tester.tap(vehicleDropdowns.at(3));
+    await tester.pumpAndSettle();
+    expect(find.text('AD (2016–2020)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('home vehicle brand prefilters the reels and can be cleared', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(375, 812),
+        builder: (_, _) => const MaterialApp(
+          home: ExploreScreen(initialVehicleBrand: 'Toyota'),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('explore.clearVehicleFilters'), findsOneWidget);
+    await tester.tap(find.text('explore.clearVehicleFilters'));
+    await tester.pump();
+    expect(find.text('explore.clearVehicleFilters'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('home discovery sections fit a 320px light phone', (
     tester,
   ) async {

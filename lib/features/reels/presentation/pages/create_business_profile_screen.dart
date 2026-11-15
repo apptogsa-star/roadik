@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 import '../widgets/roadik_top_header.dart';
 import 'business_verification_screen.dart';
 
@@ -8,10 +10,12 @@ class CreateBusinessProfileScreen extends StatefulWidget {
   const CreateBusinessProfileScreen({super.key});
 
   @override
-  State<CreateBusinessProfileScreen> createState() => _CreateBusinessProfileScreenState();
+  State<CreateBusinessProfileScreen> createState() =>
+      _CreateBusinessProfileScreenState();
 }
 
-class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScreen> {
+class _CreateBusinessProfileScreenState
+    extends State<CreateBusinessProfileScreen> {
   int _currentStep = 1; // 1 to 4
 
   // Step 1: Selected Business Type
@@ -25,17 +29,19 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
   // Step 3: Location & Contact
   String? _selectedGov;
   String? _selectedArea;
-  final TextEditingController _streetAddressController = TextEditingController();
+  final TextEditingController _streetAddressController =
+      TextEditingController();
   final TextEditingController _mapSearchController = TextEditingController();
   final TextEditingController _branchPhoneController = TextEditingController();
-  final TextEditingController _branchWhatsappController = TextEditingController();
+  final TextEditingController _branchWhatsappController =
+      TextEditingController();
 
   bool _inAppNotifications = true;
   bool _emailNotifications = true;
   bool _whatsappNotifications = false;
 
   // Step 4: Branding & Images
-  bool _agreedToTerms = true;
+  bool _agreedToTerms = false;
 
   final List<String> _governorates = [
     'القاهرة',
@@ -64,9 +70,37 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
   ];
 
   final Map<String, List<String>> _areasByGov = {
-    'القاهرة': ['المعادي', 'مدينة نصر', 'التجمع الخامس', 'مصر الجديدة', 'وسط البلد', 'الشروق', 'الرحاب', 'المقطم', 'حلوان'],
-    'الجيزة': ['الشيخ زايد', '6 أكتوبر', 'الدقي', 'المهندسين', 'الهرم', 'فيصل', 'العجوزة', 'حدائق الأهرام'],
-    'الإسكندرية': ['سموحة', 'ستانلي', 'ميامي', 'المنشية', 'العجمي', 'سيدي جابر', 'لوران', 'محرم بك'],
+    'القاهرة': [
+      'المعادي',
+      'مدينة نصر',
+      'التجمع الخامس',
+      'مصر الجديدة',
+      'وسط البلد',
+      'الشروق',
+      'الرحاب',
+      'المقطم',
+      'حلوان',
+    ],
+    'الجيزة': [
+      'الشيخ زايد',
+      '6 أكتوبر',
+      'الدقي',
+      'المهندسين',
+      'الهرم',
+      'فيصل',
+      'العجوزة',
+      'حدائق الأهرام',
+    ],
+    'الإسكندرية': [
+      'سموحة',
+      'ستانلي',
+      'ميامي',
+      'المنشية',
+      'العجمي',
+      'سيدي جابر',
+      'لوران',
+      'محرم بك',
+    ],
   };
 
   final List<Map<String, dynamic>> _businessCategories = [
@@ -196,6 +230,27 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
   }
 
   void _nextStep() {
+    final validationMessage = switch (_currentStep) {
+      2 =>
+        _nameController.text.trim().isEmpty
+            ? AppStrings.businessNameRequired
+            : null,
+      3 =>
+        _selectedGov == null ||
+                _selectedArea == null ||
+                (_branchPhoneController.text.trim().isEmpty &&
+                    _branchWhatsappController.text.trim().isEmpty)
+            ? AppStrings.businessLocationContactRequired
+            : null,
+      4 => !_agreedToTerms ? AppStrings.businessTermsRequired : null,
+      _ => null,
+    };
+    if (validationMessage != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(validationMessage.tr(context))));
+      return;
+    }
     if (_currentStep < 4) {
       setState(() => _currentStep++);
     } else {
@@ -217,7 +272,7 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
       MaterialPageRoute(
         builder: (_) => BusinessVerificationScreen(
           businessType: _selectedBusinessType,
-          businessName: _nameController.text.isNotEmpty ? _nameController.text : 'مركزك التجاري',
+          businessName: _nameController.text.trim(),
         ),
       ),
     );
@@ -249,11 +304,19 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                         ),
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: 6.w),
-                          child: Icon(Icons.chevron_left_rounded, color: Colors.grey, size: 16.sp),
+                          child: Icon(
+                            Icons.chevron_left_rounded,
+                            color: Colors.grey,
+                            size: 16.sp,
+                          ),
                         ),
                         Text(
                           'إنشاء الملف التجاري',
-                          style: TextStyle(color: Colors.white70, fontSize: 12.sp, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ],
                     ),
@@ -348,14 +411,14 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
             color: isDone
                 ? const Color(0xFF0F766E)
                 : isCurrent
-                    ? Colors.white
-                    : const Color(0xFF1C212B),
+                ? Colors.white
+                : const Color(0xFF1C212B),
             border: Border.all(
               color: isDone
                   ? const Color(0xFF14B8A6)
                   : isCurrent
-                      ? Colors.white
-                      : Colors.white24,
+                  ? Colors.white
+                  : Colors.white24,
               width: 1.5,
             ),
           ),
@@ -410,7 +473,11 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
         children: [
           Text(
             'نوع نشاطك التجاري',
-            style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 16.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 4.h),
           Text(
@@ -423,11 +490,19 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
             children: [
               Text(
                 'نوع النشاط التجاري',
-                style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               Text(
                 ' *',
-                style: TextStyle(color: Colors.redAccent, fontSize: 13.sp, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Colors.redAccent,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
@@ -465,13 +540,17 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                     color: const Color(0xFF1B202B),
                     borderRadius: BorderRadius.circular(12.r),
                     border: Border.all(
-                      color: isSelected ? AppColors.roadikYellow : Colors.white12,
+                      color: isSelected
+                          ? AppColors.roadikYellow
+                          : Colors.white12,
                       width: isSelected ? 2.5 : 1.0,
                     ),
                     boxShadow: isSelected
                         ? [
                             BoxShadow(
-                              color: AppColors.roadikYellow.withValues(alpha: 0.3),
+                              color: AppColors.roadikYellow.withValues(
+                                alpha: 0.3,
+                              ),
                               blurRadius: 10,
                               offset: const Offset(0, 2),
                             ),
@@ -483,7 +562,9 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                       // Photo thumbnail / Brand box
                       Expanded(
                         child: ClipRRect(
-                          borderRadius: BorderRadius.vertical(top: Radius.circular(10.r)),
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(10.r),
+                          ),
                           child: cat['isBrand'] == true
                               ? Container(
                                   color: const Color(0xFF1E232F),
@@ -504,23 +585,33 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => Container(
                                     color: Colors.grey.shade900,
-                                    child: const Icon(Icons.directions_car_rounded, color: Colors.white24),
+                                    child: const Icon(
+                                      Icons.directions_car_rounded,
+                                      color: Colors.white24,
+                                    ),
                                   ),
                                 ),
                         ),
                       ),
                       // Title Text
                       Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 6.h),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 4.w,
+                          vertical: 6.h,
+                        ),
                         child: Text(
                           cat['title'],
                           maxLines: 2,
                           textAlign: TextAlign.center,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: isSelected ? AppColors.roadikYellow : Colors.white,
+                            color: isSelected
+                                ? AppColors.roadikYellow
+                                : Colors.white,
                             fontSize: 10.5.sp,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
                           ),
                         ),
                       ),
@@ -549,7 +640,11 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
         children: [
           Text(
             'أخبر العملاء عن نشاطك التجاري',
-            style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 16.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 4.h),
           Text(
@@ -563,11 +658,19 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
             children: [
               Text(
                 'اسم النشاط التجاري',
-                style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               Text(
                 ' *',
-                style: TextStyle(color: Colors.redAccent, fontSize: 13.sp, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Colors.redAccent,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
@@ -581,7 +684,11 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
           // 2. Slogan (Optional)
           Text(
             'الشعار النصي (اختياري)',
-            style: TextStyle(color: Colors.white70, fontSize: 13.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 8.h),
           _buildTextField(
@@ -593,12 +700,17 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
           // 3. About Business (Optional)
           Text(
             'عن نشاطك التجاري (اختياري)',
-            style: TextStyle(color: Colors.white70, fontSize: 13.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 8.h),
           _buildTextField(
             controller: _aboutController,
-            hint: 'أخبر العملاء بخبرتك، الخدمات المميزة، والضمانات التي تقدمها...',
+            hint:
+                'أخبر العملاء بخبرتك، الخدمات المميزة، والضمانات التي تقدمها...',
             maxLines: 4,
           ),
         ],
@@ -621,19 +733,31 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
           // Header (Screenshot 1)
           Text(
             'أين يمكن للعملاء العثور عليك والوصول إليك؟',
-            style: TextStyle(color: Colors.white, fontSize: 15.5.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 15.5.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 4.h),
           Text(
             'يظهر فرعك الأول في ملفك الشخصي العام مع أزرار الاتصال الخاصة بك. بإمكانك إضافة المزيد من الفروع لاحقًا.',
-            style: TextStyle(color: Colors.white70, fontSize: 11.5.sp, height: 1.4),
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 11.5.sp,
+              height: 1.4,
+            ),
           ),
           SizedBox(height: 20.h),
 
           // 1. Governorate Dropdown (Screenshot 1)
           Text(
             'المحافظة',
-            style: TextStyle(color: Colors.white70, fontSize: 13.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 8.h),
           _buildDropdown(
@@ -654,11 +778,19 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
             children: [
               Text(
                 'المنطقة',
-                style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               Text(
                 ' *',
-                style: TextStyle(color: Colors.redAccent, fontSize: 13.sp, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Colors.redAccent,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
@@ -674,7 +806,11 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
           // 3. Street Address (Optional) (Screenshot 1 & 2)
           Text(
             'عنوان الشارع (اختياري)',
-            style: TextStyle(color: Colors.white70, fontSize: 13.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 8.h),
           _buildTextField(
@@ -694,12 +830,20 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                   children: [
                     Text(
                       'موقع الخريطة',
-                      style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     SizedBox(height: 3.h),
                     Text(
                       'اختر الحي، وأدخل عنوان الشارع، ثم اضبط الدبوس بدقة على الخريطة.',
-                      style: TextStyle(color: Colors.grey, fontSize: 11.sp, height: 1.3),
+                      style: TextStyle(
+                        color: Colors.grey,
+                        fontSize: 11.sp,
+                        height: 1.3,
+                      ),
                     ),
                   ],
                 ),
@@ -709,15 +853,24 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
               GestureDetector(
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تم ضبط الدبوس تلقائيًا حسب العنوان المدخل')),
+                    const SnackBar(
+                      content: Text(
+                        'تم ضبط الدبوس تلقائيًا حسب العنوان المدخل',
+                      ),
+                    ),
                   );
                 },
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 6.h,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF381418),
                     borderRadius: BorderRadius.circular(6.r),
-                    border: Border.all(color: AppColors.roadikRed.withValues(alpha: 0.4)),
+                    border: Border.all(
+                      color: AppColors.roadikRed.withValues(alpha: 0.4),
+                    ),
                   ),
                   child: Text(
                     'وضع دبوس من العنوان',
@@ -752,11 +905,19 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.roadikRed,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
                       elevation: 0,
                     ),
                     onPressed: () {},
-                    child: Text('بحث', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.sp)),
+                    child: Text(
+                      'بحث',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12.sp,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -770,16 +931,26 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.roadikRed,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
                       elevation: 0,
                     ),
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('تم تحديد موقعك الحالي بنجاح')),
+                        const SnackBar(
+                          content: Text('تم تحديد موقعك الحالي بنجاح'),
+                        ),
                       );
                     },
                     icon: Icon(Icons.location_on_outlined, size: 16.sp),
-                    label: Text('استخدم موقعي', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.sp)),
+                    label: Text(
+                      'استخدم موقعي',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12.sp,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -804,11 +975,10 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                     width: double.infinity,
                     height: double.infinity,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(color: const Color(0xFF232936)),
+                    errorBuilder: (_, __, ___) =>
+                        Container(color: const Color(0xFF232936)),
                   ),
-                  Container(
-                    color: Colors.black.withValues(alpha: 0.35),
-                  ),
+                  Container(color: Colors.black.withValues(alpha: 0.35)),
                   // Center Location Pin
                   Center(
                     child: Icon(
@@ -829,7 +999,9 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                         color: Colors.white.withValues(alpha: 0.85),
                         fontSize: 11.sp,
                         fontWeight: FontWeight.w500,
-                        shadows: const [Shadow(color: Colors.black, blurRadius: 4)],
+                        shadows: const [
+                          Shadow(color: Colors.black, blurRadius: 4),
+                        ],
                       ),
                     ),
                   ),
@@ -838,7 +1010,11 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                     left: 10.w,
                     child: Row(
                       children: [
-                        Icon(Icons.info_outline_rounded, color: Colors.white70, size: 14.sp),
+                        Icon(
+                          Icons.info_outline_rounded,
+                          color: Colors.white70,
+                          size: 14.sp,
+                        ),
                         SizedBox(width: 4.w),
                         Text(
                           'mapbox',
@@ -860,7 +1036,11 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
           // 5. Branch Phone (Screenshot 3)
           Text(
             'هاتف الفرع',
-            style: TextStyle(color: Colors.white70, fontSize: 13.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 8.h),
           _buildPhoneField(
@@ -877,7 +1057,11 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
           // 6. Branch WhatsApp (Screenshot 3 & 4)
           Text(
             'واتساب الفرع',
-            style: TextStyle(color: Colors.white70, fontSize: 13.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 8.h),
           _buildPhoneField(
@@ -894,7 +1078,11 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
           // 7. Lead Notifications Settings Card (Screenshot 4)
           Text(
             'تنبيهات العملاء المحتملين',
-            style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 14.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 3.h),
           Text(
@@ -917,16 +1105,19 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                   title: 'تنبيهات داخل التطبيق',
                   subtitle: 'العرض في جرس الإشعارات وصندوق الوارد هذا.',
                   value: _inAppNotifications,
-                  onChanged: (val) => setState(() => _inAppNotifications = val ?? false),
+                  onChanged: (val) =>
+                      setState(() => _inAppNotifications = val ?? false),
                 ),
                 const Divider(color: Color(0xFF283142), height: 1),
 
                 // Item 2: نصوص البريد الإلكتروني
                 _buildNotificationToggle(
                   title: 'نصوص البريد الإلكتروني',
-                  subtitle: 'أرسل نسخة إلى aboyasser0102381@gmail.com عند حدوث شيء مهم.',
+                  subtitle:
+                      'أرسل نسخة إلى aboyasser0102381@gmail.com عند حدوث شيء مهم.',
                   value: _emailNotifications,
-                  onChanged: (val) => setState(() => _emailNotifications = val ?? false),
+                  onChanged: (val) =>
+                      setState(() => _emailNotifications = val ?? false),
                 ),
                 const Divider(color: Color(0xFF283142), height: 1),
 
@@ -935,7 +1126,8 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                   title: 'تنبيهات واتساب',
                   subtitle: 'أضف رقم هاتف إلى حسابك لتفعيل تنبيهات واتساب.',
                   value: _whatsappNotifications,
-                  onChanged: (val) => setState(() => _whatsappNotifications = val ?? false),
+                  onChanged: (val) =>
+                      setState(() => _whatsappNotifications = val ?? false),
                 ),
               ],
             ),
@@ -965,7 +1157,11 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
           // Header (Screenshot 5)
           Text(
             'أضف علامتك التجارية وتقييمك',
-            style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 16.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 4.h),
           Text(
@@ -976,14 +1172,22 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
 
           Text(
             'صور العلامة التجارية',
-            style: TextStyle(color: Colors.white70, fontSize: 13.sp, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           SizedBox(height: 12.h),
 
           // Logo Uploader: 1:1 • أفلت أو انقر (Screenshot 5 & Screenshot 1)
           Text(
             'الشعار',
-            style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 8.h),
           GestureDetector(
@@ -999,7 +1203,11 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.crop_original_rounded, color: Colors.grey, size: 36.sp),
+                  Icon(
+                    Icons.crop_original_rounded,
+                    color: Colors.grey,
+                    size: 36.sp,
+                  ),
                   SizedBox(height: 8.h),
                   Text(
                     '1:1 • أفلت أو انقر',
@@ -1027,11 +1235,16 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.roadikRed,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
                 elevation: 0,
               ),
               onPressed: () {},
-              child: Text('رفع الشعار', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.sp)),
+              child: Text(
+                'رفع الشعار',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.sp),
+              ),
             ),
           ),
           SizedBox(height: 24.h),
@@ -1039,7 +1252,11 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
           // Cover Photo Uploader: 9:4 • أفلت أو انقر (Screenshot 1)
           Text(
             'صورة الغلاف',
-            style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 8.h),
           GestureDetector(
@@ -1055,7 +1272,11 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.add_photo_alternate_outlined, color: Colors.grey, size: 36.sp),
+                  Icon(
+                    Icons.add_photo_alternate_outlined,
+                    color: Colors.grey,
+                    size: 36.sp,
+                  ),
                   SizedBox(height: 8.h),
                   Text(
                     '9:4 • أفلت أو انقر',
@@ -1083,11 +1304,16 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.roadikRed,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
                 elevation: 0,
               ),
               onPressed: () {},
-              child: Text('رفع الغلاف', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.sp)),
+              child: Text(
+                'رفع الغلاف',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.sp),
+              ),
             ),
           ),
           SizedBox(height: 24.h),
@@ -1105,43 +1331,77 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
               children: [
                 Text(
                   'المراجعة قبل الإنشاء',
-                  style: TextStyle(color: Colors.white, fontSize: 14.5.sp, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14.5.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 SizedBox(height: 14.h),
 
                 // Business Type
-                Text('نوع النشاط التجاري', style: TextStyle(color: Colors.grey, fontSize: 11.5.sp)),
+                Text(
+                  'نوع النشاط التجاري',
+                  style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
+                ),
                 SizedBox(height: 3.h),
                 Text(
                   _selectedBusinessType,
-                  style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 SizedBox(height: 12.h),
 
                 // Business Name
-                Text('اسم النشاط التجاري', style: TextStyle(color: Colors.grey, fontSize: 11.5.sp)),
+                Text(
+                  'اسم النشاط التجاري',
+                  style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
+                ),
                 SizedBox(height: 3.h),
                 Text(
                   _nameController.text.isNotEmpty ? _nameController.text : '—',
-                  style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 SizedBox(height: 12.h),
 
                 // Phone
-                Text('رقم الاتصال', style: TextStyle(color: Colors.grey, fontSize: 11.5.sp)),
+                Text(
+                  'رقم الاتصال',
+                  style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
+                ),
                 SizedBox(height: 3.h),
                 Text(
-                  _branchPhoneController.text.isNotEmpty ? _branchPhoneController.text : '—',
-                  style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.bold),
+                  _branchPhoneController.text.isNotEmpty
+                      ? _branchPhoneController.text
+                      : '—',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 SizedBox(height: 14.h),
 
                 // Profile Link Info
-                Text('رابط الملف الشخصي', style: TextStyle(color: Colors.grey, fontSize: 11.5.sp)),
+                Text(
+                  'رابط الملف الشخصي',
+                  style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
+                ),
                 SizedBox(height: 3.h),
                 Text(
                   'أُنشئ تلقائيًا من اسم نشاطك التجاري. يمكنك تخصيصه لاحقًا في إعدادات الملف الشخصي.',
-                  style: TextStyle(color: Colors.white70, fontSize: 11.sp, height: 1.35),
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11.sp,
+                    height: 1.35,
+                  ),
                 ),
               ],
             ),
@@ -1155,7 +1415,8 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                 value: _agreedToTerms,
                 activeColor: AppColors.roadikYellow,
                 checkColor: Colors.black,
-                onChanged: (val) => setState(() => _agreedToTerms = val ?? false),
+                onChanged: (val) =>
+                    setState(() => _agreedToTerms = val ?? false),
               ),
               Expanded(
                 child: Text(
@@ -1188,13 +1449,18 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.roadikRed,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
                   elevation: 0,
                 ),
                 onPressed: _prevStep,
                 child: Text(
                   _currentStep == 1 ? 'إلغاء' : 'رجوع',
-                  style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
@@ -1209,13 +1475,18 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.roadikYellow,
                   foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
                   elevation: 0,
                 ),
                 onPressed: _nextStep,
                 child: Text(
                   _currentStep == 4 ? 'إنشاء الملف التجاري' : 'متابعة',
-                  style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
@@ -1245,7 +1516,10 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: TextStyle(color: Colors.grey, fontSize: 12.sp),
-          contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: 14.w,
+            vertical: 12.h,
+          ),
           border: InputBorder.none,
           isDense: true,
         ),
@@ -1274,7 +1548,11 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
             ),
             child: Text(
               '+20',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13.sp),
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 13.sp,
+              ),
             ),
           ),
           Expanded(
@@ -1285,7 +1563,10 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
               decoration: InputDecoration(
                 hintText: hint,
                 hintStyle: TextStyle(color: Colors.grey, fontSize: 12.sp),
-                contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 14.w,
+                  vertical: 12.h,
+                ),
                 border: InputBorder.none,
                 isDense: true,
               ),
@@ -1312,12 +1593,20 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
-          hint: Text(hint, style: TextStyle(color: Colors.grey, fontSize: 12.sp)),
+          hint: Text(
+            hint,
+            style: TextStyle(color: Colors.grey, fontSize: 12.sp),
+          ),
           isExpanded: true,
           dropdownColor: const Color(0xFF1B202B),
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.grey),
+          icon: const Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: Colors.grey,
+          ),
           style: TextStyle(color: Colors.white, fontSize: 13.sp),
-          items: items.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+          items: items
+              .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+              .toList(),
           onChanged: onChanged,
         ),
       ),
@@ -1340,7 +1629,9 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
             activeColor: const Color(0xFF3B82F6),
             checkColor: Colors.white,
             side: const BorderSide(color: Colors.grey, width: 1.5),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.r)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(4.r),
+            ),
             onChanged: onChanged,
           ),
           SizedBox(width: 8.w),
@@ -1350,12 +1641,20 @@ class _CreateBusinessProfileScreenState extends State<CreateBusinessProfileScree
               children: [
                 Text(
                   title,
-                  style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 SizedBox(height: 2.h),
                 Text(
                   subtitle,
-                  style: TextStyle(color: Colors.grey, fontSize: 10.5.sp, height: 1.3),
+                  style: TextStyle(
+                    color: Colors.grey,
+                    fontSize: 10.5.sp,
+                    height: 1.3,
+                  ),
                 ),
               ],
             ),

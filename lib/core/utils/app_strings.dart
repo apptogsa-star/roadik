@@ -342,6 +342,229 @@ class AppStrings {
   static const String active = 'نشط';
   static const String delete = 'حذف';
   static const String reports = 'التقارير';
+  static const String myReels = 'ريلاتي';
+  static const String publishNow = 'انشر الآن';
+  static const String publishReel = 'نشر الريل';
+  static const String saveAsDraft = 'حفظ كمسودة';
+  static const String addReelContent = 'أضف وصفًا أو وسيطًا قبل المتابعة';
+  static const String description = 'الوصف';
+  static const String generalReel = 'ريل عام';
+  static const String usedCars = 'سيارات مستعملة';
+  static const String newCars = 'سيارات جديدة';
+  static const String carRental = 'تأجير سيارات';
+  static const String brand = 'الماركة';
+  static const String model = 'الموديل';
+  static const String year = 'السنة';
+  static const String mileage = 'المسافة المقطوعة';
+  static const String serviceTopicsLocked =
+      'موضوعات الخدمة متاحة بعد توثيق نشاط خدمة.';
+  static const String merchantReports = 'تقارير النشاط';
+  static const String demoDataNotice = 'بيانات تجريبية للمعاينة';
+  static const String reelStatusPublished = 'منشور';
+  static const String reelStatusDraft = 'مسودة';
+  static const String reelStatusSold = 'مباع';
+  static const String reelStatusHidden = 'مخفي';
+  static const String allReels = 'كل الريلز';
+  static const String publishedReels = 'merchant.publishedReels';
+  static const String draftReels = 'مسودات';
+  static const String soldReels = 'merchant.soldReels';
+  static const String hiddenReels = 'merchant.hiddenReels';
+  static const String reelViews = 'المشاهدات';
+  static const String reelLikes = 'الإعجابات';
+  static const String reelSaves = 'مرات الحفظ';
+  static const String reelMessages = 'الرسائل';
+  static const String editReel = 'تعديل الريل';
+  static const String hideReel = 'إخفاء الريل';
+  static const String showReel = 'إظهار الريل';
+  static const String markAsSold = 'تحديد كمباع';
+  static const String deleteReel = 'حذف الريل';
+  static const String deleteReelConfirmation = 'هل تريد حذف هذا الريل؟';
+  static const String noReelsForFilter = 'لا توجد ريلز في هذا القسم';
+  static const String allLeadStatuses = 'كل الحالات';
+  static const String leads = 'العملاء المحتملون';
+  static const String allLeadSources = 'كل المصادر';
+  static const String allLeadChannels = 'كل القنوات';
+  static const String leadStatusWaiting = 'بانتظار الرد';
+  static const String leadStatusReplied = 'تم الرد';
+  static const String leadStatusNegotiating = 'قيد النقاش';
+  static const String leadStatusDone = 'صفقة مكتملة';
+  static const String leadSourceProfile = 'الملف الشخصي';
+  static const String leadSourceReel = 'ريل';
+  static const String leadChannelChat = 'محادثة';
+  static const String leadStatusAction = 'تحديث حالة الطلب';
+  static const String openLead = 'عرض المحادثة';
+  static const String demoCustomerOne = 'أحمد محمد';
+  static const String demoCustomerTwo = 'منى علي';
+  static const String demoVehicleLead = 'هل السيارة متاحة للمعاينة؟';
+  static const String demoProfileLead = 'أين يقع المعرض؟';
+  static const String demoServiceTitle = 'merchant.demoServiceTitle';
+  static const String demoServiceInquiry = 'merchant.demoServiceInquiry';
+  static const String demoServiceReply = 'merchant.demoServiceReply';
+  static const String sellerReplyLabel = 'merchant.sellerReplyLabel';
+  static const String replyToCustomer = 'merchant.replyToCustomer';
+  static const String sellerReplyHint = 'merchant.sellerReplyHint';
+  static const String sendLeadReply = 'merchant.sendLeadReply';
+  static const String servicePromptScope = 'merchant.servicePromptScope';
+  static const String servicePromptVehicle = 'merchant.servicePromptVehicle';
+  static const String servicePromptLocation = 'merchant.servicePromptLocation';
+  static const String demoVehicleTitle = 'هيونداي إلنترا 2020';
+  static const String demoGeneralTitle = 'تحديث من معرض روديك';
+  static const String demoVehicleCaption =
+      'إعلان تجريبي لعرض رحلة التاجر والعميل.';
+  static const String demoGeneralCaption =
+      'ريل عام تجريبي لا يمثل عرضًا حقيقيًا.';
+  static const String demoProfileTitle = 'صفحة معرض اختبار Roadik QA 2026';
+  static const String last30Days = 'آخر 30 يومًا';
+  static const String totalViews = 'إجمالي المشاهدات';
+  static const String totalMessages = 'إجمالي الرسائل';
+  static const String responseRate = 'معدل الاستجابة';
+  static const String dealCompletionRate = 'معدل إتمام الصفقات';
+  static const String leadsBySource = 'الرسائل حسب المصدر';
+  static const String waitingForReply = 'merchant.waitingForReply';
+  static const String completedDeals = 'صفقات مكتملة';
+  static const String noReportData = 'ستظهر مؤشرات الأداء بعد تفاعل العملاء.';
+  static const String demoMediaSelected = 'تم اختيار وسائط تجريبية';
+  static const String demoMediaReady = 'معاينة وسائط تجريبية';
+  static const String demoMediaPicker = 'اضغط لمعاينة الوسائط التجريبية';
+  static const String demoMediaSampleName = 'وسائط تجريبية';
+  static const String demoMediaFormats =
+      'الفيديو والصور ستكون متاحة مع ربط الرفع';
+  static const String demoMediaNotSelected = 'لم تختر معاينة وسائط';
+  static const String publicBusiness = 'ملف النشاط';
+  static const String requestService = 'اطلب خدمة';
+  static const String chooseService = 'اختر نوع الخدمة';
+  static const String requestDetails = 'اكتب تفاصيل طلبك';
+  static const String sendDemoRequest = 'إرسال طلب تجريبي';
+  static const String demoRequestSent = 'تم تسجيل الطلب في بيانات المعاينة';
+  static const String businessLocation = 'merchant.businessLocation';
+  static const String businessRating = 'merchant.businessRating';
+  static const String businessReels = 'أعمال النشاط';
+  static const String businessServices = 'الخدمات';
+  static const String chooseRequestDetails =
+      'اختر الخدمة واكتب تفاصيلها لإكمال الطلب.';
+  static const String carAvailabilityInquiry = 'استفسار عن سيارة';
+  static const String businessVerified = 'merchant.businessVerified';
+  static const String businessAbout = 'merchant.businessAbout';
+  static const String servicePriceOnRequest = 'merchant.servicePriceOnRequest';
+  static const String demoShowroomDescription =
+      'merchant.demoShowroomDescription';
+  static const String demoRoadsideDescription =
+      'merchant.demoRoadsideDescription';
+  static const String demoProductBusinessDescription =
+      'merchant.demoProductBusinessDescription';
+  static const String demoWorkshopDescription =
+      'merchant.demoWorkshopDescription';
+  static const String vehicleAvailabilityDescription =
+      'merchant.vehicleAvailabilityDescription';
+  static const String vehicleViewingDescription =
+      'merchant.vehicleViewingDescription';
+  static const String vehiclePricingDescription =
+      'merchant.vehiclePricingDescription';
+  static const String towingService = 'merchant.towingService';
+  static const String towingServiceDescription =
+      'merchant.towingServiceDescription';
+  static const String batteryAssistance = 'merchant.batteryAssistance';
+  static const String batteryAssistanceDescription =
+      'merchant.batteryAssistanceDescription';
+  static const String carBatteryService = 'merchant.carBatteryService';
+  static const String carBatteryServiceDescription =
+      'merchant.carBatteryServiceDescription';
+  static const String oilsAndFiltersService = 'merchant.oilsAndFiltersService';
+  static const String oilsAndFiltersDescription =
+      'merchant.oilsAndFiltersDescription';
+  static const String carDiagnosticsService = 'merchant.carDiagnosticsService';
+  static const String carDiagnosticsDescription =
+      'merchant.carDiagnosticsDescription';
+  static const String workshopAppointmentDescription =
+      'merchant.workshopAppointmentDescription';
+  static const String vehicleDetails = 'merchant.vehicleDetails';
+  static const String vehicleDetailsHint = 'merchant.vehicleDetailsHint';
+  static const String roadsideLocation = 'merchant.roadsideLocation';
+  static const String roadsideLocationHint = 'merchant.roadsideLocationHint';
+  static const String productDetails = 'merchant.productDetails';
+  static const String productDetailsHint = 'merchant.productDetailsHint';
+  static const String preferredAppointmentDate =
+      'merchant.preferredAppointmentDate';
+  static const String preferredAppointmentTime =
+      'merchant.preferredAppointmentTime';
+  static const String selectAppointmentDate = 'merchant.selectAppointmentDate';
+  static const String selectAppointmentTime = 'merchant.selectAppointmentTime';
+  static const String appointmentNotSelected =
+      'merchant.appointmentNotSelected';
+  static const String demoShowroomWorkOne = 'merchant.demoShowroomWorkOne';
+  static const String demoShowroomWorkTwo = 'merchant.demoShowroomWorkTwo';
+  static const String demoRoadsideWorkOne = 'merchant.demoRoadsideWorkOne';
+  static const String demoRoadsideWorkTwo = 'merchant.demoRoadsideWorkTwo';
+  static const String demoProductWorkOne = 'merchant.demoProductWorkOne';
+  static const String demoProductWorkTwo = 'merchant.demoProductWorkTwo';
+  static const String demoWorkshopWorkOne = 'merchant.demoWorkshopWorkOne';
+  static const String demoWorkshopWorkTwo = 'merchant.demoWorkshopWorkTwo';
+  static const String vehicleFilters = 'explore.vehicleFilters';
+  static const String filterVehicles = 'explore.filterVehicles';
+  static const String selectMake = 'explore.selectMake';
+  static const String selectModel = 'explore.selectModel';
+  static const String selectYear = 'explore.selectYear';
+  static const String selectGeneration = 'explore.selectGeneration';
+  static const String selectTrim = 'explore.selectTrim';
+  static const String anyVehicleOption = 'explore.anyVehicleOption';
+  static const String vehicleFilterHint = 'explore.vehicleFilterHint';
+  static const String clearVehicleFilters = 'explore.clearVehicleFilters';
+  static const String searchMapPlaces = 'map.searchPlaces';
+  static const String hyundai = 'explore.hyundai';
+  static const String mazda = 'explore.mazda';
+  static const String bmw = 'explore.bmw';
+  static const String toyota = 'explore.toyota';
+  static const String peugeot = 'explore.peugeot';
+  static const String mg = 'explore.mg';
+  static const String kia = 'explore.kia';
+  static const String chevrolet = 'explore.chevrolet';
+  static const String nissan = 'explore.nissan';
+  static const String mitsubishi = 'explore.mitsubishi';
+  static const String audi = 'explore.audi';
+  static const String mercedesBenz = 'explore.mercedesBenz';
+  static const String elantra = 'explore.elantra';
+  static const String tucson = 'explore.tucson';
+  static const String mazda3 = 'explore.mazda3';
+  static const String bmw3Series = 'explore.bmw3Series';
+  static const String corolla = 'explore.corolla';
+  static const String peugeot301 = 'explore.peugeot301';
+  static const String mgZs = 'explore.mgZs';
+  static const String sportage = 'explore.sportage';
+  static const String optra = 'explore.optra';
+  static const String lancer = 'explore.lancer';
+  static const String audiA4 = 'explore.audiA4';
+  static const String patrol = 'explore.patrol';
+  static const String cClass = 'explore.cClass';
+  static const String generationAd = 'explore.generationAd';
+  static const String generationY62 = 'explore.generationY62';
+  static const String generationW206 = 'explore.generationW206';
+  static const String trimPremium = 'explore.trimPremium';
+  static const String trimTitanium = 'explore.trimTitanium';
+  static const String trimAmgLine = 'explore.trimAmgLine';
+  static const String inspectionAppointment = 'حجز موعد للمعاينة';
+  static const String pricingInquiry = 'طلب تفاصيل السعر';
+  static const String serviceInquiry = 'استفسار عن خدمة';
+  static const String servicePriceDuration = 'معرفة السعر والمدة';
+  static const String bookAppointment = 'حجز موعد';
+  static const String businessNameRequired = 'merchant.businessNameRequired';
+  static const String businessLocationContactRequired =
+      'merchant.businessLocationContactRequired';
+  static const String businessTermsRequired = 'merchant.businessTermsRequired';
+  static const String demoVerificationNotice =
+      'merchant.demoVerificationNotice';
+  static const String demoDocumentSelected = 'merchant.demoDocumentSelected';
+  static const String verificationPendingSample =
+      'merchant.verificationPendingSample';
+  static const String submitDocuments = 'merchant.submitDocuments';
+  static const String documentSidesRequired = 'merchant.documentSidesRequired';
+  static const String closeDialog = 'merchant.closeDialog';
+  static const String chooseDocumentPreview = 'merchant.chooseDocumentPreview';
+  static const String myServiceRequests = 'merchant.myServiceRequests';
+  static const String rateService = 'merchant.rateService';
+  static const String ratingSaved = 'merchant.ratingSaved';
+  static const String ratingAfterCompletion = 'merchant.ratingAfterCompletion';
+  static const String noServiceRequests = 'merchant.noServiceRequests';
+  static const String serviceReviewHint = 'merchant.serviceReviewHint';
   static const String last7Days = 'آخر 7 أيام';
   static const String thisMonth = 'هذا الشهر';
   static const String filterBy = 'فلترة حسب';
@@ -952,6 +1175,22 @@ class AppStrings {
   static const String kg = 'ك.غ';
   static const String following = 'متابع';
   static const String follow = 'متابعة';
+  static const String unfollowReel = 'إلغاء المتابعة';
+  static const String reportReel = 'الإبلاغ عن الريل';
+  static const String reportReelDescription =
+      'اختر سببًا وسيراجع فريقنا البلاغ.';
+  static const String reportReasonRequired = 'اختر سبب الإبلاغ';
+  static const String reportAbusiveContent = 'محتوى مسيء';
+  static const String reportFraudOrScam = 'احتيال أو نصب';
+  static const String reportMisleadingInformation = 'معلومات مضللة';
+  static const String reportPolicyViolation = 'مخالفة للسياسة';
+  static const String reportOther = 'أخرى';
+  static const String reportDetailsOptional = 'تفاصيل إضافية (اختياري)';
+  static const String submitReport = 'إرسال البلاغ';
+  static const String demoReportSubmitted = 'تم إرسال البلاغ التجريبي';
+  static const String shareReel = 'مشاركة الريل';
+  static const String copyReelLink = 'نسخ رابط الريل';
+  static const String reelLinkCopied = 'تم نسخ رابط الريل';
   static const String lowestPrice = 'الأقل سعراً';
   static const String highestPrice = 'الأعلى سعراً';
   static const String trackOrder = 'تتبع الطلب';

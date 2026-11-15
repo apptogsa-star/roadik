@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/features/chat/presentation/lead_contact_coordinator.dart';
+import 'package:roadik/features/reels/domain/reel_report.dart';
+import 'package:roadik/features/reels/domain/reel_social_demo.dart';
+import 'package:roadik/features/reels/presentation/widgets/reel_report_sheet.dart';
 import 'package:video_player/video_player.dart';
 import '../../services/reel_cache_service.dart';
 
@@ -45,7 +50,7 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
 
   // Track liked reels & following status
   final Set<String> _likedReels = {};
-  final Set<String> _followedAuthors = {};
+  final ReelFollowDemoState _followedAuthors = ReelFollowDemoState();
   final Set<String> _bookmarkedReels = {};
 
   // Double-tap heart animation controller
@@ -210,137 +215,144 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
               final controller = _cacheService.getController(index);
               final isCurrent = index == _currentIndex;
 
-              return GestureDetector(
-                onDoubleTapDown: (details) => _onDoubleTap(details, reel),
-                onTap: () => _togglePlayback(controller),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // 1. Poster Thumbnail Layer (Zero Black Void)
-                    _buildThumbnail(reel.thumbnailUrl),
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  GestureDetector(
+                    onDoubleTapDown: (details) => _onDoubleTap(details, reel),
+                    onTap: () => _togglePlayback(controller),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        // 1. Poster Thumbnail Layer (Zero Black Void)
+                        _buildThumbnail(reel.thumbnailUrl),
 
-                    // 2. Active Video Player Layer (Cross-faded smoothly, only when error-free)
-                    if (controller != null &&
-                        controller.value.isInitialized &&
-                        !controller.value.hasError)
-                      SizedBox.expand(
-                        child: FittedBox(
-                          fit: BoxFit.cover,
-                          child: SizedBox(
-                            width: controller.value.size.width,
-                            height: controller.value.size.height,
-                            child: VideoPlayer(controller),
-                          ),
-                        ),
-                      ),
-
-                    // 3. Dark Vignette Overlays for Maximum Text Legibility
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.black.withValues(alpha: 0.4),
-                              Colors.transparent,
-                              Colors.transparent,
-                              Colors.black.withValues(alpha: 0.85),
-                            ],
-                            stops: const [0.0, 0.15, 0.65, 1.0],
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    // 4. Center Play/Pause indicator if paused
-                    if (controller != null &&
-                        controller.value.isInitialized &&
-                        !controller.value.isPlaying)
-                      Center(
-                        child: Container(
-                          padding: EdgeInsets.all(16.r),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.5),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.play_arrow_rounded,
-                            color: Colors.white,
-                            size: 48.r,
-                          ),
-                        ),
-                      ),
-
-                    if (isCurrent && _cacheService.hasError(index))
-                      Center(
-                        child: FilledButton.icon(
-                          onPressed: () => _cacheService.retryIndex(
-                            index: index,
-                            reels: widget.reels,
-                            onControllerReady: () {
-                              if (mounted) setState(() {});
-                            },
-                          ),
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: const Text('تعذر تشغيل الريل · حاول مجددًا'),
-                        ),
-                      ),
-
-                    // 5. TikTok Center Double-Tap Pop Heart Animation
-                    if (_showCenterHeart && isCurrent)
-                      Positioned(
-                        left: _heartPosition.dx - 50.r,
-                        top: _heartPosition.dy - 50.r,
-                        child: ScaleTransition(
-                          scale: _heartScaleAnim,
-                          child: Icon(
-                            Icons.favorite_rounded,
-                            color: AppColors.roadikRed,
-                            size: 100.r,
-                            shadows: [
-                              Shadow(
-                                color: Colors.black.withValues(alpha: 0.5),
-                                blurRadius: 20,
+                        // 2. Active Video Player Layer (Cross-faded smoothly, only when error-free)
+                        if (controller != null &&
+                            controller.value.isInitialized &&
+                            !controller.value.hasError)
+                          SizedBox.expand(
+                            child: FittedBox(
+                              fit: BoxFit.cover,
+                              child: SizedBox(
+                                width: controller.value.size.width,
+                                height: controller.value.size.height,
+                                child: VideoPlayer(controller),
                               ),
-                            ],
+                            ),
+                          ),
+
+                        // 3. Dark Vignette Overlays for Maximum Text Legibility
+                        Positioned.fill(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.black.withValues(alpha: 0.4),
+                                  Colors.transparent,
+                                  Colors.transparent,
+                                  Colors.black.withValues(alpha: 0.85),
+                                ],
+                                stops: const [0.0, 0.15, 0.65, 1.0],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
 
-                    // 6. Action Rail on the LEFT (TikTok Style for RTL)
-                    Positioned(
-                      bottom: MediaQuery.paddingOf(context).bottom + 80.h,
-                      left: 12.w,
-                      child: _buildActionRail(reel),
-                    ),
-
-                    // 7. Bottom Creator & Car Details Overlay on the RIGHT
-                    Positioned(
-                      bottom: MediaQuery.paddingOf(context).bottom + 24.h,
-                      right: 16.w,
-                      left: 76.w,
-                      child: _buildBottomDetails(reel),
-                    ),
-
-                    // 8. Progress Scrubbing Bar (Slim scrubber at bottom)
-                    if (controller != null && controller.value.isInitialized)
-                      Positioned(
-                        bottom: MediaQuery.paddingOf(context).bottom,
-                        left: 0,
-                        right: 0,
-                        child: VideoProgressIndicator(
-                          controller,
-                          allowScrubbing: true,
-                          colors: const VideoProgressColors(
-                            playedColor: AppColors.roadikRed,
-                            bufferedColor: Colors.white30,
-                            backgroundColor: Colors.white12,
+                        // 4. Center Play/Pause indicator if paused
+                        if (controller != null &&
+                            controller.value.isInitialized &&
+                            !controller.value.isPlaying)
+                          Center(
+                            child: Container(
+                              padding: EdgeInsets.all(16.r),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.5),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.play_arrow_rounded,
+                                color: Colors.white,
+                                size: 48.r,
+                              ),
+                            ),
                           ),
+
+                        if (isCurrent && _cacheService.hasError(index))
+                          Center(
+                            child: FilledButton.icon(
+                              onPressed: () => _cacheService.retryIndex(
+                                index: index,
+                                reels: widget.reels,
+                                onControllerReady: () {
+                                  if (mounted) setState(() {});
+                                },
+                              ),
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text(
+                                'تعذر تشغيل الريل · حاول مجددًا',
+                              ),
+                            ),
+                          ),
+
+                        // 5. TikTok Center Double-Tap Pop Heart Animation
+                        if (_showCenterHeart && isCurrent)
+                          Positioned(
+                            left: _heartPosition.dx - 50.r,
+                            top: _heartPosition.dy - 50.r,
+                            child: ScaleTransition(
+                              scale: _heartScaleAnim,
+                              child: Icon(
+                                Icons.favorite_rounded,
+                                color: AppColors.roadikRed,
+                                size: 100.r,
+                                shadows: [
+                                  Shadow(
+                                    color: Colors.black.withValues(alpha: 0.5),
+                                    blurRadius: 20,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+
+                  // 6. Action Rail on the LEFT (TikTok Style for RTL)
+                  Positioned(
+                    bottom: MediaQuery.paddingOf(context).bottom + 80.h,
+                    left: 12.w,
+                    child: _buildActionRail(reel),
+                  ),
+
+                  // 7. Bottom Creator & Car Details Overlay on the RIGHT
+                  Positioned(
+                    bottom: MediaQuery.paddingOf(context).bottom + 24.h,
+                    right: 16.w,
+                    left: 76.w,
+                    child: _buildBottomDetails(reel),
+                  ),
+
+                  // 8. Progress Scrubbing Bar (Slim scrubber at bottom)
+                  if (controller != null && controller.value.isInitialized)
+                    Positioned(
+                      bottom: MediaQuery.paddingOf(context).bottom,
+                      left: 0,
+                      right: 0,
+                      child: VideoProgressIndicator(
+                        controller,
+                        allowScrubbing: true,
+                        colors: const VideoProgressColors(
+                          playedColor: AppColors.roadikRed,
+                          bufferedColor: Colors.white30,
+                          backgroundColor: Colors.white12,
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               );
             },
           ),
@@ -348,42 +360,83 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
           // Top Header (Immersive Reel Category without back button)
           SafeArea(
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-              child: Center(
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 14.w,
-                    vertical: 6.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(color: Colors.white24, width: 0.8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.video_library_rounded,
-                        color: AppColors.roadikYellow,
-                        size: 14.r,
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  SizedBox(width: 44.r),
+                  Expanded(
+                    child: Center(
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 14.w,
+                          vertical: 6.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(20.r),
+                          border: Border.all(color: Colors.white24, width: 0.8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.video_library_rounded,
+                              color: AppColors.roadikYellow,
+                              size: 14.r,
+                            ),
+                            SizedBox(width: 6.w),
+                            Flexible(
+                              child: Text(
+                                'ريلز عالم السيارات',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      SizedBox(width: 6.w),
-                      Flexible(
-                        child: Text(
-                          'ريلز عالم السيارات',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    key: const ValueKey('reel-more-menu'),
+                    tooltip: AppStrings.more.tr(context),
+                    icon: Icon(
+                      Icons.more_horiz_rounded,
+                      color: Colors.white,
+                      size: 24.r,
+                    ),
+                    color: const Color(0xFF20232B),
+                    onSelected: (action) {
+                      if (action == 'report') {
+                        _showReportSheet();
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'report',
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.flag_outlined,
+                              color: AppColors.roadikRed,
+                            ),
+                            SizedBox(width: 10.w),
+                            Text(
+                              AppStrings.reportReel.tr(context),
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ),
+                ],
               ),
             ),
           ),
@@ -395,7 +448,7 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
   // Vertical Action Rail (TikTok / Instagram Reel Sidebar)
   Widget _buildActionRail(ReelVideoItem reel) {
     final isLiked = _likedReels.contains(reel.id);
-    final isFollowed = _followedAuthors.contains(reel.authorName);
+    final isFollowed = _followedAuthors.isFollowing(reel.authorName);
     final isBookmarked = _bookmarkedReels.contains(reel.id);
 
     return Column(
@@ -416,24 +469,35 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
               ),
               child: _buildThumbnail(reel.thumbnailUrl),
             ),
-            if (!isFollowed)
-              Positioned(
-                bottom: -8.h,
-                child: GestureDetector(
-                  onTap: () {
+            Positioned(
+              bottom: -10.h,
+              child: SizedBox(
+                width: 28.r,
+                height: 28.r,
+                child: IconButton(
+                  key: ValueKey('follow-author-${reel.authorName}'),
+                  tooltip:
+                      (isFollowed ? AppStrings.unfollowReel : AppStrings.follow)
+                          .tr(context),
+                  onPressed: () {
                     HapticFeedback.lightImpact();
-                    setState(() => _followedAuthors.add(reel.authorName));
+                    setState(() => _followedAuthors.toggle(reel.authorName));
                   },
-                  child: Container(
-                    padding: EdgeInsets.all(3.r),
-                    decoration: const BoxDecoration(
-                      color: AppColors.roadikRed,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(Icons.add, color: Colors.white, size: 14.r),
+                  padding: EdgeInsets.zero,
+                  constraints: BoxConstraints(minWidth: 28.r, minHeight: 28.r),
+                  style: IconButton.styleFrom(
+                    backgroundColor: isFollowed
+                        ? const Color(0xFF10B981)
+                        : AppColors.roadikRed,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: Icon(
+                    isFollowed ? Icons.check_rounded : Icons.add,
+                    size: 16.r,
                   ),
                 ),
               ),
+            ),
           ],
         ),
         SizedBox(height: 18.h),
@@ -489,17 +553,11 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
 
         // 5. Share Button
         _buildRailButton(
+          key: const ValueKey('reel-share-button'),
           icon: Icons.share_rounded,
           color: Colors.white,
           label: '${reel.sharesCount}',
-          onTap: () {
-            HapticFeedback.lightImpact();
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('المشاركة غير متاحة للريلز التجريبية حالياً'),
-              ),
-            );
-          },
+          onTap: () => _showShareSheet(reel),
         ),
         SizedBox(height: 20.h),
 
@@ -537,15 +595,83 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
     );
   }
 
+  Future<void> _showReportSheet() async {
+    final draft = await showModalBottomSheet<ReelReportDraft>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      builder: (_) => const ReelReportSheet(),
+    );
+    if (draft == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppStrings.demoReportSubmitted.tr(context))),
+    );
+  }
+
+  Future<void> _showShareSheet(ReelVideoItem reel) async {
+    final shareLink = Uri.https('www.goroadik.com', '/feed', {
+      'reel': reel.id,
+    }).toString();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(18.w, 4.h, 18.w, 18.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                AppStrings.shareReel.tr(context),
+                style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w700),
+              ),
+              SizedBox(height: 4.h),
+              Text(
+                AppStrings.demoDataNotice.tr(context),
+                style: TextStyle(fontSize: 11.sp, color: Colors.grey),
+              ),
+              SizedBox(height: 8.h),
+              SelectableText(shareLink, style: TextStyle(fontSize: 12.sp)),
+              SizedBox(height: 8.h),
+              ListTile(
+                key: const ValueKey('copy-reel-link'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.copy_rounded),
+                title: Text(AppStrings.copyReelLink.tr(context)),
+                onTap: () async {
+                  await Clipboard.setData(ClipboardData(text: shareLink));
+                  if (!mounted || !sheetContext.mounted) return;
+                  Navigator.pop(sheetContext);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(AppStrings.reelLinkCopied.tr(context)),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildRailButton({
+    Key? key,
     required IconData icon,
     required Color color,
     required String label,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
+    return IconButton(
+      key: key,
+      onPressed: onTap,
+      padding: EdgeInsets.zero,
+      constraints: BoxConstraints(minWidth: 46.w, minHeight: 46.h),
+      icon: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, color: color, size: 30.r),
           SizedBox(height: 4.h),
@@ -556,7 +682,10 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
               fontSize: 11.sp,
               fontWeight: FontWeight.bold,
               shadows: [
-                Shadow(color: Colors.black.withValues(alpha: 0.8), blurRadius: 4),
+                Shadow(
+                  color: Colors.black.withValues(alpha: 0.8),
+                  blurRadius: 4,
+                ),
               ],
             ),
           ),
@@ -582,7 +711,10 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
                   fontWeight: FontWeight.bold,
                   fontSize: 14.sp,
                   shadows: [
-                    Shadow(color: Colors.black.withValues(alpha: 0.9), blurRadius: 6),
+                    Shadow(
+                      color: Colors.black.withValues(alpha: 0.9),
+                      blurRadius: 6,
+                    ),
                   ],
                 ),
                 maxLines: 1,
@@ -663,7 +795,10 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
                   color: Colors.white70,
                   fontSize: 11.sp,
                   shadows: [
-                    Shadow(color: Colors.black.withValues(alpha: 0.8), blurRadius: 4),
+                    Shadow(
+                      color: Colors.black.withValues(alpha: 0.8),
+                      blurRadius: 4,
+                    ),
                   ],
                 ),
                 maxLines: 1,
@@ -853,7 +988,9 @@ class _ReelCommentsBottomSheetState extends State<_ReelCommentsBottomSheet> {
                   children: [
                     CircleAvatar(
                       radius: 16.r,
-                      backgroundColor: AppColors.roadikYellow.withValues(alpha: 0.2),
+                      backgroundColor: AppColors.roadikYellow.withValues(
+                        alpha: 0.2,
+                      ),
                       child: Text(
                         c['author']![0],
                         style: const TextStyle(fontWeight: FontWeight.bold),

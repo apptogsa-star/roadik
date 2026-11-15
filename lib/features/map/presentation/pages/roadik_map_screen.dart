@@ -7,6 +7,7 @@ import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/features/reels/presentation/widgets/roadik_top_header.dart';
+import 'package:roadik/features/explore/domain/explore_filtering.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/map_filter_sheet.dart';
 import '../widgets/map_place_popup.dart';
@@ -26,6 +27,11 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   String _selectedCategory = 'الكل';
+  String? _selectedGovernorate;
+  String? _selectedArea;
+  String? _selectedPopularType;
+  bool _onlyNear = false;
+  double _nearbyRadiusKm = 10;
   Position? _userPosition;
   bool _isLoadingLocation = false;
   bool _isLegendMenuOpen = false;
@@ -417,26 +423,29 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
 
   List<Map<String, dynamic>> get _filteredPlaces {
     return _allPlaces.where((place) {
-      if (_selectedCategory != 'الكل' &&
-          _selectedCategory != 'all' &&
-          _selectedCategory != 'user') {
-        if (place['category'] != _selectedCategory) {
-          return false;
-        }
+      if (!matchesMapPlaceFilters(
+        place,
+        governorate: _selectedGovernorate,
+        area: _selectedArea,
+        category: _selectedCategory == 'user' ? null : _selectedCategory,
+        popularType: _selectedPopularType,
+        searchQuery: _searchController.text,
+      )) {
+        return false;
       }
-
-      if (_searchController.text.trim().isNotEmpty) {
-        final query = _searchController.text.trim().toLowerCase();
-        final name = (place['name'] as String).toLowerCase();
-        final category = (place['category'] as String).toLowerCase();
-        final address = (place['address'] as String).toLowerCase();
-        if (!name.contains(query) &&
-            !category.contains(query) &&
-            !address.contains(query)) {
-          return false;
-        }
+      if (_onlyNear) {
+        final position = _userPosition;
+        if (position == null) return false;
+        final distanceKm =
+            Geolocator.distanceBetween(
+              position.latitude,
+              position.longitude,
+              place['latitude'] as double,
+              place['longitude'] as double,
+            ) /
+            1000;
+        if (distanceKm > _nearbyRadiusKm) return false;
       }
-
       return true;
     }).toList();
   }
@@ -448,19 +457,25 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
       _showNotificationsCard = false;
     });
 
-    final fuelStations =
-        _allPlaces.where((p) => p['category'] == 'توصيل وقود').toList();
+    final fuelStations = _allPlaces
+        .where((p) => p['category'] == 'توصيل وقود')
+        .toList();
     if (fuelStations.isNotEmpty) {
       final nearest = fuelStations.first;
       setState(() => _activePlaceId = nearest['id']);
 
       if (_mapboxMap != null) {
-        _mapboxMap?.setCamera(mapbox.CameraOptions(
-          center: mapbox.Point(
-            coordinates: mapbox.Position(nearest['longitude'], nearest['latitude']),
+        _mapboxMap?.setCamera(
+          mapbox.CameraOptions(
+            center: mapbox.Point(
+              coordinates: mapbox.Position(
+                nearest['longitude'],
+                nearest['latitude'],
+              ),
+            ),
+            zoom: 14.5,
           ),
-          zoom: 14.5,
-        ));
+        );
       }
 
       MapPlacePopup.show(context, nearest, onOpenChat: widget.onSwitchToChat);
@@ -486,7 +501,9 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('خدمة الموقع الجغرافي (GPS) غير مفعلة، يرجى تفعيلها'),
+              content: Text(
+                'خدمة الموقع الجغرافي (GPS) غير مفعلة، يرجى تفعيلها',
+              ),
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -514,7 +531,9 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('إذن الموقع مرفوض نهائيًا، يرجى تفعيله من إعدادات الهاتف'),
+              content: Text(
+                'إذن الموقع مرفوض نهائيًا، يرجى تفعيله من إعدادات الهاتف',
+              ),
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -523,17 +542,23 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
       }
 
       final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
       );
       if (mounted) {
         setState(() => _userPosition = pos);
       }
 
       if (_mapboxMap != null) {
-        _mapboxMap?.setCamera(mapbox.CameraOptions(
-          center: mapbox.Point(coordinates: mapbox.Position(pos.longitude, pos.latitude)),
-          zoom: 15.0,
-        ));
+        _mapboxMap?.setCamera(
+          mapbox.CameraOptions(
+            center: mapbox.Point(
+              coordinates: mapbox.Position(pos.longitude, pos.latitude),
+            ),
+            zoom: 15.0,
+          ),
+        );
       }
 
       if (mounted) {
@@ -601,7 +626,10 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white70,
+                      ),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                     Column(
@@ -629,9 +657,13 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
               // Places List
               Expanded(
                 child: ListView.separated(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 8.h,
+                  ),
                   itemCount: places.length,
-                  separatorBuilder: (_, __) => const Divider(color: Colors.white10),
+                  separatorBuilder: (_, __) =>
+                      const Divider(color: Colors.white10),
                   itemBuilder: (context, index) {
                     final p = places[index];
                     return Padding(
@@ -654,7 +686,10 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                                     width: 58.r,
                                     height: 58.r,
                                     color: Colors.grey.shade900,
-                                    child: const Icon(Icons.business_rounded, color: Colors.white30),
+                                    child: const Icon(
+                                      Icons.business_rounded,
+                                      color: Colors.white30,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -676,13 +711,19 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                                     SizedBox(height: 3.h),
                                     Text(
                                       p['address'],
-                                      style: TextStyle(fontSize: 11.sp, color: Colors.grey),
+                                      style: TextStyle(
+                                        fontSize: 11.sp,
+                                        color: Colors.grey,
+                                      ),
                                     ),
                                     if (p['distanceInfo'] != null) ...[
                                       SizedBox(height: 2.h),
                                       Text(
                                         p['distanceInfo'],
-                                        style: TextStyle(fontSize: 10.sp, color: Colors.white54),
+                                        style: TextStyle(
+                                          fontSize: 10.sp,
+                                          color: Colors.white54,
+                                        ),
                                       ),
                                     ],
                                   ],
@@ -698,7 +739,11 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                               onTap: () {
                                 final lat = p['latitude'];
                                 final lng = p['longitude'];
-                                launchUrl(Uri.parse('https://maps.google.com/?q=$lat,$lng'));
+                                launchUrl(
+                                  Uri.parse(
+                                    'https://maps.google.com/?q=$lat,$lng',
+                                  ),
+                                );
                               },
                               child: Text(
                                 'الحصول على الاتجاهات',
@@ -737,7 +782,9 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
               key: const ValueKey('roadik_mapbox_widget'),
               onMapCreated: (map) => _mapboxMap = map,
               cameraOptions: mapbox.CameraOptions(
-                center: mapbox.Point(coordinates: mapbox.Position(31.2357, 30.0444)),
+                center: mapbox.Point(
+                  coordinates: mapbox.Position(31.2357, 30.0444),
+                ),
                 zoom: 12.0,
               ),
             )
@@ -785,7 +832,10 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                           decoration: BoxDecoration(
                             color: const Color(0xFF14171E),
                             borderRadius: BorderRadius.circular(12.r),
-                            border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
+                            border: Border.all(
+                              color: const Color(0xFF262C3A),
+                              width: 1.0,
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -793,10 +843,16 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                                 child: TextField(
                                   controller: _searchController,
                                   onChanged: (_) => setState(() {}),
-                                  style: TextStyle(fontSize: 12.5.sp, color: Colors.white),
+                                  style: TextStyle(
+                                    fontSize: 12.5.sp,
+                                    color: Colors.white,
+                                  ),
                                   decoration: InputDecoration(
                                     hintText: 'البحث على الخريطة',
-                                    hintStyle: TextStyle(fontSize: 12.sp, color: Colors.grey),
+                                    hintStyle: TextStyle(
+                                      fontSize: 12.sp,
+                                      color: Colors.grey,
+                                    ),
                                     border: InputBorder.none,
                                     isDense: true,
                                     contentPadding: EdgeInsets.zero,
@@ -828,12 +884,22 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                           MapFilterSheet.show(
                             context: context,
                             initialCategory: _selectedCategory,
+                            initialSearchQuery: _searchController.text,
+                            hasUserLocation: _userPosition != null,
+                            initialGovernorate: _selectedGovernorate,
+                            initialArea: _selectedArea,
+                            initialPopularType: _selectedPopularType,
+                            initialOnlyNear: _onlyNear,
+                            initialNearbyRadiusKm: _nearbyRadiusKm,
                             onApply: (f) {
                               setState(() {
                                 _selectedCategory = f.selectedCategory;
-                                if (f.searchQuery.isNotEmpty) {
-                                  _searchController.text = f.searchQuery;
-                                }
+                                _selectedGovernorate = f.governorate;
+                                _selectedArea = f.area;
+                                _selectedPopularType = f.popularType;
+                                _onlyNear = f.onlyNear;
+                                _nearbyRadiusKm = f.nearbyRadiusKm;
+                                _searchController.text = f.searchQuery;
                               });
                             },
                           );
@@ -937,7 +1003,10 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                   borderRadius: BorderRadius.circular(22.r),
                   border: Border.all(color: Colors.white24, width: 1.0),
                   boxShadow: [
-                    BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 10),
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.5),
+                      blurRadius: 10,
+                    ),
                   ],
                 ),
                 child: Row(
@@ -970,10 +1039,22 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                     ),
                     SizedBox(width: 8.w),
                     // 4 Mini colored circular badges matching categories (Screenshot 3 & 4)
-                    _buildMiniLegendIcon(Icons.directions_car_filled_rounded, const Color(0xFF14B8A6)),
-                    _buildMiniLegendIcon(Icons.car_rental_rounded, const Color(0xFFF43F5E)),
-                    _buildMiniLegendIcon(Icons.build_rounded, const Color(0xFF10B981)),
-                    _buildMiniLegendIcon(Icons.electric_bolt_rounded, const Color(0xFFA855F7)),
+                    _buildMiniLegendIcon(
+                      Icons.directions_car_filled_rounded,
+                      const Color(0xFF14B8A6),
+                    ),
+                    _buildMiniLegendIcon(
+                      Icons.car_rental_rounded,
+                      const Color(0xFFF43F5E),
+                    ),
+                    _buildMiniLegendIcon(
+                      Icons.build_rounded,
+                      const Color(0xFF10B981),
+                    ),
+                    _buildMiniLegendIcon(
+                      Icons.electric_bolt_rounded,
+                      const Color(0xFFA855F7),
+                    ),
                   ],
                 ),
               ),
@@ -989,7 +1070,10 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
               child: GestureDetector(
                 onTap: _openPlacesSheet,
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 8.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 18.w,
+                    vertical: 8.h,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.roadikRed,
                     borderRadius: BorderRadius.circular(16.r),
@@ -1006,7 +1090,10 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 2.h),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 9.w,
+                          vertical: 2.h,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFF1B1E26),
                           borderRadius: BorderRadius.circular(12.r),
@@ -1067,20 +1154,23 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
               ? SizedBox(
                   width: 18.r,
                   height: 18.r,
-                  child: const CircularProgressIndicator(strokeWidth: 2, color: AppColors.roadikYellow),
+                  child: const CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.roadikYellow,
+                  ),
                 )
               : (customChild ??
-                  (faIcon != null
-                      ? FaIcon(
-                          faIcon,
-                          color: isActive ? Colors.white : Colors.white70,
-                          size: 17.sp,
-                        )
-                      : Icon(
-                          icon,
-                          color: isActive ? Colors.white : Colors.white70,
-                          size: 20.sp,
-                        ))),
+                    (faIcon != null
+                        ? FaIcon(
+                            faIcon,
+                            color: isActive ? Colors.white : Colors.white70,
+                            size: 17.sp,
+                          )
+                        : Icon(
+                            icon,
+                            color: isActive ? Colors.white : Colors.white70,
+                            size: 20.sp,
+                          ))),
         ),
       ),
     );
@@ -1136,7 +1226,9 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                     cat['title'],
                     style: TextStyle(
                       fontSize: 11.sp,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.w500,
                       color: isSelected ? AppColors.roadikYellow : Colors.white,
                     ),
                   ),
@@ -1180,7 +1272,11 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
-                icon: Icon(Icons.close_rounded, color: Colors.white70, size: 20.sp),
+                icon: Icon(
+                  Icons.close_rounded,
+                  color: Colors.white70,
+                  size: 20.sp,
+                ),
                 onPressed: () => setState(() => _showNotificationsCard = false),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
@@ -1191,7 +1287,9 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                   GestureDetector(
                     onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('تم تحديد كافة الإشعارات كمقروءة')),
+                        const SnackBar(
+                          content: Text('تم تحديد كافة الإشعارات كمقروءة'),
+                        ),
                       );
                     },
                     child: Text(
@@ -1243,7 +1341,11 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                     SizedBox(height: 2.h),
                     Text(
                       'كيف كانت تجربتك مع القاهرة لمستلزمات السيارات؟ تقييم قصير يساعد الآخرين على الاختيار بثقة.',
-                      style: TextStyle(fontSize: 10.5.sp, color: Colors.grey, height: 1.35),
+                      style: TextStyle(
+                        fontSize: 10.5.sp,
+                        color: Colors.grey,
+                        height: 1.35,
+                      ),
                     ),
                     SizedBox(height: 4.h),
                     Text(
@@ -1283,10 +1385,7 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
       child: Stack(
         children: [
           // Simulated Cairo Map Roads & Nile River Canvas
-          CustomPaint(
-            size: Size.infinite,
-            painter: _CairoMapPainter(),
-          ),
+          CustomPaint(size: Size.infinite, painter: _CairoMapPainter()),
 
           // User Location Marker
           Positioned(
@@ -1308,7 +1407,10 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 2.5),
                       boxShadow: [
-                        BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: 0.5), blurRadius: 8),
+                        BoxShadow(
+                          color: const Color(0xFF2563EB).withValues(alpha: 0.5),
+                          blurRadius: 8,
+                        ),
                       ],
                     ),
                   ),
@@ -1341,7 +1443,11 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
               child: GestureDetector(
                 onTap: () {
                   setState(() => _activePlaceId = place['id']);
-                  MapPlacePopup.show(context, place, onOpenChat: widget.onSwitchToChat);
+                  MapPlacePopup.show(
+                    context,
+                    place,
+                    onOpenChat: widget.onSwitchToChat,
+                  );
                 },
                 child: Column(
                   children: [
@@ -1357,7 +1463,9 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: (place['color'] as Color).withValues(alpha: 0.5),
+                            color: (place['color'] as Color).withValues(
+                              alpha: 0.5,
+                            ),
                             blurRadius: isSelected ? 12 : 6,
                           ),
                         ],

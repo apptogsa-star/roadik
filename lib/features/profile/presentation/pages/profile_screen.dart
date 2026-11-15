@@ -6,6 +6,9 @@ import 'package:roadik/features/reels/presentation/pages/reel_publish_screen.dar
 import 'package:roadik/features/reels/presentation/pages/plan_and_limits_screen.dart';
 import 'package:roadik/features/reels/presentation/pages/leads_screen.dart';
 import 'package:roadik/features/reels/presentation/pages/business_verification_screen.dart';
+import 'package:roadik/config/routes/app_routes.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -29,7 +32,10 @@ class ProfileScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: const Color(0xFF14171E),
                       borderRadius: BorderRadius.circular(18.r),
-                      border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
+                      border: Border.all(
+                        color: const Color(0xFF262C3A),
+                        width: 1.0,
+                      ),
                     ),
                     child: Column(
                       children: [
@@ -43,7 +49,9 @@ class ProfileScreen extends StatelessWidget {
                               begin: Alignment.topRight,
                               end: Alignment.bottomLeft,
                             ),
-                            borderRadius: BorderRadius.vertical(top: Radius.circular(17.r)),
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(17.r),
+                            ),
                           ),
                         ),
 
@@ -59,9 +67,17 @@ class ProfileScreen extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: const Color(0xFF14171E), width: 4),
+                                  border: Border.all(
+                                    color: const Color(0xFF14171E),
+                                    width: 4,
+                                  ),
                                   boxShadow: [
-                                    BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 10),
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.4,
+                                      ),
+                                      blurRadius: 10,
+                                    ),
                                   ],
                                 ),
                                 child: Center(
@@ -97,7 +113,10 @@ class ProfileScreen extends StatelessWidget {
 
                               // Plan Pill Badge
                               Container(
-                                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 5.h),
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 12.w,
+                                  vertical: 5.h,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFF1B202B),
                                   borderRadius: BorderRadius.circular(20.r),
@@ -107,10 +126,15 @@ class ProfileScreen extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Container(
-                                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 8.w,
+                                        vertical: 2.h,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: const Color(0xFF0F3B2C),
-                                        borderRadius: BorderRadius.circular(6.r),
+                                        borderRadius: BorderRadius.circular(
+                                          6.r,
+                                        ),
                                       ),
                                       child: Text(
                                         'مجاني',
@@ -124,7 +148,10 @@ class ProfileScreen extends StatelessWidget {
                                     SizedBox(width: 8.w),
                                     Text(
                                       'مجاني • باقة الأعمال المضمنة   0 / غير محدود',
-                                      style: TextStyle(color: Colors.white70, fontSize: 11.sp),
+                                      style: TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 11.sp,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -135,7 +162,8 @@ class ProfileScreen extends StatelessWidget {
                               Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 24.w),
                                 child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceAround,
                                   children: [
                                     _buildStatItem('0', 'الريلات'),
                                     _buildStatItem('0', 'عملاء محتملون جدد'),
@@ -155,13 +183,23 @@ class ProfileScreen extends StatelessWidget {
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: AppColors.roadikRed,
                                       foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          8.r,
+                                        ),
+                                      ),
                                       elevation: 0,
                                     ),
-                                    onPressed: () => Navigator.pushNamed(context, '/settings'),
+                                    onPressed: () => Navigator.pushNamed(
+                                      context,
+                                      '/settings',
+                                    ),
                                     child: Text(
                                       'إعدادات الحساب',
-                                      style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                        fontSize: 13.5.sp,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -192,11 +230,18 @@ class ProfileScreen extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: const Color(0xFF241510),
                         borderRadius: BorderRadius.circular(14.r),
-                        border: Border.all(color: const Color(0xFF632B12), width: 1.0),
+                        border: Border.all(
+                          color: const Color(0xFF632B12),
+                          width: 1.0,
+                        ),
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.arrow_back_rounded, color: const Color(0xFFFFB27D), size: 16.sp),
+                          Icon(
+                            Icons.arrow_back_rounded,
+                            color: const Color(0xFFFFB27D),
+                            size: 16.sp,
+                          ),
                           SizedBox(width: 8.w),
                           Expanded(
                             child: Column(
@@ -235,14 +280,20 @@ class ProfileScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: const Color(0xFF14171E),
                       borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
+                      border: Border.all(
+                        color: const Color(0xFF262C3A),
+                        width: 1.0,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'استخدام الإعلانات',
-                          style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
+                          style: TextStyle(
+                            color: Colors.grey,
+                            fontSize: 11.5.sp,
+                          ),
                         ),
                         SizedBox(height: 6.h),
                         Text(
@@ -259,7 +310,10 @@ class ProfileScreen extends StatelessWidget {
                         Row(
                           children: [
                             Container(
-                              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 8.w,
+                                vertical: 3.h,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFF0F3B2C),
                                 borderRadius: BorderRadius.circular(6.r),
@@ -276,7 +330,10 @@ class ProfileScreen extends StatelessWidget {
                             SizedBox(width: 8.w),
                             Text(
                               'مجاني • باقة الأعمال المضمنة',
-                              style: TextStyle(color: Colors.white70, fontSize: 11.5.sp),
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11.5.sp,
+                              ),
                             ),
                           ],
                         ),
@@ -290,18 +347,25 @@ class ProfileScreen extends StatelessWidget {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.roadikRed,
                               foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8.r),
+                              ),
                               elevation: 0,
                             ),
                             onPressed: () {
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(builder: (_) => const PlanAndLimitsScreen()),
+                                MaterialPageRoute(
+                                  builder: (_) => const PlanAndLimitsScreen(),
+                                ),
                               );
                             },
                             child: Text(
                               'عرض الحدود',
-                              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ),
@@ -313,7 +377,11 @@ class ProfileScreen extends StatelessWidget {
                   // 4. Section: إجراءات سريعة (Screenshot 2)
                   Text(
                     'إجراءات سريعة',
-                    style: TextStyle(color: Colors.white, fontSize: 15.sp, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   SizedBox(height: 12.h),
 
@@ -325,7 +393,9 @@ class ProfileScreen extends StatelessWidget {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const ReelPublishScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const ReelPublishScreen(),
+                        ),
                       );
                     },
                   ),
@@ -333,10 +403,11 @@ class ProfileScreen extends StatelessWidget {
 
                   // Item 2: ريلاتي
                   _buildQuickActionTile(
-                    title: 'ريلاتي',
+                    title: AppStrings.myReels.tr(context),
                     subtitle: 'قم بتحرير أو نشر أو تعزيز ما قمت بنشره بالفعل.',
                     icon: Icons.play_circle_outline_rounded,
-                    onTap: () {},
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.myReels),
                   ),
                   SizedBox(height: 10.h),
 
@@ -351,6 +422,24 @@ class ProfileScreen extends StatelessWidget {
                         MaterialPageRoute(builder: (_) => const LeadsScreen()),
                       );
                     },
+                  ),
+                  SizedBox(height: 10.h),
+                  _buildQuickActionTile(
+                    title: AppStrings.myServiceRequests.tr(context),
+                    subtitle: AppStrings.demoDataNotice.tr(context),
+                    icon: Icons.receipt_long_outlined,
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.myServiceRequests,
+                    ),
+                  ),
+                  SizedBox(height: 10.h),
+                  _buildQuickActionTile(
+                    title: AppStrings.merchantReports.tr(context),
+                    subtitle: AppStrings.last30Days.tr(context),
+                    icon: Icons.query_stats_rounded,
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.merchantReports),
                   ),
                   SizedBox(height: 24.h),
                 ],
@@ -376,10 +465,7 @@ class ProfileScreen extends StatelessWidget {
         SizedBox(height: 2.h),
         Text(
           label,
-          style: TextStyle(
-            color: Colors.grey,
-            fontSize: 11.sp,
-          ),
+          style: TextStyle(color: Colors.grey, fontSize: 11.sp),
         ),
       ],
     );
@@ -419,10 +505,7 @@ class ProfileScreen extends StatelessWidget {
                   SizedBox(height: 2.h),
                   Text(
                     subtitle,
-                    style: TextStyle(
-                      color: Colors.grey,
-                      fontSize: 11.sp,
-                    ),
+                    style: TextStyle(color: Colors.grey, fontSize: 11.sp),
                   ),
                 ],
               ),

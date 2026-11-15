@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 import '../widgets/roadik_top_header.dart';
 
 class BusinessVerificationScreen extends StatefulWidget {
@@ -14,15 +16,18 @@ class BusinessVerificationScreen extends StatefulWidget {
   });
 
   @override
-  State<BusinessVerificationScreen> createState() => _BusinessVerificationScreenState();
+  State<BusinessVerificationScreen> createState() =>
+      _BusinessVerificationScreenState();
 }
 
-class _BusinessVerificationScreenState extends State<BusinessVerificationScreen> {
+class _BusinessVerificationScreenState
+    extends State<BusinessVerificationScreen> {
   int _uploadedCount = 0;
   bool _idFrontUploaded = false;
   bool _idBackUploaded = false;
   bool _commercialRegUploaded = false;
   bool _taxCardUploaded = false;
+  bool _isSubmittedForReview = false;
 
   void _onUploadDoc(int docIndex) {
     setState(() {
@@ -39,16 +44,25 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم اختيار المستند بنجاح')),
+      SnackBar(content: Text(AppStrings.demoDocumentSelected.tr(context))),
     );
   }
 
   void _onSubmitAll() {
+    if (!_idFrontUploaded || !_idBackUploaded) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppStrings.documentSidesRequired.tr(context))),
+      );
+      return;
+    }
+    setState(() => _isSubmittedForReview = true);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF14171E),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20.r),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -56,21 +70,33 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
               width: 60.r,
               height: 60.r,
               decoration: const BoxDecoration(
-                color: Color(0xFF143826),
+                color: Color(0xFF342A15),
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.check_circle_rounded, color: const Color(0xFF10B981), size: 38.sp),
+              child: Icon(
+                Icons.hourglass_top_rounded,
+                color: AppColors.roadikYellow,
+                size: 34.sp,
+              ),
             ),
             SizedBox(height: 16.h),
             Text(
-              'تم إرسال مستندات التوثيق!',
-              style: TextStyle(color: Colors.white, fontSize: 17.sp, fontWeight: FontWeight.bold),
+              AppStrings.verificationPendingSample.tr(context),
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 17.sp,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             SizedBox(height: 8.h),
             Text(
               'فريق العمل يراجع المستندات لتفعيل شارة النشاط الموثّق والظهور في الخريطة وشبكة روديك خلال 24 ساعة.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70, fontSize: 12.sp, height: 1.4),
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 12.sp,
+                height: 1.4,
+              ),
             ),
             SizedBox(height: 20.h),
             SizedBox(
@@ -80,13 +106,18 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.roadikYellow,
                   foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
                 ),
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  Navigator.of(context).popUntil((route) => route.isFirst);
-                },
-                child: Text('الرئيسية', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp)),
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(
+                  AppStrings.closeDialog.tr(context),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14.sp,
+                  ),
+                ),
               ),
             ),
           ],
@@ -121,11 +152,19 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
                         ),
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: 6.w),
-                          child: Icon(Icons.chevron_left_rounded, color: Colors.grey, size: 16.sp),
+                          child: Icon(
+                            Icons.chevron_left_rounded,
+                            color: Colors.grey,
+                            size: 16.sp,
+                          ),
                         ),
                         Text(
                           'التوثيق',
-                          style: TextStyle(color: Colors.white70, fontSize: 12.sp, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ],
                     ),
@@ -156,10 +195,27 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
                   ),
                   SizedBox(height: 4.h),
                   Text(
-                    'ارفع المستندات التي نحتاجها لتوثيق نشاطك التجاري.',
+                    AppStrings.demoVerificationNotice.tr(context),
                     style: TextStyle(color: Colors.white70, fontSize: 12.sp),
                   ),
                   SizedBox(height: 16.h),
+                  if (_isSubmittedForReview)
+                    Container(
+                      width: double.infinity,
+                      margin: EdgeInsets.only(bottom: 14.h),
+                      padding: EdgeInsets.all(12.r),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF302913),
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(
+                          color: AppColors.roadikYellow.withValues(alpha: .4),
+                        ),
+                      ),
+                      child: Text(
+                        AppStrings.verificationPendingSample.tr(context),
+                        style: TextStyle(color: Colors.white, fontSize: 12.sp),
+                      ),
+                    ),
 
                   // Card 1: قائمة التحقق من المستندات (Screenshot 3)
                   Container(
@@ -167,7 +223,10 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
                     decoration: BoxDecoration(
                       color: const Color(0xFF14171E),
                       borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
+                      border: Border.all(
+                        color: const Color(0xFF262C3A),
+                        width: 1.0,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,7 +243,10 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
                               ),
                             ),
                             Container(
-                              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 10.w,
+                                vertical: 4.h,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFF1F2430),
                                 borderRadius: BorderRadius.circular(8.r),
@@ -202,8 +264,11 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
                         ),
                         SizedBox(height: 8.h),
                         Text(
-                          '$_uploadedCount / 2 تم رفع المستندات المطلوبة',
-                          style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
+                          '$_uploadedCount / 2 ${AppStrings.demoDocumentSelected.tr(context)}',
+                          style: TextStyle(
+                            color: Colors.grey,
+                            fontSize: 11.5.sp,
+                          ),
                         ),
                         SizedBox(height: 10.h),
                         ClipRRect(
@@ -225,9 +290,11 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
                     title: 'بطاقة الهوية – الوجه',
                     badge: 'مطلوب',
                     isBadgeRequired: true,
-                    description: 'صورة واضحة للوجه الأمامي لبطاقة المالك أو المفوّض.',
+                    description:
+                        'صورة واضحة للوجه الأمامي لبطاقة المالك أو المفوّض.',
                     aspectRatioText: '3:2 • أفلت أو انقر',
-                    specsText: 'نسبة ثابتة 3:2 • الحد الأدنى 400×600 • المفضل 800 × 1200 • الحد الأقصى 8 ميغابايت',
+                    specsText:
+                        'نسبة ثابتة 3:2 • الحد الأدنى 600×400 • المفضل 1200 × 800 • الحد الأقصى 8 ميغابايت',
                     isUploaded: _idFrontUploaded,
                     onUpload: () => _onUploadDoc(1),
                   ),
@@ -240,7 +307,8 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
                     isBadgeRequired: true,
                     description: 'صورة واضحة للوجه الخلفي تظهر رقم الهوية.',
                     aspectRatioText: '3:2 • أفلت أو انقر',
-                    specsText: 'نسبة ثابتة 3:2 • الحد الأدنى 400×600 • المفضل 800 × 1200 • الحد الأقصى 8 ميغابايت',
+                    specsText:
+                        'نسبة ثابتة 3:2 • الحد الأدنى 600×400 • المفضل 1200 × 800 • الحد الأقصى 8 ميغابايت',
                     isUploaded: _idBackUploaded,
                     onUpload: () => _onUploadDoc(2),
                   ),
@@ -253,7 +321,8 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
                     isBadgeRequired: false,
                     description: 'شهادة السجل التجاري الساري للنشاط.',
                     aspectRatioText: '3:4 • أفلت أو انقر',
-                    specsText: 'نسبة ثابتة 3:4 • الحد الأدنى 450×600 • المفضل 900 × 1200 • الحد الأقصى 8 ميغابايت',
+                    specsText:
+                        'نسبة ثابتة 3:4 • الحد الأدنى 450×600 • المفضل 900 × 1200 • الحد الأقصى 8 ميغابايت',
                     isUploaded: _commercialRegUploaded,
                     onUpload: () => _onUploadDoc(3),
                   ),
@@ -264,9 +333,11 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
                     title: 'البطاقة الضريبية',
                     badge: 'اختياري',
                     isBadgeRequired: false,
-                    description: 'البطاقة الضريبية أو مستند التسجيل الضريبي عند توفره.',
+                    description:
+                        'البطاقة الضريبية أو مستند التسجيل الضريبي عند توفره.',
                     aspectRatioText: '3:4 • أفلت أو انقر',
-                    specsText: 'نسبة ثابتة 3:4 • الحد الأدنى 450×600 • المفضل 900 × 1200 • الحد الأقصى 8 ميغابايت',
+                    specsText:
+                        'نسبة ثابتة 3:4 • الحد الأدنى 450×600 • المفضل 900 × 1200 • الحد الأقصى 8 ميغابايت',
                     isUploaded: _taxCardUploaded,
                     onUpload: () => _onUploadDoc(4),
                   ),
@@ -280,13 +351,20 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.roadikYellow,
                         foregroundColor: Colors.black,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10.r),
+                        ),
                         elevation: 0,
                       ),
-                      onPressed: _onSubmitAll,
+                      onPressed: _isSubmittedForReview ? null : _onSubmitAll,
                       child: Text(
-                        'إرسال المستندات للتوثيق',
-                        style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
+                        _isSubmittedForReview
+                            ? AppStrings.verificationPendingSample.tr(context)
+                            : AppStrings.submitDocuments.tr(context),
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
@@ -336,16 +414,22 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                 decoration: BoxDecoration(
-                  color: isBadgeRequired ? const Color(0xFF381F14) : const Color(0xFF1E2430),
+                  color: isBadgeRequired
+                      ? const Color(0xFF381F14)
+                      : const Color(0xFF1E2430),
                   borderRadius: BorderRadius.circular(6.r),
                   border: Border.all(
-                    color: isBadgeRequired ? const Color(0xFF78350F) : Colors.white12,
+                    color: isBadgeRequired
+                        ? const Color(0xFF78350F)
+                        : Colors.white12,
                   ),
                 ),
                 child: Text(
                   badge,
                   style: TextStyle(
-                    color: isBadgeRequired ? const Color(0xFFFBBF24) : Colors.grey,
+                    color: isBadgeRequired
+                        ? const Color(0xFFFBBF24)
+                        : Colors.grey,
                     fontSize: 10.5.sp,
                     fontWeight: FontWeight.bold,
                   ),
@@ -364,7 +448,11 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
 
           Text(
             'صورة المستند',
-            style: TextStyle(color: Colors.grey, fontSize: 11.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.grey,
+              fontSize: 11.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 8.h),
 
@@ -378,7 +466,9 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
                 color: const Color(0xFF1B202B),
                 borderRadius: BorderRadius.circular(14.r),
                 border: Border.all(
-                  color: isUploaded ? const Color(0xFF10B981) : const Color(0xFF283142),
+                  color: isUploaded
+                      ? const Color(0xFF10B981)
+                      : const Color(0xFF283142),
                   width: 1.2,
                 ),
               ),
@@ -386,13 +476,17 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    isUploaded ? Icons.check_circle_rounded : Icons.crop_original_rounded,
+                    isUploaded
+                        ? Icons.check_circle_rounded
+                        : Icons.crop_original_rounded,
                     color: isUploaded ? const Color(0xFF10B981) : Colors.grey,
                     size: 34.sp,
                   ),
                   SizedBox(height: 6.h),
                   Text(
-                    isUploaded ? 'تم رفع المستند بنجاح' : aspectRatioText,
+                    isUploaded
+                        ? AppStrings.demoDocumentSelected.tr(context)
+                        : aspectRatioText,
                     style: TextStyle(
                       color: isUploaded ? const Color(0xFF10B981) : Colors.grey,
                       fontSize: 11.sp,
@@ -419,12 +513,14 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.roadikRed,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
                 elevation: 0,
               ),
               onPressed: onUpload,
               child: Text(
-                'رفع صورة',
+                AppStrings.chooseDocumentPreview.tr(context),
                 style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold),
               ),
             ),
@@ -440,17 +536,24 @@ class _BusinessVerificationScreenState extends State<BusinessVerificationScreen>
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.roadikYellow,
                   foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6.r)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6.r),
+                  ),
                   elevation: 0,
                 ),
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تم حفظ المستند في مسودة الطلب')),
+                    SnackBar(
+                      content: Text(AppStrings.demoDataNotice.tr(context)),
+                    ),
                   );
                 },
                 child: Text(
-                  'حفظ المستند',
-                  style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.bold),
+                  AppStrings.saveAsDraft.tr(context),
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),

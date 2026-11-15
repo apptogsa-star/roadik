@@ -45,6 +45,9 @@ import '../../features/notifications/presentation/pages/notifications_screen.dar
 import '../../features/chat/presentation/pages/chats_list_screen.dart';
 import '../../features/chat/presentation/pages/chat_screen.dart';
 import '../../features/chat/presentation/pages/seller_profile_screen.dart';
+import '../../features/merchant_flow/presentation/pages/my_reels_screen.dart';
+import '../../features/merchant_flow/presentation/pages/merchant_reports_screen.dart';
+import '../../features/merchant_flow/presentation/pages/my_service_requests_screen.dart';
 
 class AppRoutes {
   static const String initial = '/';
@@ -86,6 +89,9 @@ class AppRoutes {
   static const String chatsList = '/chats_list';
   static const String chatDetail = '/chat';
   static const String sellerProfile = '/seller';
+  static const String myReels = '/my_reels';
+  static const String merchantReports = '/merchant_reports';
+  static const String myServiceRequests = '/my_service_requests';
 
   static Route<dynamic>? onGenerateRoute(RouteSettings setting) {
     switch (setting.name) {
@@ -254,7 +260,26 @@ class AppRoutes {
           builder: (_) => SellerProfileScreen(
             publicId: publicId,
             sellerName: args?['name']?.toString(),
+            category: args?['category']?.toString(),
+            categoryId: args?['category_id']?.toString(),
+            city: args?['city']?.toString(),
+            rating: args?['rating']?.toString(),
+            reviews: args?['reviews']?.toString(),
+            isVerified:
+                args?['is_verified'] == true ||
+                args?['is_verified']?.toString().toLowerCase() == 'true',
           ),
+        );
+
+      case myReels:
+        return MaterialPageRoute(builder: (_) => const MyReelsScreen());
+
+      case merchantReports:
+        return MaterialPageRoute(builder: (_) => const MerchantReportsScreen());
+
+      case myServiceRequests:
+        return MaterialPageRoute(
+          builder: (_) => const MyServiceRequestsScreen(),
         );
 
       default:

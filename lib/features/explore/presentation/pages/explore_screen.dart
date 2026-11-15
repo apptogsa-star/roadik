@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/theme/app_theme.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_categories_grid.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_drawer.dart';
 import 'package:roadik/features/reels/presentation/widgets/tiktok_style_reel_player.dart';
 import 'package:roadik/features/reels/data/reel_demo_media.dart';
 import 'package:roadik/features/reels/services/reel_cache_service.dart';
+import 'package:roadik/features/explore/domain/explore_filtering.dart';
 
 class VerifiedBusinessItem {
   final String id;
@@ -21,6 +25,7 @@ class VerifiedBusinessItem {
   final String reviewsCount;
   final String logoText;
   final Color logoBg;
+  final bool isVerified;
 
   const VerifiedBusinessItem({
     required this.id,
@@ -33,6 +38,7 @@ class VerifiedBusinessItem {
     required this.reviewsCount,
     required this.logoText,
     required this.logoBg,
+    this.isVerified = true,
   });
 }
 
@@ -67,9 +73,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
   String _sortOption = 'latest'; // 'latest', 'views', 'likes'
   String _filterCategory = 'all';
   bool _verifiedOnly = false;
+  String? _vehicleMake;
+  String? _vehicleModel;
+  String? _vehicleYear;
+  String? _vehicleGeneration;
+  String? _vehicleTrim;
 
   bool get _hasActiveFilters =>
-      _sortOption != 'latest' || _filterCategory != 'all' || _verifiedOnly;
+      _sortOption != 'latest' ||
+      _filterCategory != 'all' ||
+      _verifiedOnly ||
+      _vehicleMake != null;
+
+  String _t(String key) => AppLocalizations.of(context)?.translate(key) ?? key;
 
   static const List<Map<String, String>> _allQuickSubcategories = [
     {'id': 'all', 'nameAr': 'الكل'},
@@ -233,6 +249,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
       'imagePath': 'assets/images/reels/reel_new_cars.webp',
       'views': '18.4K',
       'likes': 1240,
+      'make': 'mercedes',
+      'model': 'c-class',
+      'year': '2023',
+      'generation': 'w206',
+      'trim': 'amg-line',
+      'verified': true,
     },
     {
       'id': '2',
@@ -244,6 +266,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       'imagePath': 'assets/images/reels/reel_roadside.webp',
       'views': '29.1K',
       'likes': 2890,
+      'verified': true,
     },
     {
       'id': '3',
@@ -255,6 +278,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
       'imagePath': 'assets/images/reels/reel_used_cars.webp',
       'views': '14.2K',
       'likes': 980,
+      'make': 'nissan',
+      'model': 'patrol',
+      'year': '2020',
+      'generation': 'y62',
+      'trim': 'titanium',
+      'verified': true,
     },
     {
       'id': '4',
@@ -266,6 +295,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       'imagePath': 'assets/images/reels/reel_ppf.webp',
       'views': '41.8K',
       'likes': 4150,
+      'verified': false,
     },
     {
       'id': '5',
@@ -277,6 +307,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       'imagePath': 'assets/images/reels/reel_electrical.webp',
       'views': '9.6K',
       'likes': 620,
+      'verified': true,
     },
     {
       'id': '6',
@@ -288,6 +319,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
       'imagePath': 'assets/images/reels/reel_batteries.webp',
       'views': '22.0K',
       'likes': 1530,
+      'verified': true,
+    },
+    {
+      'id': '7',
+      'title': 'هيونداي إلنترا 2020 — فحص وتجهيز',
+      'category': 'vehicles',
+      'subCategory': 'buy-used-vehicle',
+      'authorName': 'معرض اختبار Roadik',
+      'authorCategory': 'سيارات مستعملة',
+      'imagePath': 'assets/images/reels/reel_used_cars.webp',
+      'views': '6.2K',
+      'likes': 410,
+      'make': 'hyundai',
+      'model': 'elantra',
+      'year': '2020',
+      'generation': 'ad',
+      'trim': 'premium',
+      'verified': true,
     },
   ];
 
@@ -295,6 +344,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
   void initState() {
     super.initState();
     _selectedMainCategory = widget.initialCategory;
+    final requestedMake = widget.initialVehicleBrand?.trim().toLowerCase();
+    if (requestedMake != null && requestedMake.isNotEmpty) {
+      _vehicleMake = switch (requestedMake) {
+        'hyundai' || 'هيونداي' => 'hyundai',
+        'nissan' || 'نيسان' => 'nissan',
+        'mercedes' || 'mercedes-benz' || 'مرسيدس' => 'mercedes',
+        'mazda' || 'مازدا' => 'mazda',
+        'bmw' || 'بي إم دبليو' => 'bmw',
+        'toyota' || 'تويوتا' => 'toyota',
+        'peugeot' || 'بيجو' => 'peugeot',
+        'mg' || 'إم جي' => 'mg',
+        'kia' || 'كيا' => 'kia',
+        'chevrolet' || 'شيفروليه' => 'chevrolet',
+        'mitsubishi' || 'ميتسوبيشي' => 'mitsubishi',
+        'audi' || 'أودي' => 'audi',
+        _ => null,
+      };
+    }
     final categorySlug = widget.initialCategorySlug;
     if (_selectedMainCategory == null && categorySlug != null) {
       for (final category in RoadikCategoriesGrid.categories) {
@@ -337,6 +404,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           return false;
         }
       }
+      if (_verifiedOnly && !b.isVerified) return false;
       return true;
     }).toList();
   }
@@ -358,6 +426,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
           return false;
         }
       }
+      if (_verifiedOnly && r['verified'] != true) return false;
+      if (_vehicleMake != null &&
+          !matchesVehicleFilters(
+            r,
+            make: _vehicleMake,
+            model: _vehicleModel,
+            year: _vehicleYear,
+            generation: _vehicleGeneration,
+            trim: _vehicleTrim,
+          )) {
+        return false;
+      }
       return true;
     }).toList();
 
@@ -366,8 +446,20 @@ class _ExploreScreenState extends State<ExploreScreen> {
         (a, b) =>
             ((b['likes'] as int?) ?? 0).compareTo((a['likes'] as int?) ?? 0),
       );
+    } else if (_sortOption == 'views') {
+      list.sort(
+        (a, b) => _viewCount(b['views']).compareTo(_viewCount(a['views'])),
+      );
     }
     return list;
+  }
+
+  int _viewCount(dynamic value) {
+    final text = value?.toString().trim().toUpperCase() ?? '';
+    final multiplier = text.endsWith('K') ? 1000 : 1;
+    final number =
+        double.tryParse(text.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 0;
+    return (number * multiplier).round();
   }
 
   void _openReelAt(int index) {
@@ -402,6 +494,340 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
+  void _clearVehicleFilters() {
+    _vehicleMake = null;
+    _vehicleModel = null;
+    _vehicleYear = null;
+    _vehicleGeneration = null;
+    _vehicleTrim = null;
+  }
+
+  Future<void> _showVehicleFilterSheet() async {
+    HapticFeedback.lightImpact();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          final makes = <String, String>{
+            'mazda': AppStrings.mazda,
+            'bmw': AppStrings.bmw,
+            'toyota': AppStrings.toyota,
+            'peugeot': AppStrings.peugeot,
+            'mg': AppStrings.mg,
+            'hyundai': AppStrings.hyundai,
+            'kia': AppStrings.kia,
+            'chevrolet': AppStrings.chevrolet,
+            'nissan': AppStrings.nissan,
+            'mitsubishi': AppStrings.mitsubishi,
+            'audi': AppStrings.audi,
+            'mercedes': AppStrings.mercedesBenz,
+          };
+          final models = switch (_vehicleMake) {
+            'mazda' => <String, String>{'mazda-3': AppStrings.mazda3},
+            'bmw' => <String, String>{'3-series': AppStrings.bmw3Series},
+            'toyota' => <String, String>{'corolla': AppStrings.corolla},
+            'peugeot' => <String, String>{'301': AppStrings.peugeot301},
+            'mg' => <String, String>{'zs': AppStrings.mgZs},
+            'hyundai' => <String, String>{
+              'elantra': AppStrings.elantra,
+              'tucson': AppStrings.tucson,
+            },
+            'kia' => <String, String>{'sportage': AppStrings.sportage},
+            'chevrolet' => <String, String>{'optra': AppStrings.optra},
+            'nissan' => <String, String>{'patrol': AppStrings.patrol},
+            'mitsubishi' => <String, String>{'lancer': AppStrings.lancer},
+            'audi' => <String, String>{'a4': AppStrings.audiA4},
+            'mercedes' => <String, String>{'c-class': AppStrings.cClass},
+            _ => <String, String>{},
+          };
+          final years = switch ((_vehicleMake, _vehicleModel)) {
+            ('mazda', 'mazda-3') => ['2020', '2021', '2022', '2023', '2024'],
+            ('bmw', '3-series') => ['2020', '2021', '2022', '2023', '2024'],
+            ('toyota', 'corolla') => ['2020', '2021', '2022', '2023', '2024'],
+            ('peugeot', '301') => ['2020', '2021', '2022', '2023', '2024'],
+            ('mg', 'zs') => ['2020', '2021', '2022', '2023', '2024'],
+            ('hyundai', 'elantra') => ['2020', '2021', '2022', '2023', '2024'],
+            ('hyundai', 'tucson') => ['2020', '2021', '2022', '2023', '2024'],
+            ('kia', 'sportage') => ['2020', '2021', '2022', '2023', '2024'],
+            ('chevrolet', 'optra') => ['2020', '2021', '2022', '2023', '2024'],
+            ('nissan', 'patrol') => ['2020', '2021', '2022', '2023', '2024'],
+            ('mitsubishi', 'lancer') => [
+              '2020',
+              '2021',
+              '2022',
+              '2023',
+              '2024',
+            ],
+            ('audi', 'a4') => ['2020', '2021', '2022', '2023', '2024'],
+            ('mercedes', 'c-class') => ['2021', '2022', '2023', '2024', '2025'],
+            _ => <String>[],
+          };
+          final generations = switch ((
+            _vehicleMake,
+            _vehicleModel,
+            _vehicleYear,
+          )) {
+            ('hyundai', 'elantra', '2020') => <String, String>{
+              'ad': 'AD (2016–2020)',
+            },
+            ('hyundai', 'elantra', _) => <String, String>{
+              'cn7': 'CN7 (2021–الآن)',
+            },
+            ('hyundai', 'tucson', _) => <String, String>{
+              'nx4': 'NX4 (2020–الآن)',
+            },
+            ('nissan', 'patrol', _) => <String, String>{
+              'y62': _t(AppStrings.generationY62),
+            },
+            ('mercedes', 'c-class', _) => <String, String>{
+              'w206': _t(AppStrings.generationW206),
+            },
+            _ => <String, String>{},
+          };
+          final trims = switch (_vehicleMake) {
+            'hyundai' => <String, String>{
+              'premium': _t(AppStrings.trimPremium),
+            },
+            'nissan' => <String, String>{
+              'titanium': _t(AppStrings.trimTitanium),
+            },
+            'mercedes' => <String, String>{
+              'amg-line': _t(AppStrings.trimAmgLine),
+            },
+            _ => <String, String>{},
+          };
+
+          return SafeArea(
+            top: false,
+            child: Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * .82,
+              ),
+              padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 18.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFF141720),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+                border: Border.all(color: const Color(0xFF262C3A)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36.w,
+                      height: 4.h,
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(4.r),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 14.h),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.directions_car_filled_rounded,
+                        color: AppColors.roadikYellow,
+                        size: 20.sp,
+                      ),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Text(
+                          _t(AppStrings.filterVehicles),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(sheetContext),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    _t(AppStrings.vehicleFilterHint),
+                    style: TextStyle(color: Colors.white60, fontSize: 11.5.sp),
+                  ),
+                  SizedBox(height: 12.h),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          _vehicleDropdown(
+                            AppStrings.selectMake,
+                            _vehicleMake,
+                            makes,
+                            setSheetState,
+                            (value) {
+                              _vehicleMake = value;
+                              _vehicleModel = null;
+                              _vehicleYear = null;
+                              _vehicleGeneration = null;
+                              _vehicleTrim = null;
+                            },
+                          ),
+                          SizedBox(height: 10.h),
+                          _vehicleDropdown(
+                            AppStrings.selectModel,
+                            _vehicleModel,
+                            models,
+                            setSheetState,
+                            (value) {
+                              _vehicleModel = value;
+                              _vehicleYear = null;
+                              _vehicleGeneration = null;
+                              _vehicleTrim = null;
+                            },
+                            enabled: _vehicleMake != null,
+                          ),
+                          SizedBox(height: 10.h),
+                          _vehicleDropdown(
+                            AppStrings.selectYear,
+                            _vehicleYear,
+                            {for (final year in years) year: year},
+                            setSheetState,
+                            (value) {
+                              _vehicleYear = value;
+                              _vehicleGeneration = null;
+                              _vehicleTrim = null;
+                            },
+                            enabled: _vehicleModel != null,
+                          ),
+                          if (generations.isNotEmpty &&
+                              _vehicleYear != null) ...[
+                            SizedBox(height: 10.h),
+                            _vehicleDropdown(
+                              AppStrings.selectGeneration,
+                              _vehicleGeneration,
+                              generations,
+                              setSheetState,
+                              (value) => _vehicleGeneration = value,
+                              optional: true,
+                            ),
+                          ],
+                          if (trims.isNotEmpty && _vehicleYear != null) ...[
+                            SizedBox(height: 10.h),
+                            _vehicleDropdown(
+                              AppStrings.selectTrim,
+                              _vehicleTrim,
+                              trims,
+                              setSheetState,
+                              (value) => _vehicleTrim = value,
+                              optional: true,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 14.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed:
+                              _vehicleMake == null ||
+                                  _vehicleModel == null ||
+                                  _vehicleYear == null
+                              ? null
+                              : () {
+                                  setState(() {});
+                                  Navigator.pop(sheetContext);
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.roadikYellow,
+                            foregroundColor: Colors.black,
+                            minimumSize: Size.fromHeight(44.h),
+                          ),
+                          child: Text(_t(AppStrings.applyFilters)),
+                        ),
+                      ),
+                      SizedBox(width: 10.w),
+                      TextButton(
+                        onPressed: () {
+                          setSheetState(_clearVehicleFilters);
+                          setState(_clearVehicleFilters);
+                        },
+                        child: Text(_t(AppStrings.reset)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _vehicleDropdown(
+    String titleKey,
+    String? selected,
+    Map<String, String> options,
+    StateSetter setSheetState,
+    ValueChanged<String?> onChanged, {
+    bool enabled = true,
+    bool optional = false,
+  }) {
+    final validSelection = options.containsKey(selected) ? selected : null;
+    return Container(
+      height: 48.h,
+      padding: EdgeInsets.symmetric(horizontal: 12.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A1E29),
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(color: const Color(0xFF303647)),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: validSelection,
+          isExpanded: true,
+          dropdownColor: const Color(0xFF1A1E29),
+          hint: Text(
+            _t(titleKey),
+            style: TextStyle(color: enabled ? Colors.white70 : Colors.white30),
+          ),
+          items: [
+            if (optional)
+              DropdownMenuItem(
+                value: '',
+                child: Text(
+                  _t(AppStrings.anyVehicleOption),
+                  style: const TextStyle(color: Colors.white70),
+                ),
+              ),
+            ...options.entries.map(
+              (entry) => DropdownMenuItem(
+                value: entry.key,
+                child: Text(
+                  entry.value.startsWith('explore.')
+                      ? _t(entry.value)
+                      : entry.value,
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+            ),
+          ],
+          onChanged: enabled
+              ? (value) => setSheetState(
+                  () => onChanged(value?.isEmpty == true ? null : value),
+                )
+              : null,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final businesses = _filteredBusinesses;
@@ -421,15 +847,28 @@ class _ExploreScreenState extends State<ExploreScreen> {
             // 2. Reels Grid (Default View: Opens directly on Reels!)
             if (_selectedViewTab == 'الريلات') ...[
               if (reels.isEmpty)
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(
-                      child: Text(
-                        'لا توجد ريلز مطابقة. جرّب فئة أو كلمة بحث أخرى.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white70),
-                      ),
+                    padding: EdgeInsets.all(24.w),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'لا توجد ريلز مطابقة. جرّب فئة أو كلمة بحث أخرى.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                        if (_vehicleMake != null) ...[
+                          SizedBox(height: 10.h),
+                          TextButton.icon(
+                            onPressed: () => setState(_clearVehicleFilters),
+                            icon: const Icon(Icons.filter_alt_off_rounded),
+                            label: Text(_t(AppStrings.clearVehicleFilters)),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.roadikYellow,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
@@ -794,6 +1233,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               _sortOption = 'latest';
                               _filterCategory = 'all';
                               _verifiedOnly = false;
+                              _clearVehicleFilters();
                             });
                             Navigator.pop(ctx);
                           },
@@ -945,6 +1385,38 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                 ),
               ),
+              SizedBox(width: 6.w),
+              Semantics(
+                button: true,
+                label: _t(AppStrings.filterVehicles),
+                child: GestureDetector(
+                  onTap: _showVehicleFilterSheet,
+                  child: Container(
+                    width: 38.h,
+                    height: 38.h,
+                    decoration: BoxDecoration(
+                      color: _vehicleMake != null
+                          ? AppColors.roadikYellow
+                          : const Color(0xFF14171E),
+                      borderRadius: BorderRadius.circular(10.r),
+                      border: Border.all(
+                        color: _vehicleMake != null
+                            ? AppColors.roadikYellow
+                            : const Color(0xFF262C3A),
+                      ),
+                    ),
+                    child: Center(
+                      child: Icon(
+                        Icons.directions_car_filled_rounded,
+                        color: _vehicleMake != null
+                            ? Colors.black
+                            : Colors.white,
+                        size: 17.sp,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
           SizedBox(height: 8.h),
@@ -1086,107 +1558,124 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   // Compact Verified Business Card
   Widget _buildVerifiedBusinessCard(VerifiedBusinessItem item) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 8.h),
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
-      decoration: BoxDecoration(
-        color: const Color(0xFF14171E),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
+    return InkWell(
+      borderRadius: BorderRadius.circular(12.r),
+      onTap: () => Navigator.pushNamed(
+        context,
+        AppRoutes.sellerProfile,
+        arguments: {
+          'public_id': item.id,
+          'name': item.name,
+          'category': item.categoryName,
+          'category_id': item.categoryId,
+          'city': item.city,
+          'rating': item.rating,
+          'reviews': item.reviewsCount,
+          'is_verified': item.isVerified,
+        },
       ),
-      child: Row(
-        children: [
-          // Business Info on Left/Center
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(2.5),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF0284C7),
-                        shape: BoxShape.circle,
-                      ),
-                      child: FaIcon(
-                        FontAwesomeIcons.check,
-                        size: 8.sp,
-                        color: Colors.white,
-                      ),
-                    ),
-                    SizedBox(width: 6.w),
-                    Expanded(
-                      child: Text(
-                        item.name,
-                        style: TextStyle(
-                          fontSize: 12.5.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 3.h),
-                Text(
-                  '${item.categoryName} · ${item.city}',
-                  style: TextStyle(fontSize: 10.5.sp, color: Colors.grey),
-                ),
-                if (item.rating.isNotEmpty) ...[
-                  SizedBox(height: 3.h),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 8.h),
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
+        decoration: BoxDecoration(
+          color: const Color(0xFF14171E),
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
+        ),
+        child: Row(
+          children: [
+            // Business Info on Left/Center
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Row(
                     children: [
-                      FaIcon(
-                        FontAwesomeIcons.solidStar,
-                        size: 9.sp,
-                        color: AppColors.roadikYellow,
+                      Container(
+                        padding: const EdgeInsets.all(2.5),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF0284C7),
+                          shape: BoxShape.circle,
+                        ),
+                        child: FaIcon(
+                          FontAwesomeIcons.check,
+                          size: 8.sp,
+                          color: Colors.white,
+                        ),
                       ),
-                      SizedBox(width: 4.w),
-                      Text(
-                        '${item.rating} (${item.reviewsCount})',
-                        style: TextStyle(
-                          fontSize: 10.sp,
-                          color: Colors.white70,
-                          fontWeight: FontWeight.w600,
+                      SizedBox(width: 6.w),
+                      Expanded(
+                        child: Text(
+                          item.name,
+                          style: TextStyle(
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
                   ),
+                  SizedBox(height: 3.h),
+                  Text(
+                    '${item.categoryName} · ${item.city}',
+                    style: TextStyle(fontSize: 10.5.sp, color: Colors.grey),
+                  ),
+                  if (item.rating.isNotEmpty) ...[
+                    SizedBox(height: 3.h),
+                    Row(
+                      children: [
+                        FaIcon(
+                          FontAwesomeIcons.solidStar,
+                          size: 9.sp,
+                          color: AppColors.roadikYellow,
+                        ),
+                        SizedBox(width: 4.w),
+                        Text(
+                          '${item.rating} (${item.reviewsCount})',
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
-              ],
-            ),
-          ),
-          SizedBox(width: 10.w),
-
-          // Compact Circular Logo on Right
-          Container(
-            width: 38.r,
-            height: 38.r,
-            decoration: BoxDecoration(
-              color: item.logoBg,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white12),
-            ),
-            child: Center(
-              child: Text(
-                item.logoText,
-                style: TextStyle(
-                  color: item.logoBg == Colors.white
-                      ? Colors.black
-                      : Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 7.sp,
-                  letterSpacing: 0.2,
-                ),
-                textAlign: TextAlign.center,
               ),
             ),
-          ),
-        ],
+            SizedBox(width: 10.w),
+
+            // Compact Circular Logo on Right
+            Container(
+              width: 38.r,
+              height: 38.r,
+              decoration: BoxDecoration(
+                color: item.logoBg,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white12),
+              ),
+              child: Center(
+                child: Text(
+                  item.logoText,
+                  style: TextStyle(
+                    color: item.logoBg == Colors.white
+                        ? Colors.black
+                        : Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 7.sp,
+                    letterSpacing: 0.2,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

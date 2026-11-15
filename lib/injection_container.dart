@@ -73,6 +73,9 @@ import 'features/checkout/domain/usecases/place_order_usecase.dart';
 import 'features/checkout/domain/usecases/confirm_payment_usecase.dart';
 import 'features/checkout/presentation/cubit/checkout_cubit.dart';
 import 'features/chat/data/lead_chat_api.dart';
+import 'features/merchant_flow/data/repositories/mock_merchant_demo_repository.dart';
+import 'features/merchant_flow/domain/repositories/merchant_demo_repository.dart';
+import 'features/merchant_flow/presentation/cubit/merchant_demo_cubit.dart';
 
 final sl = GetIt.instance;
 
@@ -82,6 +85,10 @@ Future<void> init() async {
   sl.registerLazySingleton(() => ApiClient(dio: sl()));
   sl.registerLazySingleton(() => FcmService(apiClient: sl()));
   sl.registerLazySingleton(() => LeadChatApi(apiClient: sl()));
+  sl.registerLazySingleton<MerchantDemoRepository>(
+    () => MockMerchantDemoRepository(),
+  );
+  sl.registerFactory(() => MerchantDemoCubit(repository: sl()));
 
   // Core
   sl.registerFactory(() => ThemeCubit());

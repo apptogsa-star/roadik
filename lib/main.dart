@@ -23,6 +23,7 @@ import 'core/navigation/app_navigator.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'dart:async';
 import 'core/network/fcm_service.dart';
+import 'features/merchant_flow/presentation/cubit/merchant_demo_cubit.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -75,6 +76,7 @@ class MyApp extends StatelessWidget {
         BlocProvider(create: (_) => di.sl<MyOrdersCubit>()),
         BlocProvider(create: (_) => di.sl<ProfileCubit>()),
         BlocProvider(create: (_) => di.sl<CartCubit>()),
+        BlocProvider(create: (_) => di.sl<MerchantDemoCubit>()..load()),
       ],
       child: ScreenUtilInit(
         designSize: const Size(375, 812),

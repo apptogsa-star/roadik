@@ -8,11 +8,7 @@ class RoadikTopHeader extends StatelessWidget {
   final VoidCallback? onBack;
   final bool showBack;
 
-  const RoadikTopHeader({
-    super.key,
-    this.onBack,
-    this.showBack = false,
-  });
+  const RoadikTopHeader({super.key, this.onBack, this.showBack = false});
 
   static void showAccountMenu(BuildContext context) {
     showModalBottomSheet(
@@ -140,7 +136,9 @@ class RoadikTopHeader extends StatelessWidget {
                   onTap: () {
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('قائمة المتابعين (0 متابع)')),
+                      const SnackBar(
+                        content: Text('قائمة المتابعين (0 متابع)'),
+                      ),
                     );
                   },
                 ),
@@ -170,7 +168,9 @@ class RoadikTopHeader extends StatelessWidget {
                   onTap: () {
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('التطبيق مثبت بالفعل على جهازك بنجاح')),
+                      const SnackBar(
+                        content: Text('التطبيق مثبت بالفعل على جهازك بنجاح'),
+                      ),
                     );
                   },
                 ),
@@ -260,6 +260,9 @@ class RoadikTopHeader extends StatelessWidget {
                   ),
                   onPressed: onBack ?? () => Navigator.maybePop(context),
                   tooltip: 'رجوع',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: BoxConstraints(minWidth: 36.r, minHeight: 36.r),
                 ),
               // Font mode / Account Menu 'A' (Screenshot 4)
               _buildHeaderIcon(
@@ -273,13 +276,17 @@ class RoadikTopHeader extends StatelessWidget {
                 ),
                 onTap: () => showAccountMenu(context),
               ),
-              SizedBox(width: 8.w),
+              SizedBox(width: 2.w),
               // Notifications Bell
               _buildHeaderIcon(
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    FaIcon(FontAwesomeIcons.bell, color: Colors.white70, size: 16.r),
+                    FaIcon(
+                      FontAwesomeIcons.bell,
+                      color: Colors.white70,
+                      size: 16.r,
+                    ),
                     Positioned(
                       top: -1,
                       right: -1,
@@ -296,16 +303,24 @@ class RoadikTopHeader extends StatelessWidget {
                 ),
                 onTap: () => Navigator.pushNamed(context, '/notifications'),
               ),
-              SizedBox(width: 8.w),
+              SizedBox(width: 2.w),
               // Customer Support Headset
               _buildHeaderIcon(
-                child: FaIcon(FontAwesomeIcons.headset, color: Colors.white70, size: 15.r),
+                child: FaIcon(
+                  FontAwesomeIcons.headset,
+                  color: Colors.white70,
+                  size: 15.r,
+                ),
                 onTap: () => Navigator.pushNamed(context, AppRoutes.contactUs),
               ),
-              SizedBox(width: 8.w),
+              SizedBox(width: 2.w),
               // Theme Toggle (Sun)
               _buildHeaderIcon(
-                child: FaIcon(FontAwesomeIcons.sun, color: Colors.white70, size: 16.r),
+                child: FaIcon(
+                  FontAwesomeIcons.sun,
+                  color: Colors.white70,
+                  size: 16.r,
+                ),
                 onTap: () {},
               ),
             ],
@@ -368,7 +383,10 @@ class RoadikTopHeader extends StatelessWidget {
     );
   }
 
-  Widget _buildHeaderIcon({required Widget child, required VoidCallback onTap}) {
+  Widget _buildHeaderIcon({
+    required Widget child,
+    required VoidCallback onTap,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
