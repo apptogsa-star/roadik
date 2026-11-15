@@ -136,6 +136,47 @@ class Header extends StatelessWidget {
                       ),
                     ),
 
+                    // Chat Icon with Badge
+                    IconButton(
+                      icon: Container(
+                        padding: EdgeInsets.all(8.r),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).cardColor,
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(
+                            color: isDark
+                                ? AppColors.borderDark
+                                : Colors.grey.withValues(alpha: 0.15),
+                          ),
+                        ),
+                        child: Stack(
+                          children: [
+                            FaIcon(
+                              FontAwesomeIcons.commentDots,
+                              color: isDark ? Colors.white : Colors.black87,
+                              size: 17.sp,
+                            ),
+                            Positioned(
+                              right: 0,
+                              top: 0,
+                              child: Container(
+                                width: 7.r,
+                                height: 7.r,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.roadikYellow,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      onPressed: () {
+                        Navigator.pushNamed(context, AppRoutes.chatsList);
+                      },
+                    ),
+                    SizedBox(width: 2.w),
+
                     // Notification Icon with Badge
                     IconButton(
                       icon: Container(

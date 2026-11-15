@@ -8,6 +8,10 @@ import 'package:roadik/core/utils/app_colors.dart';
 class EmergencyQuickDialFab extends StatefulWidget {
   const EmergencyQuickDialFab({super.key});
 
+  static void showEmergencySheet(BuildContext context) {
+    _EmergencyQuickDialFabState.showEmergencySheet(context);
+  }
+
   @override
   State<EmergencyQuickDialFab> createState() => _EmergencyQuickDialFabState();
 }
@@ -66,7 +70,7 @@ class _EmergencyQuickDialFabState extends State<EmergencyQuickDialFab>
       },
       child: GestureDetector(
         onTap: _openNearestGasStation,
-        onLongPress: () => _showEmergencySheet(context),
+        onLongPress: () => showEmergencySheet(context),
         child: Container(
           width: 48.r,
           height: 48.r,
@@ -97,7 +101,7 @@ class _EmergencyQuickDialFabState extends State<EmergencyQuickDialFab>
     );
   }
 
-  static void _showEmergencySheet(BuildContext context) {
+  static void showEmergencySheet(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(

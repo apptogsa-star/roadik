@@ -44,31 +44,31 @@ class CustomBottomNavBar extends StatelessWidget {
                 label: 'الرئيسية',
               ),
 
-              // 1. استكشاف (Explore with Reels Icon)
+              // 1. استكشاف (Explore)
               _buildNavItem(
                 index: 1,
-                icon: FontAwesomeIcons.circlePlay,
-                activeIcon: FontAwesomeIcons.solidCirclePlay,
+                icon: FontAwesomeIcons.compass,
+                activeIcon: FontAwesomeIcons.solidCompass,
                 label: 'استكشاف',
               ),
 
               // 2. إضافة (+) (Center Add Button)
               _buildCenterAddItem(index: 2),
 
-              // 3. الخريطة (Map)
+              // 3. الريلز (Reels)
               _buildNavItem(
                 index: 3,
+                icon: FontAwesomeIcons.circlePlay,
+                activeIcon: FontAwesomeIcons.solidCirclePlay,
+                label: 'الريلز',
+              ),
+
+              // 4. الخريطة (Map)
+              _buildNavItem(
+                index: 4,
                 icon: FontAwesomeIcons.locationDot,
                 activeIcon: FontAwesomeIcons.locationDot,
                 label: 'الخريطة',
-              ),
-
-              // 4. الشات (Chat)
-              _buildNavItem(
-                index: 4,
-                icon: FontAwesomeIcons.commentDots,
-                activeIcon: FontAwesomeIcons.solidCommentDots,
-                label: 'الشات',
               ),
             ],
           ),

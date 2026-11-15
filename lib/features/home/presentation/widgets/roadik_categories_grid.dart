@@ -167,18 +167,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 5.h),
-
-          // Subtitle strictly as requested: "كل ما تحتاجه لسيارتك في منصة واحدة"
-          Text(
-            'كل ما تحتاجه لسيارتك في منصة واحدة',
-            style: TextStyle(
-              fontSize: 11.5.sp,
-              color: isDark ? Colors.white70 : AppColors.darkGrey,
-              height: 1.3,
-            ),
-          ),
-          SizedBox(height: 14.h),
+          SizedBox(height: 10.h),
 
           // 2-Column Grid with Immersive Full-Bleed Photos
           GridView.builder(

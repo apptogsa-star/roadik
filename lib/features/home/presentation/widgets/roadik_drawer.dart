@@ -64,33 +64,14 @@ class RoadikDrawer extends StatelessWidget {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              // Yellow R Emblem
-                              Container(
-                                width: 32.r,
-                                height: 32.r,
-                                decoration: BoxDecoration(
-                                  color: AppColors.roadikYellow,
-                                  borderRadius: BorderRadius.circular(7.r),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.roadikYellow.withValues(
-                                        alpha: 0.25,
-                                      ),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    'R',
-                                    style: TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 20.sp,
-                                      fontFamily: 'sans-serif',
-                                    ),
-                                  ),
+                              // Official Yellow R Emblem
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(7.r),
+                                child: Image.asset(
+                                  'assets/images/roadik_official_logo.png',
+                                  width: 32.r,
+                                  height: 32.r,
+                                  fit: BoxFit.cover,
                                 ),
                               ),
                               SizedBox(width: 9.w),

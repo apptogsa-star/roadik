@@ -132,23 +132,13 @@ class _OnBoardingScreenState extends State<OnBoardingScreen>
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            width: 32.r,
-                            height: 32.r,
-                            decoration: BoxDecoration(
-                              color: AppColors.roadikYellow,
-                              borderRadius: BorderRadius.circular(7.r),
-                            ),
-                            child: Center(
-                              child: Text(
-                                'R',
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 20.sp,
-                                  fontFamily: 'sans-serif',
-                                ),
-                              ),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(7.r),
+                            child: Image.asset(
+                              'assets/images/roadik_official_logo.png',
+                              width: 32.r,
+                              height: 32.r,
+                              fit: BoxFit.cover,
                             ),
                           ),
                           SizedBox(width: 8.w),

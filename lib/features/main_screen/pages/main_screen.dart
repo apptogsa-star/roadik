@@ -5,7 +5,8 @@ import '../../home/presentation/pages/home_screen.dart';
 import '../../explore/presentation/pages/explore_screen.dart';
 import '../../add_request/presentation/pages/add_request_screen.dart';
 import '../../map/presentation/pages/roadik_map_screen.dart';
-import '../../chat/presentation/pages/chats_list_screen.dart';
+import '../../reels/presentation/pages/reels_screen.dart';
+import '../../../config/routes/app_routes.dart';
 import '../widgets/custom_bottom_nav_bar.dart';
 import '../../profile/presentation/cubit/profile_cubit.dart';
 import '../../../config/shared_preference/shared_preference.dart';
@@ -17,7 +18,7 @@ class MainScreen extends StatefulWidget {
 
   const MainScreen({
     super.key,
-    this.initialIndex = 0,
+    this.initialIndex = 1,
     this.initialExploreFocus = 'reels',
     this.initialExploreCategory,
   });
@@ -102,10 +103,13 @@ class _MainScreenState extends State<MainScreen> {
             ),
             // 2: إضافة (Add / Request)
             const AddRequestScreen(),
-            // 3: الخريطة (Map)
-            RoadikMapScreen(onSwitchToChat: () => _onItemTapped(4)),
-            // 4: الشات (Chat)
-            const ChatsListScreen(),
+            // 3: الريلز (Reels)
+            const ReelsScreen(),
+            // 4: الخريطة (Map)
+            RoadikMapScreen(
+              onSwitchToChat: () =>
+                  Navigator.pushNamed(context, AppRoutes.chatsList),
+            ),
           ],
         ),
         bottomNavigationBar: CustomBottomNavBar(

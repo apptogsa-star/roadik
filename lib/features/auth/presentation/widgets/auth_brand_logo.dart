@@ -16,30 +16,13 @@ class AuthBrandLogo extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         // Official Roadik Yellow R Emblem Box
-        Container(
-          width: iconDim,
-          height: iconDim,
-          decoration: BoxDecoration(
-            color: AppColors.roadikYellow,
-            borderRadius: BorderRadius.circular(10.r),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.18),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Center(
-            child: Text(
-              'R',
-              style: TextStyle(
-                color: Colors.black,
-                fontWeight: FontWeight.w900,
-                fontSize: iconDim * 0.58,
-                fontFamily: 'sans-serif',
-              ),
-            ),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(10.r),
+          child: Image.asset(
+            'assets/images/roadik_official_logo.png',
+            width: iconDim,
+            height: iconDim,
+            fit: BoxFit.cover,
           ),
         ),
         SizedBox(width: 10.w),

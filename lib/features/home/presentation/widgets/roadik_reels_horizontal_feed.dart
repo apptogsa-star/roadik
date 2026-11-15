@@ -218,17 +218,7 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 5.h),
-
-          // Subtitle
-          Text(
-            'اضغط على ريل لفتحه في الخلاصة الغامرة.',
-            style: TextStyle(
-              fontSize: 11.5.sp,
-              color: isDark ? Colors.white70 : AppColors.darkGrey,
-            ),
-          ),
-          SizedBox(height: 14.h),
+          SizedBox(height: 10.h),
 
           // Horizontal Scrolling ListView of Reels (تسكروّل يمين وشمال)
           SizedBox(

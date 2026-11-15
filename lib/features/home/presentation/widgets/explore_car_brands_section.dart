@@ -30,17 +30,19 @@ class ExploreCarBrandsSection extends StatelessWidget {
       nameEn: 'Mazda',
       logoPath: 'assets/images/brands/mazda.webp',
     ),
-    const CarBrandItem(
+    CarBrandItem(
       id: 'bmw',
       nameAr: 'بي إم دبليو',
       nameEn: 'BMW',
       logoPath: 'assets/images/brands/bmw.webp',
+      customEmblem: const _BmwLogoEmblem(),
     ),
-    const CarBrandItem(
+    CarBrandItem(
       id: 'mercedes',
       nameAr: 'مرسيدس',
       nameEn: 'Mercedes-Benz',
       logoPath: 'assets/images/brands/mercedes.webp',
+      customEmblem: const _MercedesLogoEmblem(),
     ),
     const CarBrandItem(
       id: 'toyota',
@@ -249,20 +251,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(height: 5.h),
-
-          // Subtitle
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
-            child: Text(
-              'اختر نوع سيارتك، واكتشف الخدمات والمنتجات المناسبه لها.',
-              style: TextStyle(
-                fontSize: 11.5.sp,
-                color: isDark ? Colors.white70 : AppColors.darkGrey,
-              ),
-            ),
-          ),
-          SizedBox(height: 14.h),
+          SizedBox(height: 10.h),
 
           // 2. Horizontal Scrolling ListView.separated (يمين وشمال)
           SizedBox(
@@ -362,4 +351,97 @@ class ExploreCarBrandsSection extends StatelessWidget {
       ),
     );
   }
+}
+
+class _BmwLogoEmblem extends StatelessWidget {
+  const _BmwLogoEmblem();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 38.r,
+        height: 38.r,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.black87, width: 2.5.r),
+        ),
+        child: ClipOval(
+          child: Column(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Expanded(child: Container(color: const Color(0xFF0066B1))),
+                    Expanded(child: Container(color: Colors.white)),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Row(
+                  children: [
+                    Expanded(child: Container(color: Colors.white)),
+                    Expanded(child: Container(color: const Color(0xFF0066B1))),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MercedesLogoEmblem extends StatelessWidget {
+  const _MercedesLogoEmblem();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 38.r,
+        height: 38.r,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.black87, width: 2.2.r),
+        ),
+        child: CustomPaint(
+          painter: _MercedesStarPainter(),
+        ),
+      ),
+    );
+  }
+}
+
+class _MercedesStarPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.black87
+      ..strokeWidth = 2.2
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2;
+
+    // Top arm
+    canvas.drawLine(center, Offset(center.dx, center.dy - radius), paint);
+    // Bottom right arm (at 30 degrees from bottom)
+    canvas.drawLine(
+      center,
+      Offset(center.dx + radius * 0.866, center.dy + radius * 0.5),
+      paint,
+    );
+    // Bottom left arm (at 30 degrees from bottom)
+    canvas.drawLine(
+      center,
+      Offset(center.dx - radius * 0.866, center.dy + radius * 0.5),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

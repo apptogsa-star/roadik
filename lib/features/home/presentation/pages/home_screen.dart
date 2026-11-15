@@ -11,6 +11,7 @@ import 'package:roadik/features/home/presentation/widgets/emergency_quick_dial_s
 import 'package:roadik/features/home/presentation/widgets/explore_car_brands_section.dart';
 import 'package:roadik/features/home/presentation/widgets/header.dart';
 import 'package:roadik/features/home/presentation/widgets/home_dynamic_section.dart';
+import 'package:roadik/features/home/presentation/widgets/home_hero_cover_banner.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_categories_grid.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_drawer.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_reels_horizontal_feed.dart';
@@ -87,8 +88,14 @@ class _HomeScreenState extends State<HomeScreen>
                 physics: const AlwaysScrollableScrollPhysics(),
                 controller: _scrollController,
                 slivers: [
-                  SliverToBoxAdapter(
-                    child: Header(
+                  SliverAppBar(
+                    pinned: true,
+                    floating: false,
+                    automaticallyImplyLeading: false,
+                    backgroundColor: theme.scaffoldBackgroundColor,
+                    elevation: 0,
+                    toolbarHeight: 124.h,
+                    flexibleSpace: Header(
                       onOpenDrawer: () =>
                           _scaffoldKey.currentState?.openDrawer(),
                     ),
@@ -134,10 +141,24 @@ class _HomeScreenState extends State<HomeScreen>
                       if (state.homePayload != null) {
                         return SliverList(
                           delegate: SliverChildBuilderDelegate(
-                            (context, index) => HomeDynamicSection(
-                              section: sections[index],
-                              contract: state.homePayload?.contract,
-                            ),
+                            (context, index) {
+                              if (index == 0) {
+                                return Column(
+                                  children: [
+                                    const HomeHeroCoverBanner(),
+                                    AppSizes.h(10),
+                                    HomeDynamicSection(
+                                      section: sections[0],
+                                      contract: state.homePayload?.contract,
+                                    ),
+                                  ],
+                                );
+                              }
+                              return HomeDynamicSection(
+                                section: sections[index],
+                                contract: state.homePayload?.contract,
+                              );
+                            },
                             childCount: sections.length,
                           ),
                         );
@@ -145,6 +166,10 @@ class _HomeScreenState extends State<HomeScreen>
 
                       return SliverList(
                         delegate: SliverChildListDelegate([
+                          // 0. Official Roadik Night Car Hero Banner with Quick Shortcuts
+                          const HomeHeroCoverBanner(),
+                          AppSizes.h(10),
+
                           // 1. Official Roadik 6 Categories Grid
                           const RoadikCategoriesGrid(),
                           AppSizes.h(16),
@@ -196,9 +221,9 @@ class _HomeScreenState extends State<HomeScreen>
               ),
             ),
           ),
-          // Floating Quick Gas Station Launcher (Reduced padding above bottom nav)
+          // Floating Quick Gas Station Launcher (Custom safe clearance above bottom nav on all devices)
           Positioned(
-            bottom: 68.h,
+            bottom: MediaQuery.of(context).padding.bottom + 85.h,
             left: 16.w,
             child: const EmergencyQuickDialFab(),
           ),
