@@ -3,6 +3,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
 import '../../../explore/presentation/pages/explore_screen.dart';
 import '../../../reels/presentation/pages/reels_screen.dart';
 import '../../../map/presentation/pages/roadik_map_screen.dart';
@@ -22,7 +24,7 @@ class HomeHeroCoverBanner extends StatelessWidget {
           // 1. Sleek Hero Image Container
           Container(
             width: double.infinity,
-            height: 175.h,
+            height: 265.h,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20.r),
               border: Border.all(
@@ -107,7 +109,7 @@ class HomeHeroCoverBanner extends StatelessWidget {
 
                         // Title
                         Text(
-                          'كل الطرق تؤدي إلى هنا',
+                          AppStrings.allRoadsLeadHere.tr(context),
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 19.sp,
@@ -126,7 +128,7 @@ class HomeHeroCoverBanner extends StatelessWidget {
 
                         // Subtitle
                         Text(
-                          'كل ما تحتاجه في عالم السيارات من مكان واحد',
+                          AppStrings.everythingInCarWorldOnePlace.tr(context),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.88),
                             fontSize: 11.5.sp,
@@ -156,7 +158,7 @@ class HomeHeroCoverBanner extends StatelessWidget {
             children: [
               _buildShortcutPill(
                 context,
-                title: 'الخريطة\nالذكية',
+                title: AppStrings.smartMapAction.tr(context),
                 icon: FontAwesomeIcons.locationDot,
                 iconColor: const Color(0xFF00BCD4),
                 onTap: () {
@@ -174,7 +176,7 @@ class HomeHeroCoverBanner extends StatelessWidget {
               SizedBox(width: 8.w),
               _buildShortcutPill(
                 context,
-                title: 'طلب مساعدة\nالطوارئ',
+                title: AppStrings.emergencyHelpAction.tr(context),
                 icon: FontAwesomeIcons.bolt,
                 iconColor: AppColors.roadikYellow,
                 onTap: () {
@@ -184,7 +186,7 @@ class HomeHeroCoverBanner extends StatelessWidget {
               SizedBox(width: 8.w),
               _buildShortcutPill(
                 context,
-                title: 'الريلز\nوالفيديوهات',
+                title: AppStrings.reelsAndVideosAction.tr(context),
                 icon: FontAwesomeIcons.circlePlay,
                 iconColor: AppColors.roadikRed,
                 onTap: () {
@@ -197,7 +199,7 @@ class HomeHeroCoverBanner extends StatelessWidget {
               SizedBox(width: 8.w),
               _buildShortcutPill(
                 context,
-                title: 'مسح الأعطال\n(OBD)',
+                title: AppStrings.obdDiagnosticsAction.tr(context),
                 icon: FontAwesomeIcons.qrcode,
                 iconColor: const Color(0xFF4CAF50),
                 onTap: () {

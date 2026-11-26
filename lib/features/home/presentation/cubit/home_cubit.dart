@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:dartz/dartz.dart';
 import 'package:roadik/core/events/favorites_event_notifier.dart';
 import 'package:roadik/core/constants/app_features.dart';
 import 'package:roadik/core/app_config/app_bootstrap_service.dart';
@@ -8,8 +7,6 @@ import 'package:roadik/core/app_config/app_bootstrap_service.dart';
 import 'package:roadik/features/home/data/repositories/home_repository.dart';
 import 'package:roadik/features/products/domain/repositories/product_repository.dart';
 import 'package:roadik/features/categories/domain/repositories/category_repository.dart';
-import 'package:roadik/core/errors/failures.dart';
-import 'package:roadik/features/home/data/models/home_response_model.dart';
 import 'package:roadik/features/home/data/models/banners_model.dart';
 import 'home_filter_helper.dart';
 import 'home_location_service.dart';
@@ -31,22 +28,24 @@ class HomeCubit extends Cubit<HomeState> {
 
   Future<void> initializeHome() async {
     final cachedPayload = AppBootstrapService.instance.homePayload;
-    emit(state.copyWith(isLoadingCategories: true, homePayload: cachedPayload));
+    emit(
+      state.copyWith(
+        isLoadingCategories: true,
+        homePayload: cachedPayload,
+        clearHomeError: true,
+      ),
+    );
 
     final position = await _locationService.getLastKnownLocationIfAllowed();
-    final results = await Future.wait([
-      repository.getHomeData(
-        lat: position?.latitude.toString(),
-        lng: position?.longitude.toString(),
-      ),
-      productRepository.getProducts(page: 1, isLatest: 1),
-    ]);
-
-    final homeResult = results[0] as Either<Failure, HomeResponse>;
-    final featuredResult = results[1] as Either<Failure, dynamic>;
+    final homeResult = await repository.getHomeData(
+      lat: position?.latitude.toString(),
+      lng: position?.longitude.toString(),
+    );
 
     homeResult.fold(
-      (failure) => emit(state.copyWith(isLoadingCategories: false)),
+      (failure) => emit(
+        state.copyWith(isLoadingCategories: false, homeError: failure.message),
+      ),
       (homeData) {
         emit(
           state.copyWith(
@@ -54,18 +53,26 @@ class HomeCubit extends Cubit<HomeState> {
             banners: BannerResponseModel(data: homeData.banners),
             promotionBanners: homeData.promotionBanners,
             homePayload: homeData.payload,
+            clearHomeError: true,
             isLoadingCategories: false,
           ),
         );
       },
     );
 
-    featuredResult.fold(
-      (failure) => null,
-      (productsResponse) => emit(
-        state.copyWith(featuredProducts: productsResponse.pagination.data),
-      ),
-    );
+    // Only fetch fallback products if homePayload is empty or missing
+    if (state.homePayload == null) {
+      final featuredResult = await productRepository.getProducts(
+        page: 1,
+        isLatest: 1,
+      );
+      featuredResult.fold(
+        (failure) => null,
+        (productsResponse) => emit(
+          state.copyWith(featuredProducts: productsResponse.pagination.data),
+        ),
+      );
+    }
   }
 
   Future<void> getProducts({

@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
+import 'package:roadik/core/widgets/verified_badge.dart';
+import 'package:roadik/features/chat/presentation/lead_contact_coordinator.dart';
 import 'package:roadik/features/merchant_flow/domain/entities/merchant_demo_models.dart';
 import 'package:roadik/features/merchant_flow/domain/entities/public_business_demo.dart';
 import 'package:roadik/features/merchant_flow/presentation/cubit/merchant_demo_cubit.dart';
 import 'package:roadik/features/reels/data/reel_demo_media.dart';
 import 'package:roadik/features/reels/services/reel_cache_service.dart';
 import 'package:roadik/features/reels/presentation/widgets/tiktok_style_reel_player.dart';
+import '../../../map/presentation/pages/roadik_map_screen.dart';
 
-class SellerProfileScreen extends StatelessWidget {
+class SellerProfileScreen extends StatefulWidget {
   const SellerProfileScreen({
     super.key,
     required this.publicId,
@@ -23,6 +28,8 @@ class SellerProfileScreen extends StatelessWidget {
     this.rating,
     this.reviews,
     this.isVerified = false,
+    this.phoneUrl,
+    this.isDemo = false,
   });
 
   final String publicId;
@@ -33,99 +40,692 @@ class SellerProfileScreen extends StatelessWidget {
   final String? rating;
   final String? reviews;
   final bool isVerified;
+  final String? phoneUrl;
+  final bool isDemo;
+
+  @override
+  State<SellerProfileScreen> createState() => _SellerProfileScreenState();
+}
+
+class _SellerProfileScreenState extends State<SellerProfileScreen> {
+  bool _isFollowing = false;
+
+  String _getCoverAsset(String? categoryId, String? category) {
+    final cat = (category ?? categoryId ?? '').toLowerCase();
+    if (cat.contains('صيانة') || cat.contains('maintenance')) {
+      return 'assets/images/categories/cat_maintenance.webp';
+    } else if (cat.contains('طريق') ||
+        cat.contains('roadside') ||
+        cat.contains('ونش')) {
+      return 'assets/images/categories/cat_roadside.webp';
+    } else if (cat.contains('بطار') ||
+        cat.contains('إطار') ||
+        cat.contains('tires')) {
+      return 'assets/images/categories/cat_tires_batteries.webp';
+    } else if (cat.contains('تلميع') ||
+        cat.contains('عناية') ||
+        cat.contains('detailing')) {
+      return 'assets/images/categories/cat_detailing.webp';
+    } else if (cat.contains('معارض') ||
+        cat.contains('تأجير') ||
+        cat.contains('vehicles')) {
+      return 'assets/images/categories/cat_vehicles.webp';
+    }
+    return 'assets/images/home_hero_cover.jpg';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final name = sellerName?.trim().isNotEmpty == true
-        ? sellerName!.trim()
+    final name = widget.sellerName?.trim().isNotEmpty == true
+        ? widget.sellerName!.trim()
         : 'Roadik';
+    final effectiveIsDemo = widget.isDemo || widget.publicId.startsWith('demo');
+    final showPhoneAction =
+        effectiveIsDemo || widget.phoneUrl?.trim().isNotEmpty == true;
     final profile = DemoPublicBusinessContent.forCategory(
-      categoryId: categoryId,
-      categoryName: category,
+      categoryId: widget.categoryId,
+      categoryName: widget.category,
     );
+    final coverAsset = _getCoverAsset(widget.categoryId, widget.category);
 
     return Scaffold(
       backgroundColor: const Color(0xFF0C0E12),
-      appBar: AppBar(
-        title: Text(AppStrings.publicBusiness.tr(context)),
-        backgroundColor: const Color(0xFF0C0E12),
-      ),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 28.h),
-        children: [
-          _BusinessSummary(
-            name: name,
-            category: category,
-            city: city,
-            rating: rating,
-            reviews: reviews,
-            isVerified: isVerified,
-          ),
-          SizedBox(height: 22.h),
-          _SectionHeading(title: AppStrings.businessAbout.tr(context)),
-          SizedBox(height: 8.h),
-          Text(
-            profile.descriptionKey.tr(context),
-            style: TextStyle(
-              color: Colors.white70,
-              height: 1.5,
-              fontSize: 13.sp,
-            ),
-          ),
-          SizedBox(height: 22.h),
-          _SectionHeading(title: AppStrings.businessServices.tr(context)),
-          SizedBox(height: 9.h),
-          for (final service in profile.services) ...[
-            _BusinessServiceCard(
-              service: service,
-              onTap: publicId.isEmpty
-                  ? null
-                  : () => _requestService(context, name, service),
-            ),
-            SizedBox(height: 9.h),
-          ],
-          SizedBox(height: 13.h),
-          _SectionHeading(title: AppStrings.businessReels.tr(context)),
-          SizedBox(height: 9.h),
-          SizedBox(
-            height: 104.h,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: profile.recentWorks.length,
-              separatorBuilder: (_, _) => SizedBox(width: 9.w),
-              itemBuilder: (context, index) {
-                final work = profile.recentWorks[index];
-                return _RecentWorkPreview(
-                  key: ValueKey('business-reel-$index'),
-                  title: work.titleKey.tr(context),
-                  thumbnailPath: work.thumbnailPath,
-                  onTap: () => TikTokStyleReelPlayer.open(
-                    context,
-                    reels: [
-                      ReelVideoItem(
-                        id: '$publicId-work-$index',
-                        videoUrl: ReelDemoMedia.videoForPoster(
-                          work.thumbnailPath,
-                        ),
-                        thumbnailUrl: work.thumbnailPath,
-                        authorName: name,
-                        authorCategory: category ?? '',
-                        title: work.titleKey.tr(context),
-                        isDemoData: true,
-                      ),
-                    ],
+      body: CustomScrollView(
+        slivers: [
+          // 1. Web-grade Luxury Cover Hero with Frosted Glass Back & Share buttons
+          SliverAppBar(
+            expandedHeight: 180.h,
+            pinned: true,
+            backgroundColor: const Color(0xFF0C0E12),
+            leading: Padding(
+              padding: EdgeInsets.all(8.r),
+              child: CircleAvatar(
+                backgroundColor: Colors.black.withValues(alpha: 0.65),
+                child: IconButton(
+                  icon: Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? Icons.chevron_right_rounded
+                        : Icons.chevron_left_rounded,
+                    color: Colors.white,
+                    size: 22.sp,
                   ),
-                );
-              },
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+            ),
+            actions: [
+              Padding(
+                padding: EdgeInsets.all(8.r),
+                child: CircleAvatar(
+                  backgroundColor: Colors.black.withValues(alpha: 0.65),
+                  child: IconButton(
+                    icon: Icon(
+                      Icons.share_outlined,
+                      color: Colors.white,
+                      size: 18.sp,
+                    ),
+                    onPressed: () {
+                      AppToast.showSuccess(
+                        context,
+                        AppStrings.businessLinkCopied.tr(context),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+            flexibleSpace: FlexibleSpaceBar(
+              background: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    coverAsset,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.45),
+                          Colors.transparent,
+                          const Color(0xFF0C0E12),
+                        ],
+                        stops: const [0.0, 0.5, 1.0],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          SizedBox(height: 14.h),
-          Text(
-            AppStrings.demoDataNotice.tr(context),
-            style: TextStyle(color: Colors.white54, fontSize: 11.sp),
+
+          // 2. Profile Details, Actions, About, Services, Reels & Reviews
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Overlapping Avatar + Follow Button Row
+                  Transform.translate(
+                    offset: Offset(0, -28.h),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        // Large circular logo avatar matching Web
+                        Container(
+                          width: 68.r,
+                          height: 68.r,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFF1B1E26),
+                            border: Border.all(
+                              color: const Color(0xFF0C0E12),
+                              width: 3.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.5),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Icon(
+                              Icons.storefront_rounded,
+                              color: AppColors.roadikYellow,
+                              size: 32.sp,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+
+                        // "+ متابعة" / "✓ المتابَعون" Interactive Pill
+                        InkWell(
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            setState(() => _isFollowing = !_isFollowing);
+                            AppToast.showSuccess(
+                              context,
+                              _isFollowing
+                                  ? AppStrings.followedBusinessSuccess.tr(
+                                      context,
+                                    )
+                                  : AppStrings.unfollowedBusinessSuccess.tr(
+                                      context,
+                                    ),
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(20.r),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 14.w,
+                              vertical: 6.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _isFollowing
+                                  ? const Color(0xFF1B1E26)
+                                  : AppColors.roadikYellow,
+                              borderRadius: BorderRadius.circular(20.r),
+                              border: Border.all(
+                                color: _isFollowing
+                                    ? Colors.white24
+                                    : AppColors.roadikYellow,
+                                width: 1.0,
+                              ),
+                            ),
+                            child: Text(
+                              _isFollowing
+                                  ? AppStrings.followingStatus.tr(context)
+                                  : AppStrings.followAction.tr(context),
+                              style: TextStyle(
+                                fontSize: 11.5.sp,
+                                fontWeight: FontWeight.bold,
+                                color: _isFollowing
+                                    ? Colors.white70
+                                    : Colors.black,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Business Name + Verified Check
+                  Transform.translate(
+                    offset: Offset(0, -18.h),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                name,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18.5.sp,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.2,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (widget.isVerified) ...[
+                              SizedBox(width: 6.w),
+                              RoadikVerifiedBadge(size: 18.r),
+                            ],
+                          ],
+                        ),
+                        SizedBox(height: 5.h),
+
+                        // Tagline
+                        if (widget.category?.isNotEmpty == true)
+                          Text(
+                            widget.category!,
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        SizedBox(height: 8.h),
+
+                        // Meta Facts Row: Rating, Followers, Location
+                        Row(
+                          children: [
+                            // Rating
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 6.w,
+                                vertical: 2.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.orange.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(6.r),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.star_rounded,
+                                    size: 13.sp,
+                                    color: Colors.orange.shade600,
+                                  ),
+                                  SizedBox(width: 3.w),
+                                  Text(
+                                    '${widget.rating ?? '5.0'} (${widget.reviews ?? '1'})',
+                                    style: TextStyle(
+                                      color: Colors.orange.shade500,
+                                      fontSize: 10.5.sp,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(width: 10.w),
+
+                            // Followers Count
+                            Text(
+                              '92 ${AppStrings.followersCount.tr(context)}',
+                              style: TextStyle(
+                                color: Colors.white54,
+                                fontSize: 11.sp,
+                              ),
+                            ),
+                            SizedBox(width: 10.w),
+
+                            // Location link (tappable)
+                            Expanded(
+                              child: InkWell(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const RoadikMapScreen(),
+                                    ),
+                                  );
+                                },
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.location_on_rounded,
+                                      size: 13.sp,
+                                      color: AppColors.roadikRed,
+                                    ),
+                                    SizedBox(width: 3.w),
+                                    Expanded(
+                                      child: Text(
+                                        widget.city?.isNotEmpty == true
+                                            ? widget.city!
+                                            : AppStrings.cairoEgypt.tr(context),
+                                        style: TextStyle(
+                                          color: Colors.white60,
+                                          fontSize: 11.sp,
+                                          decoration: TextDecoration.underline,
+                                          decorationColor: Colors.white24,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 16.h),
+
+                        // 3. Web-style Action Buttons Row
+                        Row(
+                          children: [
+                            // 1. مراسلة (Chat CTA)
+                            Expanded(
+                              flex: 4,
+                              child: ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.roadikYellow,
+                                  foregroundColor: Colors.black,
+                                  padding: EdgeInsets.symmetric(vertical: 10.h),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                  elevation: 0,
+                                ),
+                                onPressed: () {
+                                  LeadContactCoordinator.instance.startChat(
+                                    context: context,
+                                    isDemo: effectiveIsDemo,
+                                    targetType: LeadTargetType.business,
+                                    targetReference: widget.publicId.isNotEmpty
+                                        ? widget.publicId
+                                        : 'business-lead',
+                                    counterpartyName: name,
+                                    contextLabel: name,
+                                  );
+                                },
+                                icon: Icon(
+                                  Icons.chat_bubble_outline_rounded,
+                                  size: 16.sp,
+                                ),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    AppStrings.message.tr(context),
+                                    style: TextStyle(
+                                      fontSize: 12.5.sp,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (showPhoneAction) SizedBox(width: 8.w),
+
+                            // 2. اتصال (Call CTA)
+                            if (showPhoneAction)
+                              Expanded(
+                                flex: 3,
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFF10B981),
+                                    side: const BorderSide(
+                                      color: Color(0xFF10B981),
+                                      width: 1.0,
+                                    ),
+                                    padding: EdgeInsets.symmetric(
+                                      vertical: 10.h,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12.r),
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    LeadContactCoordinator.instance
+                                        .startPhoneContact(
+                                          context: context,
+                                          isDemo: effectiveIsDemo,
+                                          targetType: LeadTargetType.business,
+                                          targetReference:
+                                              widget.publicId.isNotEmpty
+                                              ? widget.publicId
+                                              : 'business-lead',
+                                          phoneUrl:
+                                              widget.phoneUrl ??
+                                              '+201000000000',
+                                          counterpartyName: name,
+                                          contextLabel: name,
+                                        );
+                                  },
+                                  icon: Icon(Icons.call_rounded, size: 16.sp),
+                                  label: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      AppStrings.callAction.tr(context),
+                                      style: TextStyle(
+                                        fontSize: 12.5.sp,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            SizedBox(width: 8.w),
+
+                            // 3. خريطة (Map CTA)
+                            InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const RoadikMapScreen(),
+                                  ),
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(12.r),
+                              child: Container(
+                                width: 42.r,
+                                height: 42.r,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF1B1E26),
+                                  borderRadius: BorderRadius.circular(12.r),
+                                  border: Border.all(
+                                    color: Colors.white12,
+                                    width: 1.0,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  Icons.location_on_rounded,
+                                  color: AppColors.roadikRed,
+                                  size: 20.sp,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // 4. "عن النشاط" (About Card)
+                  _buildSectionContainer(
+                    title: AppStrings.aboutBusiness.tr(context),
+                    icon: Icons.info_outline_rounded,
+                    child: Text(
+                      profile.descriptionKey.tr(context),
+                      style: TextStyle(
+                        color: Colors.white70,
+                        height: 1.55,
+                        fontSize: 12.5.sp,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 14.h),
+
+                  // 5. "الخدمات المتاحة" (Services List)
+                  _buildSectionContainer(
+                    title: AppStrings.availableServices.tr(context),
+                    icon: Icons.miscellaneous_services_outlined,
+                    child: Column(
+                      children: [
+                        for (final service in profile.services) ...[
+                          _BusinessServiceCard(
+                            service: service,
+                            onTap: widget.publicId.isEmpty
+                                ? null
+                                : () => _requestService(context, name, service),
+                          ),
+                          SizedBox(height: 8.h),
+                        ],
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 14.h),
+
+                  // 6. "الريلات" (Reels Section)
+                  _buildSectionContainer(
+                    title: AppStrings.reelsAndVideos.tr(context),
+                    icon: Icons.play_circle_outline_rounded,
+                    child: SizedBox(
+                      height: 130.h,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: profile.recentWorks.length,
+                        separatorBuilder: (_, _) => SizedBox(width: 10.w),
+                        itemBuilder: (context, index) {
+                          final work = profile.recentWorks[index];
+                          return _WebReelPreviewCard(
+                            key: ValueKey('business-reel-$index'),
+                            title: work.titleKey.tr(context),
+                            thumbnailPath: work.thumbnailPath,
+                            onTap: () => TikTokStyleReelPlayer.open(
+                              context,
+                              reels: [
+                                ReelVideoItem(
+                                  id: '${widget.publicId}-work-$index',
+                                  videoUrl: ReelDemoMedia.videoForPoster(
+                                    work.thumbnailPath,
+                                  ),
+                                  thumbnailUrl: work.thumbnailPath,
+                                  authorName: name,
+                                  authorCategory: widget.category ?? '',
+                                  title: work.titleKey.tr(context),
+                                  isDemoData: true,
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 14.h),
+
+                  // 7. "التقييمات" (Reviews Section)
+                  _buildSectionContainer(
+                    title: AppStrings.ratingsAndReviews.tr(context),
+                    icon: Icons.rate_review_outlined,
+                    child: _buildReviewsSummary(),
+                  ),
+                  SizedBox(height: 36.h),
+                ],
+              ),
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSectionContainer({
+    required String title,
+    required IconData icon,
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(14.r),
+      decoration: BoxDecoration(
+        color: const Color(0xFF14171E),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: const Color(0xFF262C3A), width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 16.sp, color: AppColors.roadikYellow),
+              SizedBox(width: 7.w),
+              Text(
+                title,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 10.h),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReviewsSummary() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Text(
+              widget.rating ?? '5.0',
+              style: TextStyle(
+                fontSize: 28.sp,
+                fontWeight: FontWeight.bold,
+                color: Colors.orange.shade500,
+              ),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: List.generate(
+                      5,
+                      (i) => Icon(
+                        Icons.star_rounded,
+                        size: 16.sp,
+                        color: Colors.orange.shade600,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    '${AppStrings.viewAllReviews.tr(context)} (${widget.reviews ?? '1'})',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white54, fontSize: 10.5.sp),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 10.h),
+        Container(
+          padding: EdgeInsets.all(10.r),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1B1E26),
+            borderRadius: BorderRadius.circular(10.r),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      AppStrings.verifiedCustomer.tr(context),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  Text(
+                    AppStrings.oneWeekAgo.tr(context),
+                    style: TextStyle(color: Colors.white38, fontSize: 10.sp),
+                  ),
+                ],
+              ),
+              SizedBox(height: 4.h),
+              Text(
+                AppStrings.demoReviewComment.tr(context),
+                style: TextStyle(color: Colors.white70, fontSize: 11.sp),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -135,189 +735,247 @@ class SellerProfileScreen extends StatelessWidget {
     DemoBusinessService service,
   ) async {
     final formKey = GlobalKey<FormState>();
-    var details = '';
-    var vehicle = '';
-    var location = '';
-    var product = '';
+    final kind = service.requestKind;
+    String details = '';
+    String vehicle = '';
+    String location = '';
+    String product = '';
     DateTime? preferredDate;
     TimeOfDay? preferredTime;
-    final kind = service.requestKind;
-    const asksForVehicle = true;
 
     final requestDetails = await showModalBottomSheet<_ServiceRequestDetails>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF14171E),
-      showDragHandle: true,
+      backgroundColor: Colors.transparent,
       builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, setSheetState) => SafeArea(
-          top: false,
-          child: FractionallySizedBox(
-            heightFactor: .84,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                18.w,
-                6.h,
-                18.w,
-                MediaQuery.viewInsetsOf(sheetContext).bottom + 12.h,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    service.titleKey.tr(context),
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18.sp,
-                    ),
-                  ),
-                  SizedBox(height: 5.h),
-                  Text(
-                    AppStrings.chooseRequestDetails.tr(context),
-                    style: TextStyle(color: Colors.white60, fontSize: 12.sp),
-                  ),
-                  SizedBox(height: 12.h),
-                  Expanded(
-                    child: Form(
-                      key: formKey,
-                      child: ListView(
-                        padding: EdgeInsets.only(bottom: 10.h),
-                        children: [
-                          if (asksForVehicle) ...[
-                            _RequestTextField(
-                              initialValue: vehicle,
-                              onChanged: (value) => vehicle = value,
-                              label: AppStrings.vehicleDetails.tr(context),
-                              hint: AppStrings.vehicleDetailsHint.tr(context),
-                              requiredField:
-                                  kind == DemoBusinessRequestKind.vehicle ||
-                                  kind == DemoBusinessRequestKind.roadside,
-                            ),
-                            SizedBox(height: 10.h),
-                          ],
-                          if (kind == DemoBusinessRequestKind.roadside) ...[
-                            _RequestTextField(
-                              initialValue: location,
-                              onChanged: (value) => location = value,
-                              label: AppStrings.roadsideLocation.tr(context),
-                              hint: AppStrings.roadsideLocationHint.tr(context),
-                              requiredField: true,
-                            ),
-                            SizedBox(height: 10.h),
-                          ],
-                          if (kind == DemoBusinessRequestKind.product) ...[
-                            _RequestTextField(
-                              initialValue: product,
-                              onChanged: (value) => product = value,
-                              label: AppStrings.productDetails.tr(context),
-                              hint: AppStrings.productDetailsHint.tr(context),
-                            ),
-                            SizedBox(height: 10.h),
-                          ],
-                          if (service.requiresAppointment) ...[
-                            _AppointmentPreference(
-                              label: AppStrings.preferredAppointmentDate.tr(
-                                context,
-                              ),
-                              value: preferredDate == null
-                                  ? AppStrings.appointmentNotSelected.tr(
-                                      context,
-                                    )
-                                  : MaterialLocalizations.of(
-                                      context,
-                                    ).formatMediumDate(preferredDate!),
-                              icon: Icons.calendar_today_outlined,
-                              onPressed: () async {
-                                final now = DateTime.now();
-                                final picked = await showDatePicker(
-                                  context: sheetContext,
-                                  firstDate: DateTime(
-                                    now.year,
-                                    now.month,
-                                    now.day,
-                                  ),
-                                  lastDate: DateTime(now.year + 1),
-                                  initialDate: preferredDate ?? now,
-                                );
-                                if (picked != null) {
-                                  setSheetState(() => preferredDate = picked);
-                                }
-                              },
-                            ),
-                            SizedBox(height: 8.h),
-                            _AppointmentPreference(
-                              label: AppStrings.preferredAppointmentTime.tr(
-                                context,
-                              ),
-                              value: preferredTime == null
-                                  ? AppStrings.appointmentNotSelected.tr(
-                                      context,
-                                    )
-                                  : MaterialLocalizations.of(
-                                      context,
-                                    ).formatTimeOfDay(preferredTime!),
-                              icon: Icons.schedule_outlined,
-                              onPressed: () async {
-                                final picked = await showTimePicker(
-                                  context: sheetContext,
-                                  initialTime: preferredTime ?? TimeOfDay.now(),
-                                );
-                                if (picked != null) {
-                                  setSheetState(() => preferredTime = picked);
-                                }
-                              },
-                            ),
-                            SizedBox(height: 10.h),
-                          ],
-                          _RequestTextField(
-                            initialValue: details,
-                            onChanged: (value) => details = value,
-                            label: AppStrings.requestDetails.tr(context),
-                            hint: service.descriptionKey.tr(context),
-                            requiredField: true,
-                            maxLines: 3,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 8.h),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48.h,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.roadikYellow,
-                        foregroundColor: Colors.black,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12.r),
+        builder: (context, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFF14171E),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+              border: Border.all(color: const Color(0xFF262C3A)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 16.h),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 44.w,
+                        height: 4.h,
+                        decoration: BoxDecoration(
+                          color: Colors.white24,
+                          borderRadius: BorderRadius.circular(2.r),
                         ),
                       ),
-                      onPressed: () {
-                        if (!(formKey.currentState?.validate() ?? false)) {
-                          return;
-                        }
-                        Navigator.pop(
-                          sheetContext,
-                          _ServiceRequestDetails(
-                            message: _composeRequestMessage(
-                              context: context,
-                              service: service,
-                              details: details.trim(),
-                              vehicle: vehicle.trim(),
-                              location: location.trim(),
-                              product: product.trim(),
-                              date: preferredDate,
-                              time: preferredTime,
-                            ),
-                          ),
-                        );
-                      },
-                      child: Text(AppStrings.sendDemoRequest.tr(context)),
                     ),
-                  ),
-                ],
+                    SizedBox(height: 12.h),
+                    Text(
+                      '${AppStrings.requestService.tr(context)}: ${service.titleKey.tr(context)}',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 12.h),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight:
+                            MediaQuery.of(sheetContext).size.height * .58,
+                      ),
+                      child: SingleChildScrollView(
+                        child: Form(
+                          key: formKey,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (kind == DemoBusinessRequestKind.vehicle ||
+                                  kind == DemoBusinessRequestKind.roadside) ...[
+                                _RequestTextField(
+                                  initialValue: vehicle,
+                                  onChanged: (value) => vehicle = value,
+                                  label: AppStrings.vehicleDetails.tr(context),
+                                  hint: AppStrings.vehicleDetailsHint.tr(
+                                    context,
+                                  ),
+                                  requiredField: true,
+                                ),
+                                SizedBox(height: 10.h),
+                              ],
+                              if (kind == DemoBusinessRequestKind.roadside) ...[
+                                _RequestTextField(
+                                  initialValue: location,
+                                  onChanged: (value) => location = value,
+                                  label: AppStrings.roadsideLocation.tr(
+                                    context,
+                                  ),
+                                  hint: AppStrings.roadsideLocationHint.tr(
+                                    context,
+                                  ),
+                                  requiredField: true,
+                                ),
+                                SizedBox(height: 10.h),
+                              ],
+                              if (kind == DemoBusinessRequestKind.product) ...[
+                                _RequestTextField(
+                                  initialValue: product,
+                                  onChanged: (value) => product = value,
+                                  label: AppStrings.productDetails.tr(context),
+                                  hint: AppStrings.productDetailsHint.tr(
+                                    context,
+                                  ),
+                                  requiredField: true,
+                                ),
+                                SizedBox(height: 10.h),
+                              ],
+                              _RequestTextField(
+                                initialValue: details,
+                                onChanged: (value) => details = value,
+                                label: AppStrings.requestDetails.tr(context),
+                                hint: service.descriptionKey.tr(context),
+                                requiredField: true,
+                                maxLines: 3,
+                              ),
+                              if (service.requiresAppointment) ...[
+                                SizedBox(height: 10.h),
+                                _AppointmentPickerField(
+                                  key: const ValueKey('service-request-date'),
+                                  label: AppStrings.preferredAppointmentDate.tr(
+                                    context,
+                                  ),
+                                  hint: AppStrings.selectAppointmentDate.tr(
+                                    context,
+                                  ),
+                                  value: preferredDate == null
+                                      ? ''
+                                      : MaterialLocalizations.of(
+                                          context,
+                                        ).formatMediumDate(preferredDate!),
+                                  icon: Icons.calendar_today_outlined,
+                                  onPressed: () async {
+                                    final now = DateTime.now();
+                                    final selected = await showDatePicker(
+                                      context: context,
+                                      initialDate: preferredDate ?? now,
+                                      firstDate: DateTime(
+                                        now.year,
+                                        now.month,
+                                        now.day,
+                                      ),
+                                      lastDate: DateTime(now.year + 2),
+                                    );
+                                    if (selected != null) {
+                                      setSheetState(
+                                        () => preferredDate = selected,
+                                      );
+                                    }
+                                  },
+                                ),
+                                SizedBox(height: 8.h),
+                                _AppointmentPickerField(
+                                  key: const ValueKey('service-request-time'),
+                                  label: AppStrings.preferredAppointmentTime.tr(
+                                    context,
+                                  ),
+                                  hint: AppStrings.selectAppointmentTime.tr(
+                                    context,
+                                  ),
+                                  value: preferredTime == null
+                                      ? ''
+                                      : MaterialLocalizations.of(
+                                          context,
+                                        ).formatTimeOfDay(preferredTime!),
+                                  icon: Icons.schedule_outlined,
+                                  onPressed: () async {
+                                    final selected = await showTimePicker(
+                                      context: context,
+                                      initialTime:
+                                          preferredTime ?? TimeOfDay.now(),
+                                    );
+                                    if (selected != null) {
+                                      setSheetState(
+                                        () => preferredTime = selected,
+                                      );
+                                    }
+                                  },
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 12.h),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 44.h,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.roadikYellow,
+                          foregroundColor: Colors.black,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                        ),
+                        onPressed: () {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final fields = <String, String>{
+                            if (vehicle.trim().isNotEmpty)
+                              AppStrings.vehicleDetails.tr(context): vehicle
+                                  .trim(),
+                            if (location.trim().isNotEmpty)
+                              AppStrings.roadsideLocation.tr(context): location
+                                  .trim(),
+                            if (product.trim().isNotEmpty)
+                              AppStrings.productDetails.tr(context): product
+                                  .trim(),
+                            if (preferredDate != null)
+                              AppStrings.preferredAppointmentDate.tr(
+                                context,
+                              ): MaterialLocalizations.of(
+                                context,
+                              ).formatMediumDate(preferredDate!),
+                            if (preferredTime != null)
+                              AppStrings.preferredAppointmentTime.tr(
+                                context,
+                              ): MaterialLocalizations.of(
+                                context,
+                              ).formatTimeOfDay(preferredTime!),
+                            AppStrings.requestDetails.tr(context): details
+                                .trim(),
+                          };
+                          Navigator.pop(
+                            sheetContext,
+                            _ServiceRequestDetails(
+                              message: fields.entries
+                                  .map(
+                                    (entry) => '${entry.key}: ${entry.value}',
+                                  )
+                                  .join('\n'),
+                            ),
+                          );
+                        },
+                        child: Text(
+                          AppStrings.sendDemoRequest.tr(context),
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -337,145 +995,91 @@ class SellerProfileScreen extends StatelessWidget {
         channel: DemoContactChannel.chat,
         status: DemoLeadStatus.waiting,
         updatedAt: DateTime.now(),
-        isCustomerRequest: true,
       ),
     );
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppStrings.demoRequestSent.tr(context))),
-    );
-    Navigator.pushNamed(context, AppRoutes.myServiceRequests);
-  }
 
-  String _composeRequestMessage({
-    required BuildContext context,
-    required DemoBusinessService service,
-    required String details,
-    required String vehicle,
-    required String location,
-    required String product,
-    required DateTime? date,
-    required TimeOfDay? time,
-  }) {
-    final lines = <String>[];
-    if (vehicle.isNotEmpty) {
-      lines.add('${AppStrings.vehicleDetails.tr(context)}: $vehicle');
-    }
-    if (location.isNotEmpty) {
-      lines.add('${AppStrings.roadsideLocation.tr(context)}: $location');
-    }
-    if (product.isNotEmpty) {
-      lines.add('${AppStrings.productDetails.tr(context)}: $product');
-    }
-    if (date != null) {
-      lines.add(
-        '${AppStrings.preferredAppointmentDate.tr(context)}: '
-        '${MaterialLocalizations.of(context).formatMediumDate(date)}',
-      );
-    }
-    if (time != null) {
-      lines.add(
-        '${AppStrings.preferredAppointmentTime.tr(context)}: '
-        '${MaterialLocalizations.of(context).formatTimeOfDay(time)}',
-      );
-    }
-    lines.add(details);
-    return lines.join('\n');
+    if (!context.mounted) return;
+    AppToast.showSuccess(context, AppStrings.demoRequestSent.tr(context));
+    Navigator.of(context).pushNamed(AppRoutes.myServiceRequests);
   }
 }
 
-class _BusinessSummary extends StatelessWidget {
-  const _BusinessSummary({
-    required this.name,
-    required this.category,
-    required this.city,
-    required this.rating,
-    required this.reviews,
-    required this.isVerified,
+class _WebReelPreviewCard extends StatelessWidget {
+  const _WebReelPreviewCard({
+    super.key,
+    required this.title,
+    required this.thumbnailPath,
+    required this.onTap,
   });
 
-  final String name;
-  final String? category;
-  final String? city;
-  final String? rating;
-  final String? reviews;
-  final bool isVerified;
+  final String title;
+  final String thumbnailPath;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.all(17.r),
-    decoration: BoxDecoration(
-      color: const Color(0xFF14171E),
-      borderRadius: BorderRadius.circular(16.r),
-      border: Border.all(color: const Color(0xFF262C3A)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+  Widget build(BuildContext context) => InkWell(
+    key: key,
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(12.r),
+    child: Container(
+      width: 95.w,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: const Color(0xFF262C3A), width: 0.8),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(11.r),
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            CircleAvatar(
-              radius: 28.r,
-              backgroundColor: AppColors.primary.withValues(alpha: .14),
-              child: Icon(
-                Icons.storefront_outlined,
-                color: AppColors.primary,
-                size: 27.sp,
-              ),
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 17.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  if (category?.isNotEmpty == true) ...[
-                    SizedBox(height: 4.h),
-                    Text(
-                      category!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Colors.white70, fontSize: 12.sp),
-                    ),
+            Image.asset(thumbnailPath, fit: BoxFit.cover),
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withValues(alpha: 0.85),
                   ],
-                ],
+                ),
               ),
             ),
-            if (isVerified) ...[
-              SizedBox(width: 8.w),
-              Tooltip(
-                message: AppStrings.businessVerified.tr(context),
+            Center(
+              child: Container(
+                width: 32.r,
+                height: 32.r,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white30, width: 1.0),
+                ),
                 child: Icon(
-                  Icons.verified_rounded,
-                  color: AppColors.roadikYellow,
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
                   size: 20.sp,
                 ),
               ),
-            ],
+            ),
+            Positioned(
+              bottom: 6.h,
+              left: 6.w,
+              right: 6.w,
+              child: Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 9.5.sp,
+                  fontWeight: FontWeight.w600,
+                  height: 1.2,
+                ),
+              ),
+            ),
           ],
         ),
-        SizedBox(height: 17.h),
-        _InfoRow(
-          icon: Icons.location_on_outlined,
-          label: AppStrings.businessLocation.tr(context),
-          value: city?.isNotEmpty == true ? city! : '—',
-        ),
-        if (rating?.isNotEmpty == true)
-          _InfoRow(
-            icon: Icons.star_outline_rounded,
-            label: AppStrings.businessRating.tr(context),
-            value: reviews?.isNotEmpty == true ? '$rating · $reviews' : rating!,
-          ),
-      ],
+      ),
     ),
   );
 }
@@ -488,161 +1092,69 @@ class _BusinessServiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: const Color(0xFF14171E),
-    borderRadius: BorderRadius.circular(14.r),
+    color: const Color(0xFF1B1E26),
+    borderRadius: BorderRadius.circular(12.r),
     child: InkWell(
       key: ValueKey('request-service-${service.id}'),
-      borderRadius: BorderRadius.circular(14.r),
+      borderRadius: BorderRadius.circular(12.r),
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsets.all(14.r),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: EdgeInsets.all(12.r),
+        child: Row(
           children: [
-            Row(
-              children: [
-                Icon(
-                  service.requiresAppointment
-                      ? Icons.event_available_outlined
-                      : Icons.miscellaneous_services_outlined,
-                  color: AppColors.roadikYellow,
-                  size: 19.sp,
-                ),
-                SizedBox(width: 9.w),
-                Expanded(
-                  child: Text(
+            Icon(
+              service.requiresAppointment
+                  ? Icons.event_available_outlined
+                  : Icons.miscellaneous_services_outlined,
+              color: AppColors.roadikYellow,
+              size: 18.sp,
+            ),
+            SizedBox(width: 8.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                     service.titleKey.tr(context),
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 14.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: Colors.white54,
-                  size: 20.sp,
-                ),
-              ],
-            ),
-            SizedBox(height: 7.h),
-            Text(
-              service.descriptionKey.tr(context),
-              style: TextStyle(
-                color: Colors.white70,
-                fontSize: 12.sp,
-                height: 1.4,
-              ),
-            ),
-            SizedBox(height: 10.h),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    AppStrings.servicePriceOnRequest.tr(context),
-                    style: TextStyle(color: Colors.white54, fontSize: 11.sp),
-                  ),
-                ),
-                Text(
-                  AppStrings.requestService.tr(context),
-                  style: TextStyle(
-                    color: AppColors.roadikYellow,
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _RecentWorkPreview extends StatelessWidget {
-  const _RecentWorkPreview({
-    super.key,
-    required this.title,
-    required this.thumbnailPath,
-    required this.onTap,
-  });
-
-  final String title;
-  final String thumbnailPath;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: const Color(0xFF14171E),
-    borderRadius: BorderRadius.circular(14.r),
-    child: InkWell(
-      key: key,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14.r),
-      child: Container(
-        width: 190.w,
-        padding: EdgeInsets.all(8.r),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: const Color(0xFF262C3A)),
-        ),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10.r),
-              child: SizedBox(
-                width: 55.w,
-                height: double.infinity,
-                child: Stack(
-                  fit: StackFit.expand,
-                  alignment: Alignment.center,
-                  children: [
-                    Image.asset(thumbnailPath, fit: BoxFit.cover),
-                    ColoredBox(color: Colors.black26),
-                    Icon(
-                      Icons.play_circle_fill_rounded,
-                      color: AppColors.roadikYellow,
-                      size: 25.sp,
+                  SizedBox(height: 2.h),
+                  Text(
+                    service.descriptionKey.tr(context),
+                    style: TextStyle(
+                      color: Colors.white60,
+                      fontSize: 10.5.sp,
+                      height: 1.3,
                     ),
-                  ],
-                ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
             ),
-            SizedBox(width: 9.w),
-            Expanded(
+            SizedBox(width: 8.w),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+              decoration: BoxDecoration(
+                color: AppColors.roadikYellow.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8.r),
+              ),
               child: Text(
-                title,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
+                AppStrings.orderServiceAction.tr(context),
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 11.5.sp,
-                  height: 1.35,
-                  fontWeight: FontWeight.w600,
+                  color: AppColors.roadikYellow,
+                  fontSize: 10.5.sp,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
           ],
         ),
       ),
-    ),
-  );
-}
-
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    title,
-    style: TextStyle(
-      color: Colors.white,
-      fontSize: 16.sp,
-      fontWeight: FontWeight.bold,
     ),
   );
 }
@@ -691,46 +1203,53 @@ class _RequestTextField extends StatelessWidget {
   );
 }
 
-class _AppointmentPreference extends StatelessWidget {
-  const _AppointmentPreference({
+class _AppointmentPickerField extends StatelessWidget {
+  const _AppointmentPickerField({
+    super.key,
     required this.label,
+    required this.hint,
     required this.value,
     required this.icon,
     required this.onPressed,
   });
 
   final String label;
+  final String hint;
   final String value;
   final IconData icon;
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => OutlinedButton(
-    onPressed: onPressed,
-    style: OutlinedButton.styleFrom(
-      foregroundColor: Colors.white,
-      side: const BorderSide(color: Color(0xFF343B49)),
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
-    ),
-    child: Row(
-      children: [
-        Icon(icon, size: 17.sp, color: AppColors.roadikYellow),
-        SizedBox(width: 10.w),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: TextStyle(fontSize: 10.5.sp, color: Colors.white60),
-              ),
-              SizedBox(height: 3.h),
-              Text(value, style: TextStyle(fontSize: 12.sp)),
-            ],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: const TextStyle(color: Colors.white70)),
+      SizedBox(height: 6.h),
+      SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: onPressed,
+          icon: Icon(icon, size: 18.sp),
+          label: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              value.isEmpty ? hint : value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.white,
+            alignment: AlignmentDirectional.centerStart,
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 13.h),
+            side: const BorderSide(color: Color(0xFF343B49)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12.r),
+            ),
           ),
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }
 
@@ -738,37 +1257,4 @@ class _ServiceRequestDetails {
   const _ServiceRequestDetails({required this.message});
 
   final String message;
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: 8.h),
-    child: Row(
-      children: [
-        Icon(icon, color: Colors.white60, size: 17.sp),
-        SizedBox(width: 8.w),
-        Text(
-          '$label: ',
-          style: TextStyle(color: Colors.white60, fontSize: 12.sp),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: TextStyle(color: Colors.white, fontSize: 12.sp),
-          ),
-        ),
-      ],
-    ),
-  );
 }

@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'plan_and_limits_screen.dart';
-import 'leads_screen.dart';
-import 'reel_publish_screen.dart';
-import 'package:roadik/features/explore/presentation/pages/explore_screen.dart';
-import 'package:roadik/features/profile/presentation/pages/profile_screen.dart';
+import 'package:roadik/features/merchant_flow/presentation/pages/live_owner_portal_screen.dart';
+import 'package:roadik/features/reels/authoring/live_reel_authoring_screen.dart';
+import 'package:roadik/features/merchant_flow/billing/live_billing_screen.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 
 class MerchantMainShell extends StatefulWidget {
   final int initialIndex;
 
   const MerchantMainShell({
     super.key,
-    this.initialIndex = 0, // Default to profile (index 0)
+    this.initialIndex = 0, // Default to dashboard (index 0)
   });
 
   @override
@@ -46,103 +45,118 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
     return Scaffold(
       backgroundColor: const Color(0xFF0C0E12),
       body: PageView(
-        controller: _pageController,
-        physics: const NeverScrollableScrollPhysics(),
-        children: const [
-          // 0: الملف الشخصي للتاجر
-          ProfileScreen(),
-          // 1: الريلات
-          ExploreScreen(initialFocus: 'reels'),
-          // 2: ناشر الريل (+)
-          ReelPublishScreen(),
-          // 3: العملاء المحتملون
-          LeadsScreen(),
-          // 4: الخطط
-          PlanAndLimitsScreen(isBusiness: true),
-        ],
-      ),
-      bottomNavigationBar: _buildMerchantBottomNav(),
-    );
+          controller: _pageController,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            // 0: لوحة تحكم وتقارير المعرض
+            const LiveOwnerPortalScreen(
+              section: OwnerPortalSection.reports,
+              embedded: false,
+            ),
+            // 1: ريلاتي (ريلات المعرض الخاصة بالتاجر)
+            const LiveOwnerPortalScreen(
+              section: OwnerPortalSection.reels,
+              embedded: true,
+            ),
+            // 2: ناشر الريل (+)
+            const LiveReelAuthoringScreen(embedded: true),
+            // 3: العملاء
+            const LiveOwnerPortalScreen(
+              section: OwnerPortalSection.leads,
+              embedded: true,
+            ),
+            // 4: الخطط والحدود (تفتح على صفحة الاشتراك افتراضياً)
+            const LiveBillingScreen(
+              embedded: true,
+              initialTab: LiveBillingTab.subscription,
+            ),
+          ],
+        ),
+        bottomNavigationBar: _buildMerchantBottomNav(),
+      );
   }
 
   // Merchant Bottom Nav Bar (Matches goroadik.com screenshots)
   // In RTL:
-  // Child 0 is on the far right: الملف الشخصي
-  // Child 1 is next: الريلات
+  // Child 0 is on the far right: لوحة التحكم
+  // Child 1 is next: ريلاتي
   // Child 2 is center: +
-  // Child 3 is next: العملاء المحتم...
+  // Child 3 is next: العملاء
   // Child 4 is on the far left: الخطط
   Widget _buildMerchantBottomNav() {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     return Container(
-      height: 64.h,
+      height: 66.h,
       decoration: const BoxDecoration(
         color: Color(0xFF0C0E12),
-        border: Border(
-          top: BorderSide(color: Color(0xFF262C3A), width: 1.0),
-        ),
+        border: Border(top: BorderSide(color: Color(0xFF262C3A), width: 1.0)),
       ),
       child: SafeArea(
         top: false,
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            // 0: الملف الشخصي (Grid Cards icon)
+            // 0: لوحة التحكم (Grid View icon - Web Parity)
             _buildNavTab(
               index: 0,
-              icon: FontAwesomeIcons.tableCellsLarge,
-              label: 'الملف الشخصي',
+              icon: Icons.grid_view_rounded,
+              activeIcon: Icons.grid_view_rounded,
+              label: AppStrings.dashboard.tr(context),
             ),
 
-            // 1: الريلات (Play Circle icon)
+            // 1: ريلاتي (Play Circle icon - Web Parity)
             _buildNavTab(
               index: 1,
-              icon: _currentIndex == 1
-                  ? FontAwesomeIcons.solidCirclePlay
-                  : FontAwesomeIcons.circlePlay,
-              label: 'الريلات',
+              icon: Icons.play_circle_outline_rounded,
+              activeIcon: Icons.play_circle_rounded,
+              label: isAr ? 'ريلاتي' : AppStrings.myReels.tr(context),
             ),
 
-            // 2: + (Center Round Add Button)
-            GestureDetector(
-              onTap: () => _onTabSelected(2),
-              child: Container(
-                width: 44.r,
-                height: 44.r,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
+            // 2: + (Center Round Add Button - Web Parity)
+            SizedBox(
+              width: 56.w,
+              child: Center(
+                child: GestureDetector(
+                  onTap: () => _onTabSelected(2),
+                  child: Container(
+                    width: 44.r,
+                    height: 44.r,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                child: Center(
-                  child: FaIcon(
-                    FontAwesomeIcons.plus,
-                    color: Colors.black,
-                    size: 20.sp,
+                    child: Center(
+                      child: Icon(
+                        Icons.add_rounded,
+                        color: Colors.black,
+                        size: 24.sp,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
 
-            // 3: العملاء المحتملون (Clipboard icon)
+            // 3: الرسائل (Double Chat Bubbles - Web Parity)
             _buildNavTab(
               index: 3,
-              icon: FontAwesomeIcons.clipboardList,
-              label: 'العملاء المحتم...',
+              icon: Icons.forum_outlined,
+              activeIcon: Icons.forum_rounded,
+              label: isAr ? 'الرسائل' : 'Messages',
             ),
 
-            // 4: الخطط (Cards icon)
+            // 4: الخطط (Credit Card icon - Web Parity)
             _buildNavTab(
               index: 4,
-              icon: _currentIndex == 4
-                  ? FontAwesomeIcons.solidCreditCard
-                  : FontAwesomeIcons.creditCard,
-              label: 'الخطط',
+              icon: Icons.credit_card_outlined,
+              activeIcon: Icons.credit_card_rounded,
+              label: AppStrings.plansTitle.tr(context),
             ),
           ],
         ),
@@ -152,23 +166,23 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
 
   Widget _buildNavTab({
     required int index,
-    required FaIconData icon,
+    required IconData icon,
+    IconData? activeIcon,
     required String label,
   }) {
     final isSelected = _currentIndex == index;
 
-    return GestureDetector(
-      onTap: () => _onTabSelected(index),
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 64.w,
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => _onTabSelected(index),
+        behavior: HitTestBehavior.opaque,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            FaIcon(
-              icon,
-              size: 20.sp,
-              color: isSelected ? Colors.white : Colors.grey,
+            Icon(
+              isSelected && activeIcon != null ? activeIcon : icon,
+              size: 22.sp,
+              color: isSelected ? Colors.white : Colors.white38,
             ),
             SizedBox(height: 4.h),
             Text(
@@ -177,9 +191,9 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: isSelected ? Colors.white : Colors.grey,
-                fontSize: 10.sp,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: isSelected ? Colors.white : Colors.white38,
+                fontSize: 10.5.sp,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
               ),
             ),
           ],

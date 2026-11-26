@@ -13,19 +13,20 @@ class SignupAgreement extends StatelessWidget {
     return Center(
       child: Text.rich(
         TextSpan(
-          text: 'بالمتابعة، فإنك توافق على ',
+          text: AppStrings.byContinuingYouAgreeTo.tr(context),
           style: TextStyle(
             color: const Color(0xFF8E95A5),
             fontSize: 11.5.sp,
             height: 1.5,
           ),
           children: [
+            const TextSpan(text: ' '),
             WidgetSpan(
               alignment: PlaceholderAlignment.middle,
               child: GestureDetector(
                 onTap: () => Navigator.pushNamed(context, AppRoutes.termsOfUse),
                 child: Text(
-                  AppStrings.termsOfUseTitle.tr(context),
+                  AppStrings.termsOfUse.tr(context),
                   style: TextStyle(
                     color: AppColors.roadikYellow,
                     fontSize: 11.5.sp,
@@ -37,7 +38,7 @@ class SignupAgreement extends StatelessWidget {
               ),
             ),
             TextSpan(
-              text: ' و ',
+              text: ' ${AppStrings.and.tr(context)} ',
               style: TextStyle(
                 color: const Color(0xFF8E95A5),
                 fontSize: 11.5.sp,
@@ -60,7 +61,7 @@ class SignupAgreement extends StatelessWidget {
               ),
             ),
             TextSpan(
-              text: ' الخاصة بروديك',
+              text: ' ${AppStrings.ofRoadik.tr(context)}',
               style: TextStyle(
                 color: const Color(0xFF8E95A5),
                 fontSize: 11.5.sp,

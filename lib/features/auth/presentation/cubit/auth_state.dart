@@ -32,10 +32,23 @@ final class Unauthenticated extends AuthState {}
 
 final class AuthError extends AuthState {
   final String message;
-  const AuthError(this.message);
+  final AuthChannel? unavailableChannel;
+  final int? retryAfterSeconds;
+  final bool unavailableGoogle;
+  const AuthError(
+    this.message, {
+    this.unavailableChannel,
+    this.retryAfterSeconds,
+    this.unavailableGoogle = false,
+  });
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [
+    message,
+    unavailableChannel,
+    retryAfterSeconds,
+    unavailableGoogle,
+  ];
 }
 
 final class AuthNeedVerification extends AuthState {

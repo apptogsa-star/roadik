@@ -1,10 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
-import 'package:roadik/features/cart/presentation/cubit/cart_cubit.dart';
-import 'features/my_orders/presentation/cubit/my_orders_cubit.dart';
 import 'core/localization/app_localizations.dart';
 import 'core/localization/localization_cubit.dart';
 import 'core/theme/theme_cubit.dart';
@@ -27,6 +26,14 @@ import 'features/merchant_flow/presentation/cubit/merchant_demo_cubit.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+    ),
+  );
 
   try {
     await Firebase.initializeApp();
@@ -73,9 +80,7 @@ class MyApp extends StatelessWidget {
         BlocProvider(create: (_) => di.sl<HomeCubit>()),
         if (AppFeatures.favorites)
           BlocProvider(create: (_) => di.sl<FavoritesCubit>()),
-        BlocProvider(create: (_) => di.sl<MyOrdersCubit>()),
         BlocProvider(create: (_) => di.sl<ProfileCubit>()),
-        BlocProvider(create: (_) => di.sl<CartCubit>()),
         BlocProvider(create: (_) => di.sl<MerchantDemoCubit>()..load()),
       ],
       child: ScreenUtilInit(

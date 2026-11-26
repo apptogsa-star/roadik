@@ -34,26 +34,31 @@ class ProductReviewsSection extends StatelessWidget {
         ),
         AppSizes.h(12),
         if (reviews.isNotEmpty) ...[
-          Row(
-            children: [
-              Row(
-                children: List.generate(5, (index) {
-                  return Icon(
-                    Icons.star,
-                    color: index < 4 ? Colors.orange : Colors.grey.shade300,
-                    size: 18.r,
-                  );
-                }),
-              ),
-              AppSizes.w(8),
-              Text('4.9', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.sp)),
-              AppSizes.w(8),
-              Text(
-                '( ${reviews.length} ${AppStrings.reviewCountSuffix.tr(context)} )',
-                style: context.text.labelMedium?.copyWith(color: Theme.of(context).hintColor),
-              ),
-            ],
-          ),
+          Builder(builder: (context) {
+            final avg = reviews.isEmpty
+                ? 0.0
+                : reviews.map((r) => r.rating).reduce((a, b) => a + b) / reviews.length;
+            return Row(
+              children: [
+                Row(
+                  children: List.generate(5, (index) {
+                    return Icon(
+                      Icons.star_rounded,
+                      color: index < avg.round() ? Colors.amber : Colors.grey.shade400,
+                      size: 18.r,
+                    );
+                  }),
+                ),
+                AppSizes.w(8),
+                Text(avg.toStringAsFixed(1), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.sp)),
+                AppSizes.w(8),
+                Text(
+                  '( ${reviews.length} ${AppStrings.reviewCountSuffix.tr(context)} )',
+                  style: context.text.labelMedium?.copyWith(color: Theme.of(context).hintColor),
+                ),
+              ],
+            );
+          }),
           AppSizes.h(20),
         ],
 

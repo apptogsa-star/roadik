@@ -1,0 +1,42 @@
+{
+  "project_info": {
+    "project_number": "762770213336",
+    "project_id": "ambient-isotope-465710-d3",
+    "storage_bucket": "ambient-isotope-465710-d3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:762770213336:android:3f4d1cc904d71ae46de840",
+        "android_client_info": {
+          "package_name": "com.goroadik.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "762770213336-5b2ro80skqbt6mkthma3t447if44fsoe.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.goroadik.app",
+            "certificate_hash": "69B0FD3C47CEB68265BD0CAFC48A0D2AEA77C2AB"
+          }
+        },
+        {
+          "client_id": "762770213336-m346r90rjfvoq1m0gje824isca3ea5gm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAdiGda4dd8vlc4mjZnP_AJGAj0zsZJeAs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

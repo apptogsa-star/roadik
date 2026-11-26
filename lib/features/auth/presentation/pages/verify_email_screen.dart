@@ -5,14 +5,18 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:pinput/pinput.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/localization/localization_cubit.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/features/chat/presentation/lead_contact_coordinator.dart';
+import 'package:roadik/features/reels/presentation/reel_social_coordinator.dart';
+import 'package:roadik/features/explore/presentation/business_follow_coordinator.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import '../../data/models/auth_challenge.dart';
+import '../widgets/auth_brand_logo.dart';
 import '../widgets/roadik_auth_background.dart';
 
 class VerifyOtpScreen extends StatefulWidget {
@@ -144,48 +148,103 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF090A0E),
       body: RoadikAuthBackground(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.symmetric(horizontal: 20.w),
-          child: Column(
-            children: [
-              AppSizes.h(20),
-
-              // Top Bar with Back Button
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: Container(
-                      padding: EdgeInsets.all(8.r),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF141720),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFF262C3A),
-                          width: 1,
-                        ),
+        child: Center(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 420.w),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // Top Bar with Back Button
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          IconButton(
+                            onPressed: () => Navigator.pop(context),
+                            icon: Container(
+                              padding: EdgeInsets.all(8.r),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF141720),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xFF262C3A),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                color: Colors.white,
+                                size: 16.r,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            AppStrings.confirmAccount.tr(context),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          // Quick Language Switcher Pill (AR / EN)
+                          InkWell(
+                            onTap: () {
+                              final currentLang =
+                                  Localizations.localeOf(context).languageCode;
+                              final nextLang =
+                                  currentLang == 'ar' ? 'en' : 'ar';
+                              context
+                                  .read<LocalizationCubit>()
+                                  .changeLanguage(nextLang);
+                            },
+                            borderRadius: BorderRadius.circular(20.r),
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 10.w,
+                                vertical: 5.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF141720),
+                                borderRadius: BorderRadius.circular(20.r),
+                                border: Border.all(
+                                  color: const Color(0xFF262C3A),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.language_rounded,
+                                    size: 14.r,
+                                    color: AppColors.roadikYellow,
+                                  ),
+                                  SizedBox(width: 5.w),
+                                  Text(
+                                    Localizations.localeOf(context)
+                                                .languageCode ==
+                                            'ar'
+                                        ? 'English'
+                                        : 'العربية',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11.5.sp,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      child: Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        color: Colors.white,
-                        size: 16.r,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    'تأكيد الحساب',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(width: 44.w), // Balance spacer
-                ],
-              ),
-              AppSizes.h(24),
+                      AppSizes.h(12),
+                      const AuthBrandLogo(size: 38),
+                      AppSizes.h(14),
 
               // Shield Check / Security Emblem
               Container(
@@ -219,30 +278,18 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
               AppSizes.h(20),
 
               // Title
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'تأكيد رمز ',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    'التحقق',
-                    style: TextStyle(
-                      color: AppColors.roadikYellow,
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
+              Text(
+                AppStrings.confirmVerificationCode.tr(context),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
               ),
               AppSizes.h(8),
               Text(
-                'أدخل الرمز المكون من 6 أرقام المرسل إلى:',
+                AppStrings.enter6DigitCodeSentTo.tr(context),
                 style: TextStyle(
                   fontSize: 12.5.sp,
                   color: const Color(0xFF8E95A5),
@@ -320,10 +367,28 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                 child: BlocConsumer<AuthCubit, AuthState>(
                   listener: (context, state) {
                     if (state is Authenticated) {
+                      final pendingReel =
+                          ReelSocialCoordinator.instance.pendingReelSlug;
+                      final pendingBusiness = BusinessFollowCoordinator
+                          .instance
+                          .pendingBusinessSlug;
                       Navigator.pushNamedAndRemoveUntil(
                         context,
-                        AppRoutes.main,
+                        pendingBusiness == null
+                            ? AppRoutes.main
+                            : AppRoutes.sellerProfile,
                         (route) => false,
+                        arguments: pendingBusiness != null
+                            ? {
+                                'business_slug': pendingBusiness,
+                                'is_demo': false,
+                              }
+                            : pendingReel == null
+                            ? null
+                            : {
+                                'initialIndex': 3,
+                                'initialReelSlug': pendingReel,
+                              },
                       );
                       final hasPendingLeadAction =
                           LeadContactCoordinator.instance.hasPendingAction;
@@ -339,13 +404,12 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                       _startTimer(120);
                       AppToast.showSuccess(
                         context,
-                        'تمت إعادة إرسال رمز التحقق بنجاح',
+                        AppStrings.resendOtpSuccess.tr(context),
                       );
                     } else if (state is AuthError) {
                       AppToast.showError(context, state.message.tr(context));
-                      if (state.message.contains('الانتظار') ||
-                          state.message.contains('wait')) {
-                        _startTimer(60);
+                      if (state.retryAfterSeconds != null) {
+                        _startTimer(state.retryAfterSeconds!);
                       }
                     }
                   },
@@ -384,7 +448,14 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
 
                           // Verify Button
                           ElevatedButton(
-                            onPressed: isLoading ? null : _onVerify,
+                            onPressed:
+                                isLoading ||
+                                    context
+                                            .read<AuthCubit>()
+                                            .otpCooldownRemainingSeconds >
+                                        0
+                                ? null
+                                : _onVerify,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.roadikYellow,
                               foregroundColor: const Color(0xFF0F1115),
@@ -409,7 +480,9 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(
-                                        'تأكيد الرمز والمتابعة',
+                                        AppStrings.confirmCodeAndContinue.tr(
+                                          context,
+                                        ),
                                         style: TextStyle(
                                           fontSize: 14.5.sp,
                                           fontWeight: FontWeight.bold,
@@ -427,8 +500,11 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                           AppSizes.h(20),
 
                           // Resend OTP Section
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 6.w,
+                            runSpacing: 4.h,
                             children: [
                               Text(
                                 AppStrings.didNotReceiveCode.tr(context),
@@ -437,7 +513,6 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                                   fontSize: 12.5.sp,
                                 ),
                               ),
-                              SizedBox(width: 4.w),
                               if (_canResend)
                                 TextButton.icon(
                                   onPressed: _onResend,
@@ -468,6 +543,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                                     borderRadius: BorderRadius.circular(8.r),
                                   ),
                                   child: Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
                                         Icons.timer_outlined,
@@ -495,33 +571,37 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                 ),
               ),
 
-              AppSizes.h(24),
+                      AppSizes.h(20),
 
-              // Return to login
-              TextButton.icon(
-                onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                  context,
-                  AppRoutes.login,
-                  (route) => false,
-                ),
-                icon: Icon(
-                  Icons.arrow_back_rounded,
-                  color: const Color(0xFF8E95A5),
-                  size: 16.r,
-                ),
-                label: Text(
-                  'العودة إلى شاشة تسجيل الدخول',
-                  style: TextStyle(
-                    color: const Color(0xFF8E95A5),
-                    fontSize: 12.5.sp,
+                      // Return to login
+                      TextButton.icon(
+                        onPressed: () => Navigator.pushNamedAndRemoveUntil(
+                          context,
+                          AppRoutes.login,
+                          (route) => false,
+                        ),
+                        icon: Icon(
+                          Directionality.of(context) == TextDirection.rtl
+                              ? Icons.arrow_forward_rounded
+                              : Icons.arrow_back_rounded,
+                          color: const Color(0xFF8E95A5),
+                          size: 16.r,
+                        ),
+                        label: Text(
+                          AppStrings.returnToLogin.tr(context),
+                          style: TextStyle(
+                            color: const Color(0xFF8E95A5),
+                            fontSize: 12.5.sp,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              AppSizes.h(32),
-            ],
+            ),
           ),
         ),
-      ),
     );
   }
 }

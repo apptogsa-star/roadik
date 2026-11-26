@@ -25,6 +25,7 @@ class HomeState extends Equatable {
   final DateTime? timestamp;
   final ProductFilterMeta? filterMeta;
   final HomePayload? homePayload;
+  final String? homeError;
   final Category? selectedCategory;
   final ProductFiltersModel? productFiltersOptions;
 
@@ -46,6 +47,7 @@ class HomeState extends Equatable {
     this.timestamp,
     this.filterMeta,
     this.homePayload,
+    this.homeError,
     this.selectedCategory,
     this.productFiltersOptions,
   });
@@ -69,6 +71,7 @@ class HomeState extends Equatable {
       timestamp: null,
       filterMeta: null,
       homePayload: null,
+      homeError: null,
       selectedCategory: null,
       productFiltersOptions: null,
     );
@@ -92,6 +95,8 @@ class HomeState extends Equatable {
     DateTime? timestamp,
     ProductFilterMeta? filterMeta,
     HomePayload? homePayload,
+    String? homeError,
+    bool clearHomeError = false,
     Category? selectedCategory,
     ProductFiltersModel? productFiltersOptions,
     bool clearSelectedCategory = false,
@@ -115,6 +120,7 @@ class HomeState extends Equatable {
       timestamp: timestamp ?? this.timestamp,
       filterMeta: filterMeta ?? this.filterMeta,
       homePayload: homePayload ?? this.homePayload,
+      homeError: clearHomeError ? null : (homeError ?? this.homeError),
       selectedCategory: clearSelectedCategory
           ? null
           : (selectedCategory ?? this.selectedCategory),
@@ -143,6 +149,7 @@ class HomeState extends Equatable {
     timestamp ?? '',
     filterMeta ?? '',
     homePayload ?? '',
+    homeError ?? '',
     selectedCategory ?? '',
     productFiltersOptions ?? '',
   ];

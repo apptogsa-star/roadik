@@ -20,8 +20,8 @@ class MoreProfileHeader extends StatelessWidget {
       builder: (context, state) {
         final prefs = AppPreferences();
         String name = prefs.name ?? AppStrings.guestName.tr(context);
-        String subTitle = prefs.isLoggedIn 
-            ? (prefs.email ?? prefs.phone ?? "") 
+        String subTitle = prefs.isLoggedIn
+            ? (prefs.email ?? prefs.phone ?? "")
             : AppStrings.loginToSeeEmail.tr(context);
         String? imageUrl = prefs.image;
 
@@ -34,10 +34,7 @@ class MoreProfileHeader extends StatelessWidget {
 
         return Row(
           children: [
-            UserAvatar(
-              imageUrl: imageUrl,
-              radius: 27.5,
-            ),
+            UserAvatar(imageUrl: imageUrl, radius: 27.5),
             AppSizes.w(12),
             Expanded(
               child: Column(
@@ -52,7 +49,9 @@ class MoreProfileHeader extends StatelessWidget {
                   if (subTitle.isNotEmpty)
                     Text(
                       subTitle,
-                      style: context.text.bodySmall?.copyWith(color: Theme.of(context).hintColor),
+                      style: context.text.bodySmall?.copyWith(
+                        color: Theme.of(context).hintColor,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -61,15 +60,15 @@ class MoreProfileHeader extends StatelessWidget {
             ),
             AppSizes.w(8),
             IconButton(
-              onPressed: () => Navigator.pushNamed(context, AppRoutes.profile),
+              onPressed: () =>
+                  Navigator.pushNamed(context, AppRoutes.editProfile),
               icon: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: Theme.of(context).cardColor,
                   shape: BoxShape.circle,
-
                 ),
-                child:  Icon(Icons.edit, size: 20, color: AppColors.primary),
+                child: Icon(Icons.edit, size: 20, color: AppColors.primary),
               ),
             ),
           ],

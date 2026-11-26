@@ -1,7 +1,7 @@
 
 class ImageHelper {
-  static const String _storageBaseUrl = "https://drralbayan.com/";
-  static const String _fallbackImageUrl = "https://drralbayan.com/favicon.ico";
+  static const String _storageBaseUrl = "https://www.goroadik.com/";
+  static const String _fallbackImageUrl = "https://www.goroadik.com/images/default.png";
 
   /// Sanitizes a URL by removing any duplicate scheme prefix like "https:https://"
   static String sanitizeUrl(String url) {

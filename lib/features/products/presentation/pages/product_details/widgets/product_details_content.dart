@@ -19,7 +19,9 @@ class ProductDetailsContent extends StatelessWidget {
   final int selectedImageIndex;
   final ValueChanged<int> onImageSelected;
   final ProductDetailsCubit cubit;
-  final VoidCallback onAddToCart;
+  final VoidCallback? onAddToCart;
+  final VoidCallback? onChat;
+  final VoidCallback? onCall;
 
   const ProductDetailsContent({
     super.key,
@@ -28,7 +30,9 @@ class ProductDetailsContent extends StatelessWidget {
     required this.selectedImageIndex,
     required this.onImageSelected,
     required this.cubit,
-    required this.onAddToCart,
+    this.onAddToCart,
+    this.onChat,
+    this.onCall,
   });
 
   @override
@@ -90,12 +94,6 @@ class ProductDetailsContent extends StatelessWidget {
                       onImageSelected(0);
                     },
                   ),
-                AppSizes.h(12),
-                ProductQuantitySelector(
-                  product: product,
-                  quantity: state.quantity,
-                  onQuantityChanged: cubit.updateQuantity,
-                ),
                 AppSizes.h(24),
                 Text(
                   AppStrings.productDetailsLabel.tr(context),
@@ -138,6 +136,8 @@ class ProductDetailsContent extends StatelessWidget {
                 }
               },
               onAddToCart: state.isInStock ? onAddToCart : null,
+              onChat: onChat,
+              onCall: onCall,
             ),
           ),
         ),

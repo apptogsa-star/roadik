@@ -19,7 +19,10 @@ class AppNavigator {
 
   static bool openDeepLink(Map<String, dynamic> deepLink) {
     final navigator = navigatorKey.currentState;
-    if (navigator == null || deepLink['type'] != 'screen') return false;
+    if (navigator == null ||
+        (deepLink['type'] != null && deepLink['type'] != 'screen')) {
+      return false;
+    }
 
     final screen = deepLink['screen']?.toString();
     final rawParams = deepLink['params'];
@@ -40,6 +43,29 @@ class AppNavigator {
     if (screen == 'portal_lead' && (reference?.isNotEmpty ?? false)) {
       navigator.pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
       navigator.pushNamed(AppRoutes.leads, arguments: params);
+      return true;
+    }
+
+    if (screen == 'support_ticket' || screen == 'support') {
+      navigator.pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
+      navigator.pushNamed(AppRoutes.supportCenter, arguments: params);
+      return true;
+    }
+
+    if (screen == 'billing_subscription') {
+      navigator.pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
+      navigator.pushNamed(AppRoutes.planAndLimits, arguments: params);
+      return true;
+    }
+
+    if (screen == 'business_verification') {
+      navigator.pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
+      navigator.pushNamed(AppRoutes.businessVerification, arguments: params);
+      return true;
+    }
+
+    if (screen == 'notifications') {
+      navigator.pushNamed(AppRoutes.notifications);
       return true;
     }
 

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/utils/app_colors.dart';
-import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/config/routes/app_routes.dart';
+import 'package:roadik/core/widgets/custom_dropdown.dart';
 import 'package:roadik/features/merchant_flow/presentation/cubit/merchant_demo_cubit.dart';
 
 class ReelPublishScreen extends StatefulWidget {
@@ -131,9 +133,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
     );
     if (publish == null || !mounted) return;
     if (_captionController.text.trim().isEmpty && !_hasMedia) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppStrings.addReelContent.tr(context))),
-      );
+      AppToast.showWarning(context, AppStrings.addReelContent.tr(context));
       return;
     }
     setState(() => _isSaving = true);
@@ -158,15 +158,12 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
     );
     if (!mounted) return;
     setState(() => _isSaving = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          (publish
-                  ? AppStrings.reelStatusPublished
-                  : AppStrings.reelStatusDraft)
-              .tr(context),
-        ),
-      ),
+    AppToast.showSuccess(
+      context,
+      (publish
+              ? AppStrings.reelStatusPublished
+              : AppStrings.reelStatusDraft)
+          .tr(context),
     );
     Navigator.pushNamed(context, AppRoutes.myReels);
   }
@@ -191,7 +188,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'الموضوع',
+                    AppStrings.topic.tr(context),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 15.sp,
@@ -200,7 +197,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                   ),
                   SizedBox(height: 4.h),
                   Text(
-                    'اختياري. اتركه فارغًا لتحديث بسيط، أو اختر موضوعًا أدناه.',
+                    AppStrings.topicOptionalDesc.tr(context),
                     style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
                   ),
                   SizedBox(height: 14.h),
@@ -298,7 +295,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'وسائط الريل',
+                    AppStrings.reelMedia.tr(context),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 15.sp,
@@ -307,7 +304,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                   ),
                   SizedBox(height: 4.h),
                   Text(
-                    'اختر فيديو واحد أو معرض صور. يتم رفع الوسائط قبل حفظ الريل.',
+                    AppStrings.reelMediaDesc.tr(context),
                     style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
                   ),
                   SizedBox(height: 14.h),
@@ -335,7 +332,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                                 borderRadius: BorderRadius.circular(20.r),
                               ),
                               child: Text(
-                                'فيديو',
+                                AppStrings.video.tr(context),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: _mediaMode == 0
@@ -361,7 +358,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                                 borderRadius: BorderRadius.circular(20.r),
                               ),
                               child: Text(
-                                'الصور',
+                                AppStrings.photos.tr(context),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: _mediaMode == 1
@@ -382,8 +379,8 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                   // Specs text (Screenshot 4)
                   Text(
                     _mediaMode == 0
-                        ? 'فيديو واحد • يُفضّل 9:16 • مقاس 1080 × 1920 موصى به • الحد الأقصى 200 ميجابايت'
-                        : 'معرض صور • يُفضّل 9:16 أو 1:1 • حتى 10 صور عالية الدقة',
+                        ? AppStrings.videoSpecsDesc.tr(context)
+                        : AppStrings.photoGallerySpecsDesc.tr(context),
                     style: TextStyle(color: Colors.grey, fontSize: 10.5.sp),
                   ),
                   SizedBox(height: 12.h),
@@ -392,12 +389,9 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                   GestureDetector(
                     onTap: () {
                       setState(() => _hasMedia = true);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            AppStrings.demoMediaSelected.tr(context),
-                          ),
-                        ),
+                      AppToast.showSuccess(
+                        context,
+                        AppStrings.demoMediaSelected.tr(context),
                       );
                     },
                     child: Container(
@@ -483,7 +477,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'الوصف',
+                    AppStrings.descriptionLabel.tr(context),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 15.sp,
@@ -492,7 +486,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                   ),
                   SizedBox(height: 4.h),
                   Text(
-                    'أخبر الناس عما يدور حوله هذا الريل.',
+                    AppStrings.tellPeopleReelTopic.tr(context),
                     style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
                   ),
                   SizedBox(height: 12.h),
@@ -514,7 +508,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                       maxLines: 4,
                       style: TextStyle(color: Colors.white, fontSize: 13.sp),
                       decoration: InputDecoration(
-                        hintText: 'اكتب تعليقًا قصيرًا...',
+                        hintText: AppStrings.shortCaptionHint.tr(context),
                         hintStyle: TextStyle(
                           color: Colors.grey,
                           fontSize: 12.sp,
@@ -548,7 +542,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'هل هذا المنشور يتعلق بمركبة؟',
+                      AppStrings.isPostAboutVehicle.tr(context),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 15.sp,
@@ -557,7 +551,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                     ),
                     SizedBox(height: 4.h),
                     Text(
-                      'اختياري — املأ هذا فقط عندما تكون تفاصيل المركبة مهمة لإعلانك.',
+                      AppStrings.vehicleDetailsOptionalDesc.tr(context),
                       style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
                     ),
                     SizedBox(height: 16.h),
@@ -585,7 +579,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                         ),
                         SizedBox(width: 8.w),
                         Text(
-                          'الماركة',
+                          AppStrings.brand.tr(context),
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 13.sp,
@@ -597,46 +591,24 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                     SizedBox(height: 8.h),
 
                     // Dropdown: اختر الماركة
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 14.w),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1B202B),
-                        borderRadius: BorderRadius.circular(10.r),
-                        border: Border.all(
-                          color: const Color(0xFF2B3344),
-                          width: 1.0,
-                        ),
+                    CustomDropdown<String>(
+                      hint: AppStrings.brand.tr(context),
+                      value: _selectedBrand,
+                      fillColor: const Color(0xFF1B202B),
+                      borderColor: const Color(0xFF2B3344),
+                      borderRadius: BorderRadius.circular(10.r),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 14.w,
+                        vertical: 12.h,
                       ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: _selectedBrand,
-                          hint: Text(
-                            AppStrings.brand.tr(context),
-                            style: TextStyle(
-                              color: Colors.grey,
-                              fontSize: 12.sp,
-                            ),
-                          ),
-                          isExpanded: true,
-                          dropdownColor: const Color(0xFF1B202B),
-                          icon: const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: Colors.grey,
-                          ),
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13.sp,
-                          ),
-                          items: _carBrands
-                              .map(
-                                (b) =>
-                                    DropdownMenuItem(value: b, child: Text(b)),
-                              )
-                              .toList(),
-                          onChanged: (val) =>
-                              setState(() => _selectedBrand = val),
-                        ),
-                      ),
+                      isSearchable: true,
+                      searchHint: 'ابحث عن الماركة...',
+                      sheetTitle: AppStrings.brand.tr(context),
+                      roadikItems: _carBrands
+                          .map((b) => RoadikDropdownItem<String>(value: b, label: b))
+                          .toList(),
+                      onChanged: (val) =>
+                          setState(() => _selectedBrand = val),
                     ),
                     SizedBox(height: 10.h),
                     Row(
@@ -706,7 +678,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                         });
                       },
                       child: Text(
-                        'إلغاء',
+                        AppStrings.cancel.tr(context),
                         style: TextStyle(
                           fontSize: 13.5.sp,
                           fontWeight: FontWeight.bold,
@@ -741,7 +713,7 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                               ),
                             )
                           : Text(
-                              'حفظ',
+                              AppStrings.saveBtnLabel.tr(context),
                               style: TextStyle(
                                 fontSize: 13.5.sp,
                                 fontWeight: FontWeight.bold,

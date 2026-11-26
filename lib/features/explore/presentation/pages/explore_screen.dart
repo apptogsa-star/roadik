@@ -1,18 +1,25 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/core/widgets/custom_dropdown.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_categories_grid.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_drawer.dart';
+import 'package:roadik/features/home/presentation/cubit/home_location_service.dart';
 import 'package:roadik/features/reels/presentation/widgets/tiktok_style_reel_player.dart';
-import 'package:roadik/features/reels/data/reel_demo_media.dart';
 import 'package:roadik/features/reels/services/reel_cache_service.dart';
-import 'package:roadik/features/explore/domain/explore_filtering.dart';
+import 'package:roadik/features/reels/data/feed_contract.dart';
+import 'package:roadik/features/reels/data/feed_reel_adapter.dart';
+import 'package:roadik/features/explore/data/discovery_api.dart';
+import 'package:roadik/injection_container.dart';
 
 class VerifiedBusinessItem {
   final String id;
@@ -47,13 +54,19 @@ class ExploreScreen extends StatefulWidget {
   final String initialFocus; // 'businesses', 'reels'
   final String? initialCategorySlug;
   final String? initialVehicleBrand;
+  final Object? discoveryApi;
+  final Object? locationService;
+  final bool showBackButton;
 
   const ExploreScreen({
     super.key,
     this.initialCategory,
-    this.initialFocus = 'reels',
+    this.initialFocus = 'all',
     this.initialCategorySlug,
     this.initialVehicleBrand,
+    this.discoveryApi,
+    this.locationService,
+    this.showBackButton = true,
   });
 
   @override
@@ -63,282 +76,172 @@ class ExploreScreen extends StatefulWidget {
 class _ExploreScreenState extends State<ExploreScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _categoryScrollController = ScrollController();
+  List<DiscoveryCategory>? _apiCategories;
+
+  List<ReelVideoItem> _liveReels = [];
+  List<BusinessSummary> _liveBusinesses = [];
+  bool _isLoadingReels = true;
+  bool _isLoadingBusinesses = true;
+  bool _isNear = false;
+  double? _deviceLat;
+  double? _deviceLng;
+  Timer? _searchDebounceTimer;
 
   RoadikCategoryItem? _selectedMainCategory;
   String _selectedSubcategory = 'all';
-  String _selectedViewTab = 'الريلات';
+  String _selectedViewTab = 'all';
   String _searchQuery = '';
+  bool _isLoadingLocation = false;
 
-  // Instagram-style Filter options
-  String _sortOption = 'latest'; // 'latest', 'views', 'likes'
+  // Active Filters
   String _filterCategory = 'all';
-  bool _verifiedOnly = false;
   String? _vehicleMake;
   String? _vehicleModel;
   String? _vehicleYear;
   String? _vehicleGeneration;
   String? _vehicleTrim;
+  bool _showAdditionalVehicleFilters = true;
+
+  List<VehicleMakeItem> _apiMakes = [];
+  List<VehicleModelItem> _apiModels = [];
+  List<VehicleYearItem> _apiYears = [];
+  List<VehicleLookupItem> _apiGenerations = [];
+  List<VehicleLookupItem> _apiTrims = [];
 
   bool get _hasActiveFilters =>
-      _sortOption != 'latest' ||
       _filterCategory != 'all' ||
-      _verifiedOnly ||
+      _selectedMainCategory != null ||
       _vehicleMake != null;
 
   String _t(String key) => AppLocalizations.of(context)?.translate(key) ?? key;
 
-  static const List<Map<String, String>> _allQuickSubcategories = [
-    {'id': 'all', 'nameAr': 'الكل'},
-    {'id': 'towing', 'nameAr': 'ونش وإنقاذ'},
-    {'id': 'mobile-battery', 'nameAr': 'بطارية متنقلة'},
-    {'id': 'fuel-delivery', 'nameAr': 'توصيل وقود'},
-    {'id': 'mechanics', 'nameAr': 'ميكانيكا'},
-    {'id': 'electrical', 'nameAr': 'كهرباء'},
-    {'id': 'car-wash', 'nameAr': 'غسيل وتلميع'},
-    {'id': 'nano-ceramic', 'nameAr': 'نانو سيراميك'},
-    {'id': 'ppf-wrap', 'nameAr': 'أفلام PPF'},
-    {'id': 'tires', 'nameAr': 'إطارات وبطاريات'},
-    {'id': 'buy-new-vehicle', 'nameAr': 'معارض وسيارات'},
-    {'id': 'accessories', 'nameAr': 'كماليات وزيوت'},
-  ];
-
-  static final Map<String, RoadikCategoryItem> _categoryMap = {
-    for (final c in RoadikCategoriesGrid.categories) c.id: c,
+  static const Map<String, List<Map<String, String>>> _categorySubcategories = {
+    'maintenance-repair': [
+      {'id': 'all', 'nameAr': 'الكل', 'nameEn': 'All'},
+      {'id': 'mechanics', 'nameAr': 'ميكانيكا', 'nameEn': 'Mechanics'},
+      {'id': 'electrical', 'nameAr': 'كهرباء سيارات', 'nameEn': 'Auto Electric'},
+      {'id': 'suspension', 'nameAr': 'عفشة ومساعدين', 'nameEn': 'Suspension'},
+      {'id': 'oil-change', 'nameAr': 'زيوت وفلاتر', 'nameEn': 'Oils & Filters'},
+      {'id': 'brakes', 'nameAr': 'فرامل', 'nameEn': 'Brakes'},
+    ],
+    'vehicles': [
+      {'id': 'all', 'nameAr': 'الكل', 'nameEn': 'All'},
+      {'id': 'buy-new-vehicle', 'nameAr': 'معارض وسيارات', 'nameEn': 'Showrooms & Cars'},
+      {'id': 'buy-used-vehicle', 'nameAr': 'سيارات مستعملة', 'nameEn': 'Used Cars'},
+      {'id': 'car-dealers', 'nameAr': 'تجار معتمدون', 'nameEn': 'Certified Dealers'},
+    ],
+    'detailing-protection': [
+      {'id': 'all', 'nameAr': 'الكل', 'nameEn': 'All'},
+      {'id': 'car-wash', 'nameAr': 'غسيل وتلميع', 'nameEn': 'Wash & Polish'},
+      {'id': 'nano-ceramic', 'nameAr': 'نانو سيراميك', 'nameEn': 'Nano Ceramic'},
+      {'id': 'ppf-wrap', 'nameAr': 'أفلام PPF', 'nameEn': 'PPF & Protection'},
+      {'id': 'tinting', 'nameAr': 'عازل وفاميه', 'nameEn': 'Window Tinting'},
+    ],
+    'roadside-assistance': [
+      {'id': 'all', 'nameAr': 'الكل', 'nameEn': 'All'},
+      {'id': 'towing', 'nameAr': 'ونش وإنقاذ', 'nameEn': 'Towing & Rescue'},
+      {'id': 'mobile-battery', 'nameAr': 'بطارية متنقلة', 'nameEn': 'Mobile Battery'},
+      {'id': 'fuel-delivery', 'nameAr': 'توصيل وقود', 'nameEn': 'Fuel Delivery'},
+    ],
+    'products': [
+      {'id': 'all', 'nameAr': 'الكل', 'nameEn': 'All'},
+      {'id': 'accessories', 'nameAr': 'كماليات وزيوت', 'nameEn': 'Accessories & Oils'},
+      {'id': 'spare-parts', 'nameAr': 'قطع غيار', 'nameEn': 'Spare Parts'},
+      {'id': 'batteries', 'nameAr': 'بطاريات', 'nameEn': 'Batteries'},
+      {'id': 'oils', 'nameAr': 'زيوت وسوائل', 'nameEn': 'Oils & Fluids'},
+    ],
+    'tires-batteries': [
+      {'id': 'all', 'nameAr': 'الكل', 'nameEn': 'All'},
+      {'id': 'tires', 'nameAr': 'إطارات وبطاريات', 'nameEn': 'Tires & Batteries'},
+      {'id': 'batteries', 'nameAr': 'بطاريات سيارات', 'nameEn': 'Car Batteries'},
+    ],
   };
 
-  // Authentic Verified Businesses dataset matching Screenshots 3, 4, 5 Batch 1 & Screenshot 2 Batch 2
-  static const List<VerifiedBusinessItem> _allBusinesses = [
-    // Maintenance
-    VerifiedBusinessItem(
-      id: 'b1',
-      name: 'ورشة القاهرة للسيارات',
-      categoryName: 'ورشة ميكانيكا',
-      categoryId: 'maintenance-repair',
-      subCategory: 'mechanics',
-      city: 'مدينة نصر',
-      rating: '5.0',
-      reviewsCount: '1',
-      logoText: 'SILVER EDGE',
-      logoBg: Color(0xFF2C3240),
-    ),
-    VerifiedBusinessItem(
-      id: 'b2',
-      name: 'كهرباء القاهرة للسيارات',
-      categoryName: 'كهرباء سيارات',
-      categoryId: 'maintenance-repair',
-      subCategory: 'electrical',
-      city: 'المعادي',
-      rating: '',
-      reviewsCount: '',
-      logoText: 'WORKSHOP',
-      logoBg: Colors.white,
-    ),
-    VerifiedBusinessItem(
-      id: 'b3',
-      name: 'مركز أكتوبر للعفشة',
-      categoryName: 'ورشة عفشة',
-      categoryId: 'maintenance-repair',
-      subCategory: 'suspension',
-      city: 'السادس من أكتوبر',
-      rating: '',
-      reviewsCount: '',
-      logoText: 'SUPERIOR',
-      logoBg: Color(0xFF1E2430),
-    ),
-    VerifiedBusinessItem(
-      id: 'b4',
-      name: 'صيانة نصر الشاملة',
-      categoryName: 'ورشة ميكانيكا',
-      categoryId: 'maintenance-repair',
-      subCategory: 'mechanics',
-      city: 'مدينة نصر',
-      rating: '',
-      reviewsCount: '',
-      logoText: 'PRECISION',
-      logoBg: Color(0xFF161922),
-    ),
+  List<Map<String, String>> get _currentSubcategories {
+    if (_selectedMainCategory == null) {
+      return const [];
+    }
+    final catId = _selectedMainCategory!.id;
+    if (_apiCategories != null && _apiCategories!.isNotEmpty) {
+      final matching = _apiCategories!.where(
+        (c) => c.slug == catId || c.slug == _selectedMainCategory!.id,
+      );
+      if (matching.isNotEmpty && matching.first.children.isNotEmpty) {
+        return [
+          {'id': 'all', 'nameAr': 'الكل', 'nameEn': 'All'},
+          ...matching.first.children.map(
+            (child) => {
+              'id': child.slug,
+              'nameAr': child.name,
+              'nameEn': child.name,
+            },
+          ),
+        ];
+      }
+    }
+    return _categorySubcategories[catId] ?? const [];
+  }
 
-    // Roadside Assistance
-    VerifiedBusinessItem(
-      id: 'b5',
-      name: 'إنقاذ القاهرة على الطريق',
-      categoryName: 'ونش',
-      categoryId: 'roadside-assistance',
-      subCategory: 'towing',
-      city: 'القاهرة الجديدة',
-      rating: '',
-      reviewsCount: '',
-      logoText: 'BRAND NAME',
-      logoBg: Color(0xFF262A34),
-    ),
-    VerifiedBusinessItem(
-      id: 'b6',
-      name: 'دلتا للسحب والنقل',
-      categoryName: 'ونش',
-      categoryId: 'roadside-assistance',
-      subCategory: 'towing',
-      city: 'الجيزة',
-      rating: '5.0',
-      reviewsCount: '5',
-      logoText: 'AUTOGARAGE',
-      logoBg: Color(0xFF1C2028),
-    ),
-    VerifiedBusinessItem(
-      id: 'b7',
-      name: 'ونش سريع الإسكندرية',
-      categoryName: 'ونش',
-      categoryId: 'roadside-assistance',
-      subCategory: 'towing',
-      city: 'العجمي',
-      rating: '4.8',
-      reviewsCount: '3',
-      logoText: 'TOW TRUCK',
-      logoBg: Color(0xFF1E2838),
-    ),
+  List<RoadikCategoryItem> get _effectiveMainCategories {
+    if (_apiCategories == null || _apiCategories!.isEmpty) {
+      return RoadikCategoriesGrid.categories;
+    }
+    final knownMap = {for (final c in RoadikCategoriesGrid.categories) c.id: c};
+    final result = <RoadikCategoryItem>[];
+    for (final apiCat in _apiCategories!) {
+      if (knownMap.containsKey(apiCat.slug)) {
+        result.add(knownMap[apiCat.slug]!);
+      } else {
+        result.add(
+          RoadikCategoryItem(
+            id: apiCat.slug,
+            titleKey: apiCat.name,
+            descriptionKey: apiCat.description ?? '',
+            imagePath:
+                apiCat.imageUrl ?? 'assets/images/categories/cat_maintenance.webp',
+            accentColor: AppColors.roadikYellow,
+          ),
+        );
+      }
+    }
+    return result.isNotEmpty ? result : RoadikCategoriesGrid.categories;
+  }
 
-    // Products
-    VerifiedBusinessItem(
-      id: 'b8',
-      name: 'القاهرة لمستلزمات السيارات',
-      categoryName: 'مركز زيوت وفلاتر',
-      categoryId: 'products',
-      subCategory: 'oils',
-      city: 'مدينة نصر',
-      rating: '',
-      reviewsCount: '',
-      logoText: 'BRAND',
-      logoBg: Color(0xFF222632),
-    ),
-    VerifiedBusinessItem(
-      id: 'b9',
-      name: 'بطاريات القاهرة السريعة',
-      categoryName: 'محل بطاريات',
-      categoryId: 'products',
-      subCategory: 'batteries',
-      city: 'السادس من أكتوبر',
-      rating: '',
-      reviewsCount: '',
-      logoText: 'MOTORZ',
-      logoBg: Color(0xFF1B1F2A),
-    ),
+  String _subCategoryName(Map<String, String> item) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return (isArabic ? item['nameAr'] : item['nameEn']) ?? item['nameAr'] ?? '';
+  }
 
-    // Vehicles
-    VerifiedBusinessItem(
-      id: 'b10',
-      name: 'معرض أركان للسيارات الحديثة',
-      categoryName: 'معرض سيارات',
-      categoryId: 'vehicles',
-      subCategory: 'buy-new-vehicle',
-      city: 'أركان بلازا، الشيخ زايد',
-      rating: '4.9',
-      reviewsCount: '8',
-      logoText: 'ARKAN',
-      logoBg: Color(0xFF1C2434),
-    ),
-  ];
+  String _activeVehicleSummary() {
+    if (_vehicleMake == null) return '';
+    final makeItem = _apiMakes.where((m) => m.slug == _vehicleMake).firstOrNull;
+    final brand = makeItem?.name ?? switch (_vehicleMake) {
+      'hyundai' => _t(AppStrings.hyundai),
+      'nissan' => _t(AppStrings.nissan),
+      'mercedes' => _t(AppStrings.mercedesBenz),
+      'toyota' => _t(AppStrings.toyota),
+      'bmw' => _t(AppStrings.bmw),
+      'mazda' => _t(AppStrings.mazda),
+      'kia' => _t(AppStrings.kia),
+      'chevrolet' => _t(AppStrings.chevrolet),
+      'peugeot' => _t(AppStrings.peugeot),
+      'mg' => _t(AppStrings.mg),
+      'mitsubishi' => _t(AppStrings.mitsubishi),
+      'audi' => _t(AppStrings.audi),
+      _ => _vehicleMake!,
+    };
+    final parts = [brand];
+    if (_vehicleModel != null) {
+      final modelItem = _apiModels.where((m) => m.slug == _vehicleModel).firstOrNull;
+      parts.add(modelItem?.name ?? _vehicleModel!);
+    }
+    if (_vehicleYear != null) parts.add(_vehicleYear!);
+    return parts.join(' ');
+  }
 
-  // Instagram-style Reels Items
-  final List<Map<String, dynamic>> _reelsItems = [
-    {
-      'id': '1',
-      'title': 'Mercedes-Benz C-Class 2023 زيرو',
-      'category': 'vehicles',
-      'subCategory': 'buy-new-vehicle',
-      'authorName': 'معارض أركان',
-      'authorCategory': 'معارض وسيارات',
-      'imagePath': 'assets/images/reels/reel_new_cars.webp',
-      'views': '18.4K',
-      'likes': 1240,
-      'make': 'mercedes',
-      'model': 'c-class',
-      'year': '2023',
-      'generation': 'w206',
-      'trim': 'amg-line',
-      'verified': true,
-    },
-    {
-      'id': '2',
-      'title': 'سحب آمن لسيارة برافعة هيدروليك دون خدش',
-      'category': 'roadside-assistance',
-      'subCategory': 'towing',
-      'authorName': 'إنقاذ القاهرة على الطريق',
-      'authorCategory': 'ونش وإنقاذ',
-      'imagePath': 'assets/images/reels/reel_roadside.webp',
-      'views': '29.1K',
-      'likes': 2890,
-      'verified': true,
-    },
-    {
-      'id': '3',
-      'title': 'فحص نيسان باترول 2020 على 120 نقطة فحص',
-      'category': 'vehicles',
-      'subCategory': 'buy-used-vehicle',
-      'authorName': 'معرض الأهرام أوتو',
-      'authorCategory': 'سيارات مستعملة',
-      'imagePath': 'assets/images/reels/reel_used_cars.webp',
-      'views': '14.2K',
-      'likes': 980,
-      'make': 'nissan',
-      'model': 'patrol',
-      'year': '2020',
-      'generation': 'y62',
-      'trim': 'titanium',
-      'verified': true,
-    },
-    {
-      'id': '4',
-      'title': 'تغليف نانو سيراميك 9H وفيلم PPF',
-      'category': 'detailing-protection',
-      'subCategory': 'ppf-wrap',
-      'authorName': 'سباركل كار ديتيلنج',
-      'authorCategory': 'حماية وتلميع',
-      'imagePath': 'assets/images/reels/reel_ppf.webp',
-      'views': '41.8K',
-      'likes': 4150,
-      'verified': false,
-    },
-    {
-      'id': '5',
-      'title': 'برمجة كمبيوتر وحساسات وفحص شورت كهرباء',
-      'category': 'maintenance-repair',
-      'subCategory': 'electrical',
-      'authorName': 'كهرباء القاهرة للسيارات',
-      'authorCategory': 'كهرباء سيارات',
-      'imagePath': 'assets/images/reels/reel_electrical.webp',
-      'views': '9.6K',
-      'likes': 620,
-      'verified': true,
-    },
-    {
-      'id': '6',
-      'title': 'تركيب بطاريات فارتا وبوش الألمانية مع الضمان',
-      'category': 'tires-batteries',
-      'subCategory': 'batteries',
-      'authorName': 'المركز الدولي للبطاريات',
-      'authorCategory': 'إطارات وبطاريات',
-      'imagePath': 'assets/images/reels/reel_batteries.webp',
-      'views': '22.0K',
-      'likes': 1530,
-      'verified': true,
-    },
-    {
-      'id': '7',
-      'title': 'هيونداي إلنترا 2020 — فحص وتجهيز',
-      'category': 'vehicles',
-      'subCategory': 'buy-used-vehicle',
-      'authorName': 'معرض اختبار Roadik',
-      'authorCategory': 'سيارات مستعملة',
-      'imagePath': 'assets/images/reels/reel_used_cars.webp',
-      'views': '6.2K',
-      'likes': 410,
-      'make': 'hyundai',
-      'model': 'elantra',
-      'year': '2020',
-      'generation': 'ad',
-      'trim': 'premium',
-      'verified': true,
-    },
-  ];
+
+
 
   @override
   void initState() {
@@ -371,124 +274,211 @@ class _ExploreScreenState extends State<ExploreScreen> {
         }
       }
     }
-    _selectedViewTab =
-        widget.initialFocus == 'businesses' || _selectedMainCategory != null
-        ? 'الأنشطة التجارية'
-        : 'الريلات';
+    _selectedViewTab = widget.initialFocus == 'businesses'
+        ? 'businesses'
+        : (widget.initialFocus == 'reels' ? 'reels' : 'all');
     if (_selectedMainCategory != null) {
       _filterCategory = _selectedMainCategory!.id;
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadDynamicCategories();
+      _scrollToSelectedCategory();
+      _fetchExploreData();
+    });
   }
+
+  Future<void> _loadDynamicCategories() async {
+    try {
+      final DiscoveryApi api = widget.discoveryApi is DiscoveryApi
+          ? widget.discoveryApi as DiscoveryApi
+          : sl<DiscoveryApi>();
+      final locale = Localizations.localeOf(context).languageCode;
+      final cats = await api.getCategories(locale: locale);
+      final makes = await api.getVehicleMakes(locale: locale);
+      if (mounted) {
+        setState(() {
+          _apiCategories = cats;
+          _apiMakes = makes;
+        });
+      }
+    } catch (_) {}
+  }
+
+  void _scrollToSelectedCategory() {
+    if (!_categoryScrollController.hasClients || _selectedMainCategory == null) return;
+    final idx = _effectiveMainCategories.indexWhere((c) => c.id == _selectedMainCategory?.id);
+    if (idx != -1) {
+      final targetOffset = (idx * 80.0) - 20.0;
+      _categoryScrollController.animateTo(
+        targetOffset.clamp(0.0, _categoryScrollController.position.maxScrollExtent),
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  Future<void> _fetchExploreData({bool isRefresh = false, bool clearOnLoad = false}) async {
+    final DiscoveryApi api = widget.discoveryApi is DiscoveryApi
+        ? widget.discoveryApi as DiscoveryApi
+        : sl<DiscoveryApi>();
+    final locale = Localizations.localeOf(context).languageCode;
+
+    final categoryFilter = _selectedSubcategory != 'all'
+        ? _selectedSubcategory
+        : _selectedMainCategory?.id;
+
+    final query = FeedQuery(
+      locale: locale,
+      tab: 'for_you',
+      near: _isNear,
+      latitude: _deviceLat,
+      longitude: _deviceLng,
+      search: _searchQuery.trim().isEmpty ? null : _searchQuery.trim(),
+      category: categoryFilter,
+      make: _vehicleMake,
+      model: _vehicleModel,
+      year: _vehicleYear != null ? int.tryParse(_vehicleYear!) : null,
+      generation: _vehicleGeneration,
+      trim: _vehicleTrim,
+    );
+
+    if (mounted && !isRefresh) {
+      setState(() {
+        _isLoadingReels = true;
+        _isLoadingBusinesses = true;
+        if (clearOnLoad) {
+          _liveReels = [];
+          _liveBusinesses = [];
+        }
+      });
+    }
+
+    try {
+      final reelsPage = await api.getReels(query, page: 1, perPage: 30);
+      if (mounted) {
+        setState(() {
+          _liveReels = reelsPage.items.map(feedReelToPlayerItem).toList();
+          _isLoadingReels = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isLoadingReels = false);
+      }
+    }
+
+    try {
+      final businessesPage =
+          await api.getBusinesses(query, page: 1, perPage: 30);
+      if (mounted) {
+        setState(() {
+          _liveBusinesses = businessesPage.items;
+          _isLoadingBusinesses = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isLoadingBusinesses = false);
+      }
+    }
+  }
+
+  Future<void> _toggleNearLocation() async {
+    HapticFeedback.selectionClick();
+    if (_isNear) {
+      setState(() {
+        _isNear = false;
+        _deviceLat = null;
+        _deviceLng = null;
+      });
+      if (mounted) {
+        AppToast.showInfo(
+          context,
+          Localizations.localeOf(context).languageCode == 'ar'
+              ? 'تم إلغاء الترتيب حسب الأقرب'
+              : 'Nearest filter disabled',
+        );
+      }
+      _fetchExploreData();
+      return;
+    }
+
+    setState(() => _isLoadingLocation = true);
+
+    try {
+      final service = widget.locationService is HomeLocationService
+          ? widget.locationService as HomeLocationService
+          : const HomeLocationService();
+      final pos = await service.getCurrentLocation();
+      if (mounted) {
+        if (pos != null) {
+          setState(() {
+            _isNear = true;
+            _isLoadingLocation = false;
+            _deviceLat = pos.latitude;
+            _deviceLng = pos.longitude;
+          });
+          AppToast.showSuccess(
+            context,
+            Localizations.localeOf(context).languageCode == 'ar'
+                ? 'تم تحديد موقعك وترتيب النتائج حسب الأقرب لك'
+                : 'Showing results nearest to your location',
+          );
+        } else {
+          setState(() {
+            _isNear = true;
+            _isLoadingLocation = false;
+          });
+          AppToast.showWarning(
+            context,
+            Localizations.localeOf(context).languageCode == 'ar'
+                ? 'تم تفعيل الترتيب حسب الأقرب (يرجى التأكد من تشغيل الـ GPS)'
+                : 'Nearest enabled (please ensure GPS is on)',
+          );
+        }
+        _fetchExploreData();
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isNear = true;
+          _isLoadingLocation = false;
+        });
+        AppToast.showWarning(
+          context,
+          Localizations.localeOf(context).languageCode == 'ar'
+              ? 'تم تفعيل الترتيب حسب الأقرب'
+              : 'Nearest filter enabled',
+        );
+        _fetchExploreData();
+      }
+    }
+  }
+
+  List<ReelVideoItem> get _displayedReels => _liveReels;
+
+  List<BusinessSummary> get _displayedBusinesses => _liveBusinesses;
 
   @override
   void dispose() {
+    _searchDebounceTimer?.cancel();
+    _categoryScrollController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  List<VerifiedBusinessItem> get _filteredBusinesses {
-    return _allBusinesses.where((b) {
-      if (_selectedMainCategory != null &&
-          b.categoryId != _selectedMainCategory!.id) {
-        return false;
-      }
-      if (_selectedSubcategory != 'all' &&
-          b.subCategory != _selectedSubcategory) {
-        return false;
-      }
-      if (_searchQuery.trim().isNotEmpty) {
-        final q = _searchQuery.toLowerCase().trim();
-        if (!b.name.toLowerCase().contains(q) &&
-            !b.categoryName.toLowerCase().contains(q) &&
-            !b.city.toLowerCase().contains(q)) {
-          return false;
-        }
-      }
-      if (_verifiedOnly && !b.isVerified) return false;
-      return true;
-    }).toList();
-  }
-
-  List<Map<String, dynamic>> get _filteredReels {
-    final list = _reelsItems.where((r) {
-      if (_selectedMainCategory != null &&
-          r['category'] != _selectedMainCategory!.id) {
-        return false;
-      }
-      if (_selectedSubcategory != 'all' &&
-          r['subCategory'] != _selectedSubcategory) {
-        return false;
-      }
-      if (_searchQuery.trim().isNotEmpty) {
-        final q = _searchQuery.toLowerCase().trim();
-        if (!(r['title'] as String).toLowerCase().contains(q) &&
-            !(r['authorName'] as String).toLowerCase().contains(q)) {
-          return false;
-        }
-      }
-      if (_verifiedOnly && r['verified'] != true) return false;
-      if (_vehicleMake != null &&
-          !matchesVehicleFilters(
-            r,
-            make: _vehicleMake,
-            model: _vehicleModel,
-            year: _vehicleYear,
-            generation: _vehicleGeneration,
-            trim: _vehicleTrim,
-          )) {
-        return false;
-      }
-      return true;
-    }).toList();
-
-    if (_sortOption == 'likes') {
-      list.sort(
-        (a, b) =>
-            ((b['likes'] as int?) ?? 0).compareTo((a['likes'] as int?) ?? 0),
-      );
-    } else if (_sortOption == 'views') {
-      list.sort(
-        (a, b) => _viewCount(b['views']).compareTo(_viewCount(a['views'])),
-      );
-    }
-    return list;
-  }
-
-  int _viewCount(dynamic value) {
-    final text = value?.toString().trim().toUpperCase() ?? '';
-    final multiplier = text.endsWith('K') ? 1000 : 1;
-    final number =
-        double.tryParse(text.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 0;
-    return (number * multiplier).round();
-  }
-
   void _openReelAt(int index) {
-    if (_filteredReels.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لا توجد ريلز لهذه التصفية حالياً')),
-      );
+    if (_displayedReels.isEmpty) {
+      AppToast.showError(context, 'لا توجد ريلز لهذه التصفية حالياً');
       return;
     }
     HapticFeedback.mediumImpact();
-    final List<ReelVideoItem> reels = _filteredReels.map((item) {
-      return ReelVideoItem(
-        id: item['id'] as String,
-        videoUrl: ReelDemoMedia.videoForPoster(item['imagePath'] as String),
-        thumbnailUrl: item['imagePath'] as String,
-        authorName: item['authorName'] as String,
-        authorCategory: item['authorCategory'] as String,
-        title: item['title'] as String,
-        likesCount: item['likes'] as int? ?? 1200,
-      );
-    }).toList();
-
     Navigator.of(context).push(
-      PageRouteBuilder(
-        opaque: true,
-        transitionDuration: const Duration(milliseconds: 280),
-        pageBuilder: (_, __, ___) => TikTokStyleReelPlayer(
-          reels: reels,
-          initialIndex: index.clamp(0, reels.length - 1),
+      MaterialPageRoute(
+        builder: (_) => TikTokStyleReelPlayer(
+          reels: _displayedReels,
+          initialIndex: index.clamp(0, _displayedReels.length - 1),
         ),
       ),
     );
@@ -500,17 +490,49 @@ class _ExploreScreenState extends State<ExploreScreen> {
     _vehicleYear = null;
     _vehicleGeneration = null;
     _vehicleTrim = null;
+    _apiModels = [];
+    _apiYears = [];
+    _apiGenerations = [];
+    _apiTrims = [];
+    _showAdditionalVehicleFilters = false;
+    _fetchExploreData(clearOnLoad: true);
   }
 
   Future<void> _showVehicleFilterSheet() async {
     HapticFeedback.lightImpact();
+    final DiscoveryApi api = widget.discoveryApi is DiscoveryApi
+        ? widget.discoveryApi as DiscoveryApi
+        : sl<DiscoveryApi>();
+    final locale = Localizations.localeOf(context).languageCode;
+
+    if (_apiMakes.isEmpty) {
+      try {
+        final makes = await api.getVehicleMakes(locale: locale);
+        if (mounted) setState(() => _apiMakes = makes);
+      } catch (_) {}
+    }
+    if (_vehicleMake != null && _apiModels.isEmpty) {
+      try {
+        final models = await api.getVehicleModels(make: _vehicleMake!, locale: locale);
+        if (mounted) setState(() => _apiModels = models);
+      } catch (_) {}
+    }
+    if (_vehicleMake != null && _vehicleModel != null && _apiYears.isEmpty) {
+      try {
+        final years = await api.getVehicleYears(make: _vehicleMake!, model: _vehicleModel!);
+        if (mounted) setState(() => _apiYears = years);
+      } catch (_) {}
+    }
+
+    if (!mounted) return;
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setSheetState) {
-          final makes = <String, String>{
+          final fallbackMakes = <String, String>{
             'mazda': AppStrings.mazda,
             'bmw': AppStrings.bmw,
             'toyota': AppStrings.toyota,
@@ -524,95 +546,111 @@ class _ExploreScreenState extends State<ExploreScreen> {
             'audi': AppStrings.audi,
             'mercedes': AppStrings.mercedesBenz,
           };
-          final models = switch (_vehicleMake) {
-            'mazda' => <String, String>{'mazda-3': AppStrings.mazda3},
-            'bmw' => <String, String>{'3-series': AppStrings.bmw3Series},
-            'toyota' => <String, String>{'corolla': AppStrings.corolla},
-            'peugeot' => <String, String>{'301': AppStrings.peugeot301},
-            'mg' => <String, String>{'zs': AppStrings.mgZs},
-            'hyundai' => <String, String>{
-              'elantra': AppStrings.elantra,
-              'tucson': AppStrings.tucson,
-            },
-            'kia' => <String, String>{'sportage': AppStrings.sportage},
-            'chevrolet' => <String, String>{'optra': AppStrings.optra},
-            'nissan' => <String, String>{'patrol': AppStrings.patrol},
-            'mitsubishi' => <String, String>{'lancer': AppStrings.lancer},
-            'audi' => <String, String>{'a4': AppStrings.audiA4},
-            'mercedes' => <String, String>{'c-class': AppStrings.cClass},
-            _ => <String, String>{},
-          };
-          final years = switch ((_vehicleMake, _vehicleModel)) {
-            ('mazda', 'mazda-3') => ['2020', '2021', '2022', '2023', '2024'],
-            ('bmw', '3-series') => ['2020', '2021', '2022', '2023', '2024'],
-            ('toyota', 'corolla') => ['2020', '2021', '2022', '2023', '2024'],
-            ('peugeot', '301') => ['2020', '2021', '2022', '2023', '2024'],
-            ('mg', 'zs') => ['2020', '2021', '2022', '2023', '2024'],
-            ('hyundai', 'elantra') => ['2020', '2021', '2022', '2023', '2024'],
-            ('hyundai', 'tucson') => ['2020', '2021', '2022', '2023', '2024'],
-            ('kia', 'sportage') => ['2020', '2021', '2022', '2023', '2024'],
-            ('chevrolet', 'optra') => ['2020', '2021', '2022', '2023', '2024'],
-            ('nissan', 'patrol') => ['2020', '2021', '2022', '2023', '2024'],
-            ('mitsubishi', 'lancer') => [
-              '2020',
-              '2021',
-              '2022',
-              '2023',
-              '2024',
-            ],
-            ('audi', 'a4') => ['2020', '2021', '2022', '2023', '2024'],
-            ('mercedes', 'c-class') => ['2021', '2022', '2023', '2024', '2025'],
-            _ => <String>[],
-          };
-          final generations = switch ((
-            _vehicleMake,
-            _vehicleModel,
-            _vehicleYear,
-          )) {
-            ('hyundai', 'elantra', '2020') => <String, String>{
-              'ad': 'AD (2016–2020)',
-            },
-            ('hyundai', 'elantra', _) => <String, String>{
-              'cn7': 'CN7 (2021–الآن)',
-            },
-            ('hyundai', 'tucson', _) => <String, String>{
-              'nx4': 'NX4 (2020–الآن)',
-            },
-            ('nissan', 'patrol', _) => <String, String>{
-              'y62': _t(AppStrings.generationY62),
-            },
-            ('mercedes', 'c-class', _) => <String, String>{
-              'w206': _t(AppStrings.generationW206),
-            },
-            _ => <String, String>{},
-          };
-          final trims = switch (_vehicleMake) {
-            'hyundai' => <String, String>{
-              'premium': _t(AppStrings.trimPremium),
-            },
-            'nissan' => <String, String>{
-              'titanium': _t(AppStrings.trimTitanium),
-            },
-            'mercedes' => <String, String>{
-              'amg-line': _t(AppStrings.trimAmgLine),
-            },
-            _ => <String, String>{},
-          };
+          final makes = _apiMakes.isNotEmpty
+              ? {for (final m in _apiMakes) m.slug: m.name}
+              : fallbackMakes;
+
+          final models = _apiModels.isNotEmpty
+              ? {for (final m in _apiModels) m.slug: m.name}
+              : switch (_vehicleMake) {
+                  'mazda' => <String, String>{'mazda-3': AppStrings.mazda3},
+                  'bmw' => <String, String>{'3-series': AppStrings.bmw3Series},
+                  'toyota' => <String, String>{'corolla': AppStrings.corolla},
+                  'peugeot' => <String, String>{'301': AppStrings.peugeot301},
+                  'mg' => <String, String>{'zs': AppStrings.mgZs},
+                  'hyundai' => <String, String>{
+                    'elantra': AppStrings.elantra,
+                    'tucson': AppStrings.tucson,
+                  },
+                  'kia' => <String, String>{'sportage': AppStrings.sportage},
+                  'chevrolet' => <String, String>{'optra': AppStrings.optra},
+                  'nissan' => <String, String>{'patrol': AppStrings.patrol},
+                  'mitsubishi' => <String, String>{'lancer': AppStrings.lancer},
+                  'audi' => <String, String>{'a4': AppStrings.audiA4},
+                  'mercedes' => <String, String>{'c-class': AppStrings.cClass},
+                  _ => <String, String>{},
+                };
+
+          final years = _apiYears.isNotEmpty
+              ? _apiYears.map((y) => y.value.toString()).toList()
+              : switch ((_vehicleMake, _vehicleModel)) {
+                  ('mazda', 'mazda-3') => ['2020', '2021', '2022', '2023', '2024'],
+                  ('bmw', '3-series') => ['2020', '2021', '2022', '2023', '2024'],
+                  ('toyota', 'corolla') => ['2020', '2021', '2022', '2023', '2024'],
+                  ('peugeot', '301') => ['2020', '2021', '2022', '2023', '2024'],
+                  ('mg', 'zs') => ['2020', '2021', '2022', '2023', '2024'],
+                  ('hyundai', 'elantra') => ['2020', '2021', '2022', '2023', '2024'],
+                  ('hyundai', 'tucson') => ['2020', '2021', '2022', '2023', '2024'],
+                  ('kia', 'sportage') => ['2020', '2021', '2022', '2023', '2024'],
+                  ('chevrolet', 'optra') => ['2020', '2021', '2022', '2023', '2024'],
+                  ('nissan', 'patrol') => ['2020', '2021', '2022', '2023', '2024'],
+                  ('mitsubishi', 'lancer') => [
+                    '2020',
+                    '2021',
+                    '2022',
+                    '2023',
+                    '2024',
+                  ],
+                  ('audi', 'a4') => ['2020', '2021', '2022', '2023', '2024'],
+                  ('mercedes', 'c-class') => ['2021', '2022', '2023', '2024', '2025'],
+                  _ => <String>[],
+                };
+
+          final generations = _apiGenerations.isNotEmpty
+              ? {for (final g in _apiGenerations) g.slug: g.name}
+              : switch ((
+                  _vehicleMake,
+                  _vehicleModel,
+                  _vehicleYear,
+                )) {
+                  ('hyundai', 'elantra', '2020') => <String, String>{
+                    'ad': 'AD (2016–2020)',
+                  },
+                  ('hyundai', 'elantra', _) => <String, String>{
+                    'cn7': 'CN7 (2021–الآن)',
+                  },
+                  ('hyundai', 'tucson', _) => <String, String>{
+                    'nx4': 'NX4 (2020–الآن)',
+                  },
+                  ('nissan', 'patrol', _) => <String, String>{
+                    'y62': _t(AppStrings.generationY62),
+                  },
+                  ('mercedes', 'c-class', _) => <String, String>{
+                    'w206': _t(AppStrings.generationW206),
+                  },
+                  _ => <String, String>{},
+                };
+
+          final trims = _apiTrims.isNotEmpty
+              ? {for (final t in _apiTrims) t.slug: t.name}
+              : switch (_vehicleMake) {
+                  'hyundai' => <String, String>{
+                    'premium': _t(AppStrings.trimPremium),
+                  },
+                  'nissan' => <String, String>{
+                    'titanium': _t(AppStrings.trimTitanium),
+                  },
+                  'mercedes' => <String, String>{
+                    'amg-line': _t(AppStrings.trimAmgLine),
+                  },
+                  _ => <String, String>{},
+                };
+
+          final isArabic =
+              Localizations.localeOf(context).languageCode == 'ar';
+          final c = AppColors.of(context);
 
           return SafeArea(
             top: false,
             child: Container(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * .82,
-              ),
+              height: MediaQuery.of(context).size.height * 0.70,
               padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 18.h),
               decoration: BoxDecoration(
-                color: const Color(0xFF141720),
+                color: c.surface,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-                border: Border.all(color: const Color(0xFF262C3A)),
+                border: Border.all(color: c.border),
               ),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Center(
@@ -620,7 +658,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       width: 36.w,
                       height: 4.h,
                       decoration: BoxDecoration(
-                        color: Colors.white24,
+                        color: c.isDark ? Colors.white24 : Colors.black12,
                         borderRadius: BorderRadius.circular(4.r),
                       ),
                     ),
@@ -630,7 +668,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     children: [
                       Icon(
                         Icons.directions_car_filled_rounded,
-                        color: AppColors.roadikYellow,
+                        color: c.isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                         size: 20.sp,
                       ),
                       SizedBox(width: 8.w),
@@ -638,7 +676,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         child: Text(
                           _t(AppStrings.filterVehicles),
                           style: TextStyle(
-                            color: Colors.white,
+                            color: c.textPrimary,
                             fontSize: 15.sp,
                             fontWeight: FontWeight.bold,
                           ),
@@ -646,90 +684,206 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(sheetContext),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close_rounded,
-                          color: Colors.white70,
+                          color: c.textSecondary,
                         ),
                       ),
                     ],
                   ),
                   Text(
                     _t(AppStrings.vehicleFilterHint),
-                    style: TextStyle(color: Colors.white60, fontSize: 11.5.sp),
+                    style: TextStyle(
+                      color: c.textSecondary,
+                      fontSize: 11.5.sp,
+                    ),
                   ),
-                  SizedBox(height: 12.h),
-                  Flexible(
+                  SizedBox(height: 14.h),
+                  Expanded(
                     child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _vehicleDropdown(
                             AppStrings.selectMake,
                             _vehicleMake,
                             makes,
                             setSheetState,
-                            (value) {
+                            (value) async {
                               _vehicleMake = value;
                               _vehicleModel = null;
                               _vehicleYear = null;
                               _vehicleGeneration = null;
                               _vehicleTrim = null;
+                              _apiModels = [];
+                              _apiYears = [];
+                              _apiGenerations = [];
+                              _apiTrims = [];
+                              setSheetState(() {});
+                              if (value != null) {
+                                try {
+                                  final mList = await api.getVehicleModels(make: value, locale: locale);
+                                  setSheetState(() => _apiModels = mList);
+                                } catch (_) {}
+                              }
                             },
                           ),
-                          SizedBox(height: 10.h),
+                          SizedBox(height: 12.h),
                           _vehicleDropdown(
                             AppStrings.selectModel,
                             _vehicleModel,
                             models,
                             setSheetState,
-                            (value) {
+                            (value) async {
                               _vehicleModel = value;
                               _vehicleYear = null;
                               _vehicleGeneration = null;
                               _vehicleTrim = null;
+                              _apiYears = [];
+                              _apiGenerations = [];
+                              _apiTrims = [];
+                              setSheetState(() {});
+                              if (value != null && _vehicleMake != null) {
+                                try {
+                                  final yList = await api.getVehicleYears(make: _vehicleMake!, model: value);
+                                  setSheetState(() => _apiYears = yList);
+                                } catch (_) {}
+                              }
                             },
                             enabled: _vehicleMake != null,
                           ),
-                          SizedBox(height: 10.h),
+                          SizedBox(height: 12.h),
                           _vehicleDropdown(
                             AppStrings.selectYear,
                             _vehicleYear,
                             {for (final year in years) year: year},
                             setSheetState,
-                            (value) {
+                            (value) async {
                               _vehicleYear = value;
                               _vehicleGeneration = null;
                               _vehicleTrim = null;
+                              _apiGenerations = [];
+                              _apiTrims = [];
+                              setSheetState(() {});
+                              if (value != null && _vehicleMake != null && _vehicleModel != null) {
+                                final yr = int.tryParse(value);
+                                if (yr != null) {
+                                  try {
+                                    final gList = await api.getVehicleGenerations(make: _vehicleMake!, model: _vehicleModel!, year: yr);
+                                    final tList = await api.getVehicleTrims(make: _vehicleMake!, model: _vehicleModel!, year: yr);
+                                    setSheetState(() {
+                                      _apiGenerations = gList;
+                                      _apiTrims = tList;
+                                    });
+                                  } catch (_) {}
+                                }
+                              }
                             },
                             enabled: _vehicleModel != null,
                           ),
-                          if (generations.isNotEmpty &&
-                              _vehicleYear != null) ...[
-                            SizedBox(height: 10.h),
-                            _vehicleDropdown(
-                              AppStrings.selectGeneration,
-                              _vehicleGeneration,
-                              generations,
-                              setSheetState,
-                              (value) => _vehicleGeneration = value,
-                              optional: true,
+                          if (generations.isNotEmpty || trims.isNotEmpty) ...[
+                            SizedBox(height: 14.h),
+                            Builder(
+                              builder: (context) {
+                                final addFilterColor =
+                                    c.isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+                                return InkWell(
+                                  onTap: () => setSheetState(
+                                    () => _showAdditionalVehicleFilters =
+                                        !_showAdditionalVehicleFilters,
+                                  ),
+                                  borderRadius: BorderRadius.circular(10.r),
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 12.w,
+                                      vertical: 8.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: addFilterColor.withValues(
+                                        alpha: c.isDark ? 0.08 : 0.06,
+                                      ),
+                                      borderRadius: BorderRadius.circular(10.r),
+                                      border: Border.all(
+                                        color: addFilterColor.withValues(
+                                          alpha: c.isDark ? 0.3 : 0.25,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                Icons.tune_rounded,
+                                                size: 15.sp,
+                                                color: addFilterColor,
+                                              ),
+                                              SizedBox(width: 8.w),
+                                              Expanded(
+                                                child: Text(
+                                                  isArabic
+                                                      ? 'فلاتر إضافية (الجيل والتجهيز)'
+                                                      : 'Additional filters (Generation & Trim)',
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    color: addFilterColor,
+                                                    fontSize: 11.5.sp,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        Icon(
+                                          _showAdditionalVehicleFilters
+                                              ? Icons.keyboard_arrow_up_rounded
+                                              : Icons.keyboard_arrow_down_rounded,
+                                          color: addFilterColor,
+                                          size: 18.sp,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                           ],
-                          if (trims.isNotEmpty && _vehicleYear != null) ...[
-                            SizedBox(height: 10.h),
-                            _vehicleDropdown(
-                              AppStrings.selectTrim,
-                              _vehicleTrim,
-                              trims,
-                              setSheetState,
-                              (value) => _vehicleTrim = value,
-                              optional: true,
-                            ),
+                          if (_showAdditionalVehicleFilters) ...[
+                            if (generations.isNotEmpty &&
+                                _vehicleYear != null) ...[
+                              SizedBox(height: 10.h),
+                              _vehicleDropdown(
+                                AppStrings.selectGeneration,
+                                _vehicleGeneration,
+                                generations,
+                                setSheetState,
+                                (value) => _vehicleGeneration = value,
+                                optional: true,
+                              ),
+                            ],
+                            if (trims.isNotEmpty && _vehicleYear != null) ...[
+                              SizedBox(height: 10.h),
+                              _vehicleDropdown(
+                                AppStrings.selectTrim,
+                                _vehicleTrim,
+                                trims,
+                                setSheetState,
+                                (value) => _vehicleTrim = value,
+                                optional: true,
+                              ),
+                            ],
                           ],
+                          SizedBox(height: 16.h),
                         ],
                       ),
                     ),
                   ),
-                  SizedBox(height: 14.h),
+                  SizedBox(height: 10.h),
                   Row(
                     children: [
                       Expanded(
@@ -742,22 +896,60 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               : () {
                                   setState(() {});
                                   Navigator.pop(sheetContext);
+                                  _fetchExploreData(clearOnLoad: true);
                                 },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.roadikYellow,
-                            foregroundColor: Colors.black,
+                            backgroundColor: c.isDark
+                                ? AppColors.roadikYellow
+                                : AppColors.roadikRed,
+                            foregroundColor:
+                                c.isDark ? Colors.black : Colors.white,
+                            disabledBackgroundColor: (c.isDark
+                                    ? AppColors.roadikYellow
+                                    : AppColors.roadikRed)
+                                .withValues(alpha: 0.3),
+                            disabledForegroundColor:
+                                c.isDark ? Colors.black38 : Colors.white54,
                             minimumSize: Size.fromHeight(44.h),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10.r),
+                            ),
                           ),
-                          child: Text(_t(AppStrings.applyFilters)),
+                          child: Text(
+                            _t(AppStrings.applyFilters),
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
                       ),
                       SizedBox(width: 10.w),
-                      TextButton(
+                      OutlinedButton(
                         onPressed: () {
                           setSheetState(_clearVehicleFilters);
                           setState(_clearVehicleFilters);
                         },
-                        child: Text(_t(AppStrings.reset)),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: Size(76.w, 44.h),
+                          side: BorderSide(
+                            color: c.isDark
+                                ? Colors.white24
+                                : const Color(0xFFD1D5DB),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10.r),
+                          ),
+                          foregroundColor: c.textPrimary,
+                        ),
+                        child: Text(
+                          _t(AppStrings.reset),
+                          style: TextStyle(
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.bold,
+                            color: c.textPrimary,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -780,82 +972,297 @@ class _ExploreScreenState extends State<ExploreScreen> {
     bool optional = false,
   }) {
     final validSelection = options.containsKey(selected) ? selected : null;
-    return Container(
-      height: 48.h,
-      padding: EdgeInsets.symmetric(horizontal: 12.w),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A1E29),
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(color: const Color(0xFF303647)),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: validSelection,
-          isExpanded: true,
-          dropdownColor: const Color(0xFF1A1E29),
-          hint: Text(
-            _t(titleKey),
-            style: TextStyle(color: enabled ? Colors.white70 : Colors.white30),
-          ),
-          items: [
-            if (optional)
-              DropdownMenuItem(
-                value: '',
-                child: Text(
-                  _t(AppStrings.anyVehicleOption),
-                  style: const TextStyle(color: Colors.white70),
-                ),
-              ),
-            ...options.entries.map(
-              (entry) => DropdownMenuItem(
-                value: entry.key,
-                child: Text(
-                  entry.value.startsWith('explore.')
-                      ? _t(entry.value)
-                      : entry.value,
-                  style: const TextStyle(color: Colors.white),
-                ),
-              ),
-            ),
-          ],
-          onChanged: enabled
-              ? (value) => setSheetState(
-                  () => onChanged(value?.isEmpty == true ? null : value),
-                )
-              : null,
+
+    final dropdownItems = <RoadikDropdownItem<String>>[
+      if (optional)
+        RoadikDropdownItem<String>(
+          value: '',
+          label: _t(AppStrings.anyVehicleOption),
         ),
+      ...options.entries.map(
+        (entry) => RoadikDropdownItem<String>(
+          value: entry.key,
+          label: entry.value.startsWith('explore.')
+              ? _t(entry.value)
+              : entry.value,
+        ),
+      ),
+    ];
+
+    return CustomDropdown<String>(
+      enabled: enabled,
+      value: validSelection,
+      hint: _t(titleKey),
+      sheetTitle: _t(titleKey),
+      fillColor: enabled ? const Color(0xFF131722) : const Color(0xFF0E1017),
+      borderColor: validSelection != null
+          ? AppColors.roadikYellow.withValues(alpha: 0.6)
+          : (enabled ? const Color(0xFF262C3A) : const Color(0xFF1B202A)),
+      borderRadius: BorderRadius.circular(12.r),
+      contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+      isSearchable: dropdownItems.length > 6,
+      roadikItems: dropdownItems,
+      onChanged: (value) => setSheetState(
+        () => onChanged(value?.isEmpty == true ? null : value),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final businesses = _filteredBusinesses;
-    final reels = _filteredReels;
+    final businesses = _displayedBusinesses;
+    final reels = _displayedReels;
+    final c = AppColors.of(context);
 
     return Scaffold(
       key: _scaffoldKey,
       drawer: const RoadikDrawer(),
-      backgroundColor: const Color(0xFF0C0E12),
+      backgroundColor: c.bg,
       body: SafeArea(
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
+        child: RefreshIndicator(
+          color: Colors.black,
+          backgroundColor: AppColors.roadikYellow,
+          onRefresh: () async {
+            await Future.wait([
+              _loadDynamicCategories(),
+              _fetchExploreData(isRefresh: true),
+            ]);
+          },
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            slivers: [
             // 1. Top Controls: Two Segment Tabs + Search & Filter Pop-up + TikTok Gateway + Quick Tabs
             SliverToBoxAdapter(child: _buildSearchAndFilterBlock()),
 
-            // 2. Reels Grid (Default View: Opens directly on Reels!)
-            if (_selectedViewTab == 'الريلات') ...[
-              if (reels.isEmpty)
+            if (_vehicleMake != null)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 4.h),
+                  child: Builder(
+                    builder: (context) {
+                      final bannerColor = c.isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+                      return Container(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+                        decoration: BoxDecoration(
+                          color: bannerColor.withValues(alpha: c.isDark ? 0.12 : 0.08),
+                          borderRadius: BorderRadius.circular(10.r),
+                          border: Border.all(
+                            color: bannerColor.withValues(alpha: c.isDark ? 0.4 : 0.25),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.directions_car_filled_rounded,
+                                    size: 16.sp,
+                                    color: bannerColor,
+                                  ),
+                                  SizedBox(width: 8.w),
+                                  Expanded(
+                                    child: Text(
+                                      _activeVehicleSummary(),
+                                      style: TextStyle(
+                                        color: bannerColor,
+                                        fontSize: 12.sp,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () => setState(_clearVehicleFilters),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 16.sp,
+                                color: bannerColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+
+            if ((_isLoadingReels || _isLoadingBusinesses) &&
+                (reels.isNotEmpty || businesses.isNotEmpty))
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 2.h),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(2.r),
+                    child: LinearProgressIndicator(
+                      color: AppColors.roadikYellow,
+                      backgroundColor: Colors.transparent,
+                      minHeight: 2.h,
+                    ),
+                  ),
+                ),
+              ),
+
+            // 1. All Tab (Preview of Latest Reels + Businesses List)
+            if (_selectedViewTab == 'all') ...[
+              // Reels Section Header
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 6.h),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 3.w,
+                        height: 13.h,
+                        decoration: BoxDecoration(
+                          color: c.isDark ? AppColors.roadikYellow : AppColors.roadikRed,
+                          borderRadius: BorderRadius.circular(2.r),
+                        ),
+                      ),
+                      SizedBox(width: 6.w),
+                      Text(
+                        Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'أحدث الريلات'
+                            : 'Latest Reels',
+                        style: TextStyle(
+                          fontSize: 13.5.sp,
+                          fontWeight: FontWeight.bold,
+                          color: c.textPrimary,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '${reels.length} ${_t(AppStrings.reelsCount)}',
+                        style: TextStyle(
+                          fontSize: 10.5.sp,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              if (_isLoadingReels && reels.isEmpty)
+                _buildReelsGridShimmer(c, count: 6)
+              else if (reels.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(16.w),
+                    child: Text(
+                      _t(AppStrings.noMatchingReelsTryOther),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: c.textSecondary, fontSize: 12.sp),
+                    ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 4.h),
+                  sliver: SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 5.w,
+                      mainAxisSpacing: 5.h,
+                      childAspectRatio: 0.62,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => _buildInstagramReelGridTile(reels[index], index),
+                      childCount: reels.length > 6 ? 6 : reels.length,
+                    ),
+                  ),
+                ),
+
+              const SliverToBoxAdapter(child: SizedBox(height: 12)),
+
+              // Businesses Section Header
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 6.h),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 3.w,
+                        height: 13.h,
+                        decoration: BoxDecoration(
+                          color: c.isDark ? AppColors.roadikYellow : AppColors.roadikRed,
+                          borderRadius: BorderRadius.circular(2.r),
+                        ),
+                      ),
+                      SizedBox(width: 6.w),
+                      Expanded(
+                        child: Text(
+                          _t(AppStrings.trustedBusinessesAndMerchants),
+                          style: TextStyle(
+                            fontSize: 13.5.sp,
+                            fontWeight: FontWeight.bold,
+                            color: c.textPrimary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      SizedBox(width: 8.w),
+                      Text(
+                        '${businesses.length} ${_t(AppStrings.activitiesCount)}',
+                        style: TextStyle(
+                          fontSize: 10.5.sp,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              if (_isLoadingBusinesses && businesses.isEmpty)
+                _buildBusinessesListShimmer(c, count: 4)
+              else if (businesses.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(16.w),
+                    child: Text(
+                      'لا توجد أنشطة تجارية مطابقة',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: c.textSecondary, fontSize: 12.sp),
+                    ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: 14.w),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => _buildVerifiedBusinessCard(businesses[index]),
+                      childCount: businesses.length > 6 ? 6 : businesses.length,
+                    ),
+                  ),
+                ),
+            ],
+
+            // 2. Reels Grid (When 'reels' is active)
+            if (_selectedViewTab == 'reels') ...[
+              if (_isLoadingReels && reels.isEmpty)
+                _buildReelsGridShimmer(c, count: 9)
+              else if (reels.isEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.all(24.w),
                     child: Column(
                       children: [
-                        const Text(
-                          'لا توجد ريلز مطابقة. جرّب فئة أو كلمة بحث أخرى.',
+                        Text(
+                          _t(AppStrings.noMatchingReelsTryOther),
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white70),
+                          style: TextStyle(color: c.textSecondary),
                         ),
                         if (_vehicleMake != null) ...[
                           SizedBox(height: 10.h),
@@ -889,8 +1296,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
               ),
             ],
 
-            // 3. Businesses Section (When 'الأنشطة التجارية' is active)
-            if (_selectedViewTab == 'الأنشطة التجارية') ...[
+            // 3. Businesses Section (When 'businesses' is active)
+            if (_selectedViewTab == 'businesses') ...[
               SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 6.h),
@@ -900,18 +1307,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         width: 3.w,
                         height: 13.h,
                         decoration: BoxDecoration(
-                          color: AppColors.roadikYellow,
+                          color: c.isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                           borderRadius: BorderRadius.circular(2.r),
                         ),
                       ),
                       SizedBox(width: 6.w),
                       Expanded(
                         child: Text(
-                          'الأنشطة والتجار الموثوقون',
+                          _t(AppStrings.trustedBusinessesAndMerchants),
                           style: TextStyle(
                             fontSize: 13.5.sp,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: c.textPrimary,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -919,10 +1326,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                       SizedBox(width: 8.w),
                       Text(
-                        '${businesses.length} أنشطة',
+                        '${businesses.length} ${_t(AppStrings.activitiesCount)}',
                         style: TextStyle(
                           fontSize: 10.5.sp,
-                          color: Colors.white54,
+                          color: c.textSecondary,
                         ),
                       ),
                     ],
@@ -930,22 +1337,37 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 ),
               ),
 
-              // Businesses Cards List
-              SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: 14.w),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final item = businesses[index];
-                    return _buildVerifiedBusinessCard(item);
-                  }, childCount: businesses.length),
+              if (_isLoadingBusinesses && businesses.isEmpty)
+                _buildBusinessesListShimmer(c, count: 6)
+              else if (businesses.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(24.w),
+                    child: Text(
+                      'لا توجد أنشطة تجارية مطابقة',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: c.textSecondary),
+                    ),
+                  ),
+                )
+              else
+                // Businesses Cards List
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: 14.w),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final item = businesses[index];
+                      return _buildVerifiedBusinessCard(item);
+                    }, childCount: businesses.length),
+                  ),
                 ),
-              ),
             ],
 
             SliverToBoxAdapter(child: SizedBox(height: 24.h)),
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -962,9 +1384,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
             return Container(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
               decoration: BoxDecoration(
-                color: const Color(0xFF141720),
+                color: AppColors.of(context).surface,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-                border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
+                border: Border.all(color: AppColors.of(context).border, width: 1.0),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -996,11 +1418,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           ),
                           SizedBox(width: 8.w),
                           Text(
-                            'فلاتر التصفية والتصنيف',
+                            _t(AppStrings.filtersAndCategories),
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              color: AppColors.of(context).textPrimary,
                             ),
                           ),
                         ],
@@ -1017,15 +1439,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                     ],
                   ),
-                  const Divider(color: Color(0xFF262C3A), height: 20),
+                  Divider(color: AppColors.of(context).border, height: 20),
 
-                  // Section 1: ترتيب حسب
+                  // Section: التصنيف
                   Text(
-                    'ترتيب الريلز والنتائج',
+                    _t(AppStrings.serviceOrBusinessCategory),
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white70,
+                      color: AppColors.of(context).textSecondary,
                     ),
                   ),
                   SizedBox(height: 8.h),
@@ -1034,144 +1456,28 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     runSpacing: 6.h,
                     children: [
                       _buildFilterChoiceChip(
-                        'الأحدث',
-                        _sortOption == 'latest',
-                        () {
-                          setSheetState(() => _sortOption = 'latest');
-                        },
-                      ),
-                      _buildFilterChoiceChip(
-                        'الأكثر مشاهدة',
-                        _sortOption == 'views',
-                        () {
-                          setSheetState(() => _sortOption = 'views');
-                        },
-                      ),
-                      _buildFilterChoiceChip(
-                        'الأكثر تفاعلاً',
-                        _sortOption == 'likes',
-                        () {
-                          setSheetState(() => _sortOption = 'likes');
-                        },
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 14.h),
-
-                  // Section 2: التصنيف
-                  Text(
-                    'تصنيف الخدمة أو النشاط',
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white70,
-                    ),
-                  ),
-                  SizedBox(height: 8.h),
-                  Wrap(
-                    spacing: 8.w,
-                    runSpacing: 6.h,
-                    children: [
-                      _buildFilterChoiceChip(
-                        'جميع الفئات',
+                        _t(AppStrings.allCategories),
                         _filterCategory == 'all',
                         () {
                           setSheetState(() => _filterCategory = 'all');
                         },
                       ),
-                      _buildFilterChoiceChip(
-                        'معارض وسيارات',
-                        _filterCategory == 'vehicles',
-                        () {
-                          setSheetState(() => _filterCategory = 'vehicles');
-                        },
-                      ),
-                      _buildFilterChoiceChip(
-                        'مساعدة على الطريق',
-                        _filterCategory == 'roadside-assistance',
-                        () {
-                          setSheetState(
-                            () => _filterCategory = 'roadside-assistance',
-                          );
-                        },
-                      ),
-                      _buildFilterChoiceChip(
-                        'صيانة وإصلاح',
-                        _filterCategory == 'maintenance-repair',
-                        () {
-                          setSheetState(
-                            () => _filterCategory = 'maintenance-repair',
-                          );
-                        },
-                      ),
-                      _buildFilterChoiceChip(
-                        'حماية وتلميع',
-                        _filterCategory == 'detailing-protection',
-                        () {
-                          setSheetState(
-                            () => _filterCategory = 'detailing-protection',
-                          );
-                        },
-                      ),
-                      _buildFilterChoiceChip(
-                        'إطارات وبطاريات',
-                        _filterCategory == 'tires-batteries',
-                        () {
-                          setSheetState(
-                            () => _filterCategory = 'tires-batteries',
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 14.h),
-
-                  // Section 3: Verified Only Switch
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 12.w,
-                      vertical: 8.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1A1E29),
-                      borderRadius: BorderRadius.circular(10.r),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(2.5),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF0284C7),
-                                shape: BoxShape.circle,
-                              ),
-                              child: FaIcon(
-                                FontAwesomeIcons.check,
-                                size: 8.sp,
-                                color: Colors.white,
-                              ),
-                            ),
-                            SizedBox(width: 8.w),
-                            Text(
-                              'الأنشطة والحسابات الموثقة فقط',
-                              style: TextStyle(
-                                fontSize: 11.5.sp,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Switch(
-                          value: _verifiedOnly,
-                          activeThumbColor: AppColors.roadikYellow,
-                          onChanged: (val) {
-                            setSheetState(() => _verifiedOnly = val);
+                      ..._effectiveMainCategories.map((cat) {
+                        final label = cat.titleKey.startsWith('app_') ||
+                                cat.titleKey.startsWith('category_')
+                            ? _t(cat.titleKey)
+                            : (Localizations.localeOf(context).languageCode == 'ar'
+                                ? _t(cat.titleKey)
+                                : cat.titleKey);
+                        return _buildFilterChoiceChip(
+                          label,
+                          _filterCategory == cat.id,
+                          () {
+                            setSheetState(() => _filterCategory = cat.id);
                           },
-                        ),
-                      ],
-                    ),
+                        );
+                      }),
+                    ],
                   ),
                   SizedBox(height: 18.h),
 
@@ -1195,13 +1501,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                 if (_filterCategory == 'all') {
                                   _selectedMainCategory = null;
                                 } else {
-                                  _selectedMainCategory =
-                                      _categoryMap[_filterCategory];
+                                  _selectedMainCategory = _effectiveMainCategories
+                                      .where((c) => c.id == _filterCategory)
+                                      .firstOrNull;
                                 }
+                                _selectedSubcategory = 'all';
                               });
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                _scrollToSelectedCategory();
+                              });
+                              _fetchExploreData(clearOnLoad: true);
                             },
                             child: Text(
-                              'تطبيق الفلاتر',
+                              _t(AppStrings.applyFilters),
                               style: TextStyle(
                                 fontSize: 12.5.sp,
                                 fontWeight: FontWeight.bold,
@@ -1223,22 +1535,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           ),
                           onPressed: () {
                             setSheetState(() {
-                              _sortOption = 'latest';
                               _filterCategory = 'all';
-                              _verifiedOnly = false;
                             });
                             setState(() {
                               _selectedMainCategory = null;
                               _selectedSubcategory = 'all';
-                              _sortOption = 'latest';
                               _filterCategory = 'all';
-                              _verifiedOnly = false;
                               _clearVehicleFilters();
                             });
                             Navigator.pop(ctx);
                           },
                           child: Text(
-                            'إعادة ضبط',
+                            _t(AppStrings.reset),
                             style: TextStyle(fontSize: 12.sp),
                           ),
                         ),
@@ -1260,23 +1568,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
     bool isSelected,
     VoidCallback onTap,
   ) {
+    final c = AppColors.of(context);
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.roadikYellow : const Color(0xFF1E222D),
+          color: isSelected ? AppColors.roadikYellow : c.chipBg,
           borderRadius: BorderRadius.circular(14.r),
           border: Border.all(
-            color: isSelected ? AppColors.roadikYellow : Colors.white12,
+            color: isSelected ? AppColors.roadikYellow : c.chipBorder,
             width: 1.0,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? Colors.black : Colors.white70,
+            color: isSelected ? Colors.black : c.textSecondary,
             fontSize: 11.sp,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
           ),
@@ -1287,6 +1596,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   // Search & Filter Block: Top 2 Tabs + Search & Instagram Pop-up + TikTok Gateway + Quick Subcategory Tabs
   Widget _buildSearchAndFilterBlock() {
+    final c = AppColors.of(context);
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return Padding(
       padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 4.h),
       child: Column(
@@ -1295,15 +1606,49 @@ class _ExploreScreenState extends State<ExploreScreen> {
           // 1. Search Bar + Filter Pop-up Button (FIRST, at the very top)
           Row(
             children: [
+              if (widget.showBackButton && Navigator.canPop(context)) ...[
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Container(
+                    width: 38.h,
+                    height: 38.h,
+                    margin: EdgeInsets.only(
+                      left: Localizations.localeOf(context).languageCode == 'ar'
+                          ? 8.w
+                          : 0,
+                      right: Localizations.localeOf(context).languageCode == 'ar'
+                          ? 0
+                          : 8.w,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.inputBg,
+                      borderRadius: BorderRadius.circular(10.r),
+                      border: Border.all(
+                        color: c.inputBorder,
+                        width: 1.0,
+                      ),
+                    ),
+                    child: Center(
+                      child: Icon(
+                        Localizations.localeOf(context).languageCode == 'ar'
+                            ? Icons.arrow_forward_ios_rounded
+                            : Icons.arrow_back_ios_rounded,
+                        size: 15.sp,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               Expanded(
                 child: Container(
                   height: 38.h,
                   padding: EdgeInsets.symmetric(horizontal: 12.w),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF14171E),
+                    color: c.inputBg,
                     borderRadius: BorderRadius.circular(10.r),
                     border: Border.all(
-                      color: const Color(0xFF262C3A),
+                      color: c.inputBorder,
                       width: 1.0,
                     ),
                   ),
@@ -1311,25 +1656,34 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     children: [
                       FaIcon(
                         FontAwesomeIcons.magnifyingGlass,
-                        color: Colors.white38,
+                        color: c.textMuted,
                         size: 13.sp,
                       ),
                       SizedBox(width: 8.w),
                       Expanded(
                         child: TextField(
                           controller: _searchController,
-                          onChanged: (val) =>
-                              setState(() => _searchQuery = val),
+                          onChanged: (val) {
+                            setState(() => _searchQuery = val);
+                            _searchDebounceTimer?.cancel();
+                            _searchDebounceTimer = Timer(
+                              const Duration(milliseconds: 350),
+                              () {
+                                _fetchExploreData(clearOnLoad: true);
+                              },
+                            );
+                          },
                           style: TextStyle(
                             fontSize: 12.sp,
-                            color: Colors.white,
+                            color: c.textPrimary,
                           ),
                           decoration: InputDecoration(
-                            hintText:
-                                'البحث في الريلز، الفيديوهات، والخدمات...',
+                            hintText: isArabic
+                                ? 'البحث في الريلز'
+                                : 'Search in reels',
                             hintStyle: TextStyle(
                               fontSize: 11.5.sp,
-                              color: Colors.white38,
+                              color: c.textMuted,
                             ),
                             border: InputBorder.none,
                             isDense: true,
@@ -1342,13 +1696,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           onTap: () {
                             _searchController.clear();
                             setState(() => _searchQuery = '');
+                            _fetchExploreData(clearOnLoad: true);
                           },
                           child: Padding(
                             padding: EdgeInsets.only(left: 4.w),
                             child: Icon(
                               Icons.close_rounded,
                               size: 16.sp,
-                              color: Colors.grey,
+                              color: c.textSecondary,
                             ),
                           ),
                         ),
@@ -1356,7 +1711,56 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                 ),
               ),
-              SizedBox(width: 8.w),
+              SizedBox(width: 6.w),
+
+              // Nearest / Near Location Icon Button (Placed after search, before filter pop-up)
+              Semantics(
+                button: true,
+                label: Localizations.localeOf(context).languageCode == 'ar'
+                    ? 'الأقرب'
+                    : 'Nearest',
+                child: GestureDetector(
+                  key: const Key('explore_near_me_button'),
+                  onTap: _toggleNearLocation,
+                  child: Tooltip(
+                    message: Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'الأقرب'
+                        : 'Nearest',
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 38.h,
+                      height: 38.h,
+                      decoration: BoxDecoration(
+                        color: _isNear ? AppColors.roadikYellow : c.inputBg,
+                        borderRadius: BorderRadius.circular(10.r),
+                        border: Border.all(
+                          color: _isNear
+                              ? AppColors.roadikYellow
+                              : c.inputBorder,
+                          width: 1.0,
+                        ),
+                      ),
+                      child: Center(
+                        child: _isLoadingLocation
+                            ? SizedBox(
+                                width: 14.sp,
+                                height: 14.sp,
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.roadikYellow,
+                                ),
+                              )
+                            : Icon(
+                                Icons.my_location_rounded,
+                                size: 16.sp,
+                                color: _isNear ? Colors.black : AppColors.roadikYellow,
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 6.w),
 
               // Filter Pop-up Button
               GestureDetector(
@@ -1367,19 +1771,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   decoration: BoxDecoration(
                     color: _hasActiveFilters
                         ? AppColors.roadikYellow
-                        : const Color(0xFF14171E),
+                        : c.inputBg,
                     borderRadius: BorderRadius.circular(10.r),
                     border: Border.all(
                       color: _hasActiveFilters
                           ? AppColors.roadikYellow
-                          : const Color(0xFF262C3A),
+                          : c.inputBorder,
                       width: 1.0,
                     ),
                   ),
                   child: Center(
                     child: FaIcon(
                       FontAwesomeIcons.sliders,
-                      color: _hasActiveFilters ? Colors.black : Colors.white,
+                      color: _hasActiveFilters ? Colors.black : c.textPrimary,
                       size: 14.sp,
                     ),
                   ),
@@ -1397,12 +1801,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     decoration: BoxDecoration(
                       color: _vehicleMake != null
                           ? AppColors.roadikYellow
-                          : const Color(0xFF14171E),
+                          : c.inputBg,
                       borderRadius: BorderRadius.circular(10.r),
                       border: Border.all(
                         color: _vehicleMake != null
                             ? AppColors.roadikYellow
-                            : const Color(0xFF262C3A),
+                            : c.inputBorder,
                       ),
                     ),
                     child: Center(
@@ -1410,7 +1814,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         Icons.directions_car_filled_rounded,
                         color: _vehicleMake != null
                             ? Colors.black
-                            : Colors.white,
+                            : c.textPrimary,
                         size: 17.sp,
                       ),
                     ),
@@ -1421,31 +1825,45 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
           SizedBox(height: 8.h),
 
-          // 2. Two Primary Toggle Tabs: [الريلات] vs [الأنشطة]
+          // 2. Primary Toggle Tabs: [الكل / All] vs [الريلات / Reels] vs [الأنشطة / Businesses]
           Container(
             padding: EdgeInsets.all(3.r),
             decoration: BoxDecoration(
-              color: const Color(0xFF14171E),
+              color: c.surfaceSecondary,
               borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
+              border: Border.all(color: c.border, width: 1.0),
             ),
             child: Row(
               children: [
                 Expanded(
                   child: _buildTopSegmentTab(
-                    title: 'الريلات',
-                    icon: FontAwesomeIcons.circlePlay,
-                    isSelected: _selectedViewTab == 'الريلات',
-                    onTap: () => setState(() => _selectedViewTab = 'الريلات'),
+                    title: Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'الكل'
+                        : 'All',
+                    icon: FontAwesomeIcons.layerGroup,
+                    isSelected: _selectedViewTab == 'all',
+                    onTap: () => setState(() => _selectedViewTab = 'all'),
                   ),
                 ),
                 Expanded(
                   child: _buildTopSegmentTab(
-                    title: 'الأنشطة',
+                    title: Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'الريلات'
+                        : 'Reels',
+                    icon: FontAwesomeIcons.circlePlay,
+                    isSelected: _selectedViewTab == 'reels',
+                    onTap: () => setState(() => _selectedViewTab = 'reels'),
+                  ),
+                ),
+                Expanded(
+                  child: _buildTopSegmentTab(
+                    title: Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'الأنشطة'
+                        : 'Businesses',
                     icon: FontAwesomeIcons.shop,
-                    isSelected: _selectedViewTab == 'الأنشطة التجارية',
+                    isSelected: _selectedViewTab == 'businesses',
                     onTap: () =>
-                        setState(() => _selectedViewTab = 'الأنشطة التجارية'),
+                        setState(() => _selectedViewTab = 'businesses'),
                   ),
                 ),
               ],
@@ -1453,22 +1871,157 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
           SizedBox(height: 8.h),
 
-          // 4. Quick Subcategory Tabs (التابات السريعة الفرعية)
-          Padding(
-            padding: EdgeInsets.only(top: 8.h, bottom: 4.h),
-            child: SizedBox(
+          // 3. Primary Categories Bar (Pinned "الكل" + Scrollable Main Categories)
+          SizedBox(
+            height: 32.h,
+            child: Row(
+              children: [
+                // Pinned "الكل" Chip
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() {
+                      _selectedMainCategory = null;
+                      _filterCategory = 'all';
+                      _selectedSubcategory = 'all';
+                    });
+                    if (_categoryScrollController.hasClients) {
+                      _categoryScrollController.animateTo(
+                        0,
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeOutCubic,
+                      );
+                    }
+                    _fetchExploreData(clearOnLoad: true);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 5.h),
+                    decoration: BoxDecoration(
+                      color: _selectedMainCategory == null
+                          ? AppColors.roadikYellow
+                          : c.surface,
+                      borderRadius: BorderRadius.circular(16.r),
+                      border: Border.all(
+                        color: _selectedMainCategory == null
+                            ? AppColors.roadikYellow
+                            : c.border,
+                        width: 1.0,
+                      ),
+                    ),
+                    child: Center(
+                      child: Text(
+                        Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'الكل'
+                            : 'All',
+                        style: TextStyle(
+                          color: _selectedMainCategory == null
+                              ? Colors.black
+                              : c.textSecondary,
+                          fontWeight: _selectedMainCategory == null
+                              ? FontWeight.bold
+                              : FontWeight.w500,
+                          fontSize: 11.sp,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                // Scrollable categories
+                Expanded(
+                  child: ListView.separated(
+                    controller: _categoryScrollController,
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _effectiveMainCategories.length,
+                    separatorBuilder: (_, __) => SizedBox(width: 8.w),
+                    itemBuilder: (context, idx) {
+                      final cat = _effectiveMainCategories[idx];
+                      final isSelected = _selectedMainCategory?.id == cat.id;
+                      final label = cat.titleKey.startsWith('app_') ||
+                              cat.titleKey.startsWith('category_')
+                          ? _t(cat.titleKey)
+                          : (Localizations.localeOf(context).languageCode == 'ar'
+                              ? _t(cat.titleKey)
+                              : cat.titleKey);
+
+                      return GestureDetector(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(() {
+                            if (_selectedMainCategory?.id == cat.id) {
+                              _selectedMainCategory = null;
+                              _filterCategory = 'all';
+                            } else {
+                              _selectedMainCategory = cat;
+                              _filterCategory = cat.id;
+                            }
+                            _selectedSubcategory = 'all';
+                          });
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            _scrollToSelectedCategory();
+                          });
+                          _fetchExploreData(clearOnLoad: true);
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 14.w,
+                            vertical: 5.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected ? AppColors.roadikYellow : c.surface,
+                            borderRadius: BorderRadius.circular(16.r),
+                            border: Border.all(
+                              color: isSelected ? AppColors.roadikYellow : c.border,
+                              width: 1.0,
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              label,
+                              style: TextStyle(
+                                color: isSelected ? Colors.black : c.textSecondary,
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                                fontSize: 11.sp,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // 4. Subcategories Bar (Dynamic: Only displayed when a main category is selected!)
+          if (_selectedMainCategory != null &&
+              _currentSubcategories.isNotEmpty) ...[
+            SizedBox(height: 6.h),
+            SizedBox(
               height: 28.h,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: _allQuickSubcategories.length,
+                itemCount: _currentSubcategories.length,
                 separatorBuilder: (_, __) => SizedBox(width: 6.w),
                 itemBuilder: (context, idx) {
-                  final item = _allQuickSubcategories[idx];
+                  final item = _currentSubcategories[idx];
                   final isSelected = _selectedSubcategory == item['id'];
                   return GestureDetector(
                     onTap: () {
                       HapticFeedback.selectionClick();
-                      setState(() => _selectedSubcategory = item['id']!);
+                      setState(() {
+                        if (_selectedSubcategory == item['id']) {
+                          _selectedSubcategory = 'all';
+                        } else {
+                          _selectedSubcategory = item['id']!;
+                        }
+                      });
+                      _fetchExploreData(clearOnLoad: true);
                     },
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 160),
@@ -1478,21 +2031,23 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.roadikYellow
-                            : const Color(0xFF161922),
-                        borderRadius: BorderRadius.circular(14.r),
+                            ? AppColors.roadikYellow.withValues(alpha: 0.18)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12.r),
                         border: Border.all(
                           color: isSelected
                               ? AppColors.roadikYellow
-                              : const Color(0xFF262C3A),
+                              : c.border.withValues(alpha: 0.6),
                           width: 1.0,
                         ),
                       ),
                       child: Center(
                         child: Text(
-                          item['nameAr']!,
+                          _subCategoryName(item),
                           style: TextStyle(
-                            color: isSelected ? Colors.black : Colors.white70,
+                            color: isSelected
+                                ? AppColors.roadikYellow
+                                : c.textMuted,
                             fontWeight: isSelected
                                 ? FontWeight.bold
                                 : FontWeight.normal,
@@ -1505,7 +2060,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 },
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -1517,6 +2072,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     required bool isSelected,
     required VoidCallback onTap,
   }) {
+    final c = AppColors.of(context);
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
@@ -1526,8 +2082,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
         duration: const Duration(milliseconds: 180),
         padding: EdgeInsets.symmetric(vertical: 7.h),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
+          color: isSelected
+              ? (c.isDark ? Colors.white : Colors.white)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(9.r),
+          boxShadow: isSelected && !c.isDark
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1535,14 +2102,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
             FaIcon(
               icon,
               size: 13.sp,
-              color: isSelected ? Colors.black : Colors.white60,
+              color: isSelected
+                  ? (c.isDark ? Colors.black : AppColors.roadikRed)
+                  : c.textSecondary,
             ),
             SizedBox(width: 7.w),
             Flexible(
               child: Text(
                 title,
                 style: TextStyle(
-                  color: isSelected ? Colors.black : Colors.white70,
+                  color: isSelected
+                      ? (c.isDark ? Colors.black : AppColors.roadikRed)
+                      : c.textSecondary,
                   fontSize: 12.sp,
                   fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
                 ),
@@ -1557,21 +2128,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   // Compact Verified Business Card
-  Widget _buildVerifiedBusinessCard(VerifiedBusinessItem item) {
+  Widget _buildVerifiedBusinessCard(BusinessSummary item) {
+    final hasLogo = item.logoUrl != null && item.logoUrl!.isNotEmpty;
+
     return InkWell(
       borderRadius: BorderRadius.circular(12.r),
       onTap: () => Navigator.pushNamed(
         context,
         AppRoutes.sellerProfile,
-        arguments: {
-          'public_id': item.id,
+        arguments: <String, dynamic>{
+          'business_slug': item.slug,
+          'public_id': item.id?.toString() ?? item.slug,
           'name': item.name,
-          'category': item.categoryName,
-          'category_id': item.categoryId,
+          'category': item.businessType,
           'city': item.city,
-          'rating': item.rating,
-          'reviews': item.reviewsCount,
-          'is_verified': item.isVerified,
+          'rating': item.reviewsAverage != null
+              ? item.reviewsAverage!.toStringAsFixed(1)
+              : '',
+          'reviews': item.reviewsCount.toString(),
         },
       ),
       child: Container(
@@ -1592,19 +2166,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(2.5),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF0284C7),
-                          shape: BoxShape.circle,
+                      if (item.verified) ...[
+                        Container(
+                          padding: const EdgeInsets.all(2.5),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF0284C7),
+                            shape: BoxShape.circle,
+                          ),
+                          child: FaIcon(
+                            FontAwesomeIcons.check,
+                            size: 8.sp,
+                            color: Colors.white,
+                          ),
                         ),
-                        child: FaIcon(
-                          FontAwesomeIcons.check,
-                          size: 8.sp,
-                          color: Colors.white,
-                        ),
-                      ),
-                      SizedBox(width: 6.w),
+                        SizedBox(width: 6.w),
+                      ],
                       Expanded(
                         child: Text(
                           item.name,
@@ -1620,11 +2196,39 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ],
                   ),
                   SizedBox(height: 3.h),
-                  Text(
-                    '${item.categoryName} · ${item.city}',
-                    style: TextStyle(fontSize: 10.5.sp, color: Colors.grey),
+                  Row(
+                    children: [
+                      Text(
+                        item.businessType,
+                        style: TextStyle(
+                          fontSize: 10.5.sp,
+                          color: AppColors.roadikYellow,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      if (item.city.isNotEmpty) ...[
+                        Text(
+                          ' • ',
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            color: Colors.white38,
+                          ),
+                        ),
+                        Flexible(
+                          child: Text(
+                            item.city,
+                            style: TextStyle(
+                              fontSize: 10.sp,
+                              color: Colors.white60,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                  if (item.rating.isNotEmpty) ...[
+                  if (item.reviewsAverage != null && item.reviewsAverage! > 0) ...[
                     SizedBox(height: 3.h),
                     Row(
                       children: [
@@ -1635,7 +2239,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         ),
                         SizedBox(width: 4.w),
                         Text(
-                          '${item.rating} (${item.reviewsCount})',
+                          '${item.reviewsAverage!.toStringAsFixed(1)} (${item.reviewsCount})',
                           style: TextStyle(
                             fontSize: 10.sp,
                             color: Colors.white70,
@@ -1655,23 +2259,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
               width: 38.r,
               height: 38.r,
               decoration: BoxDecoration(
-                color: item.logoBg,
+                color: const Color(0xFF2C3240),
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white12),
               ),
-              child: Center(
-                child: Text(
-                  item.logoText,
-                  style: TextStyle(
-                    color: item.logoBg == Colors.white
-                        ? Colors.black
-                        : Colors.white,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 7.sp,
-                    letterSpacing: 0.2,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
+              child: ClipOval(
+                child: hasLogo
+                    ? Image.network(
+                        item.logoUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => _buildFallbackLogo(item.name),
+                      )
+                    : _buildFallbackLogo(item.name),
               ),
             ),
           ],
@@ -1680,9 +2279,31 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
+  Widget _buildFallbackLogo(String name) {
+    final initials = name.trim().isNotEmpty
+        ? name
+            .trim()
+            .split(' ')
+            .map((s) => s.isNotEmpty ? s[0] : '')
+            .take(2)
+            .join()
+        : 'R';
+    return Center(
+      child: Text(
+        initials,
+        style: TextStyle(
+          color: Colors.white70,
+          fontWeight: FontWeight.bold,
+          fontSize: 9.sp,
+        ),
+      ),
+    );
+  }
+
   // 4. Instagram 3-in-a-Row Reel Tile
-  Widget _buildInstagramReelGridTile(Map<String, dynamic> item, int index) {
-    final imagePath = item['imagePath'] as String;
+  Widget _buildInstagramReelGridTile(ReelVideoItem item, int index) {
+    final posterUrl = item.thumbnailUrl;
+    final isNetwork = posterUrl.startsWith('http');
 
     return GestureDetector(
       onTap: () => _openReelAt(index),
@@ -1691,20 +2312,38 @@ class _ExploreScreenState extends State<ExploreScreen> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              imagePath,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                color: const Color(0xFF1E2430),
-                child: const Center(
-                  child: FaIcon(
-                    FontAwesomeIcons.film,
-                    color: Colors.grey,
-                    size: 24,
+            if (isNetwork)
+              Image.network(
+                posterUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: const Color(0xFF1E2430),
+                  child: const Center(
+                    child: FaIcon(
+                      FontAwesomeIcons.film,
+                      color: Colors.grey,
+                      size: 24,
+                    ),
+                  ),
+                ),
+              )
+            else
+              Image.asset(
+                posterUrl.isNotEmpty
+                    ? posterUrl
+                    : 'assets/images/reels/reel_new_cars.webp',
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: const Color(0xFF1E2430),
+                  child: const Center(
+                    child: FaIcon(
+                      FontAwesomeIcons.film,
+                      color: Colors.grey,
+                      size: 24,
+                    ),
                   ),
                 ),
               ),
-            ),
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -1722,17 +2361,186 @@ class _ExploreScreenState extends State<ExploreScreen> {
               left: 4.w,
               right: 4.w,
               child: Text(
-                item['title'] as String,
-                maxLines: 1,
+                item.title,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 9.5.sp,
                   fontWeight: FontWeight.bold,
+                  height: 1.15,
                 ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReelsGridShimmer(RoadikThemeColors c, {int count = 6}) {
+    final baseColor = c.isDark ? const Color(0xFF161922) : const Color(0xFFE5E7EB);
+    final highlightColor = c.isDark ? const Color(0xFF262C3A) : const Color(0xFFF3F4F6);
+
+    return SliverPadding(
+      key: const Key('explore_reels_shimmer'),
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 4.h),
+      sliver: SliverGrid(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          crossAxisSpacing: 5.w,
+          mainAxisSpacing: 5.h,
+          childAspectRatio: 0.62,
+        ),
+        delegate: SliverChildBuilderDelegate(
+          (context, index) => Shimmer.fromColors(
+            baseColor: baseColor,
+            highlightColor: highlightColor,
+            child: Container(
+              decoration: BoxDecoration(
+                color: baseColor,
+                borderRadius: BorderRadius.circular(8.r),
+                border: Border.all(
+                  color: c.isDark ? const Color(0xFF242A38) : Colors.grey.withValues(alpha: 0.15),
+                  width: 0.8,
+                ),
+              ),
+              child: Stack(
+                children: [
+                  Positioned(
+                    bottom: 8.h,
+                    left: 8.w,
+                    child: Container(
+                      width: 14.r,
+                      height: 14.r,
+                      decoration: BoxDecoration(
+                        color: highlightColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 8.h,
+                    right: 8.w,
+                    left: 28.w,
+                    child: Container(
+                      height: 8.h,
+                      decoration: BoxDecoration(
+                        color: highlightColor,
+                        borderRadius: BorderRadius.circular(3.r),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          childCount: count,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBusinessesListShimmer(RoadikThemeColors c, {int count = 4}) {
+    final baseColor = c.isDark ? const Color(0xFF14171E) : const Color(0xFFF3F4F6);
+    final highlightColor = c.isDark ? const Color(0xFF262C3A) : Colors.white;
+    final placeholderColor = c.isDark ? const Color(0xFF222838) : const Color(0xFFE5E7EB);
+
+    return SliverPadding(
+      key: const Key('explore_businesses_shimmer'),
+      padding: EdgeInsets.symmetric(horizontal: 14.w),
+      sliver: SliverList(
+        delegate: SliverChildBuilderDelegate(
+          (context, index) => Shimmer.fromColors(
+            baseColor: baseColor,
+            highlightColor: highlightColor,
+            child: Container(
+              margin: EdgeInsets.only(bottom: 8.h),
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+              decoration: BoxDecoration(
+                color: baseColor,
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(
+                  color: c.isDark ? const Color(0xFF262C3A) : Colors.grey.withValues(alpha: 0.2),
+                  width: 1.0,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 13.r,
+                              height: 13.r,
+                              decoration: BoxDecoration(
+                                color: placeholderColor,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            SizedBox(width: 6.w),
+                            Container(
+                              width: 120.w,
+                              height: 12.h,
+                              decoration: BoxDecoration(
+                                color: placeholderColor,
+                                borderRadius: BorderRadius.circular(4.r),
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 7.h),
+                        Container(
+                          width: 80.w,
+                          height: 10.h,
+                          decoration: BoxDecoration(
+                            color: placeholderColor,
+                            borderRadius: BorderRadius.circular(4.r),
+                          ),
+                        ),
+                        SizedBox(height: 6.h),
+                        Row(
+                          children: [
+                            Container(
+                              width: 10.r,
+                              height: 10.r,
+                              decoration: BoxDecoration(
+                                color: placeholderColor,
+                                borderRadius: BorderRadius.circular(2.r),
+                              ),
+                            ),
+                            SizedBox(width: 4.w),
+                            Container(
+                              width: 45.w,
+                              height: 9.h,
+                              decoration: BoxDecoration(
+                                color: placeholderColor,
+                                borderRadius: BorderRadius.circular(3.r),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Container(
+                    width: 38.r,
+                    height: 38.r,
+                    decoration: BoxDecoration(
+                      color: placeholderColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          childCount: count,
         ),
       ),
     );

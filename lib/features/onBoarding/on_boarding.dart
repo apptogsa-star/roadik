@@ -226,32 +226,20 @@ class _OnBoardingScreenState extends State<OnBoardingScreen>
                     children: [
                       _buildPage(
                         context: context,
-                        title: isArabic
-                            ? 'كل ما تحتاجه لسيارتك في مكان واحد'
-                            : 'Everything Your Car Needs in One Place',
-                        description: isArabic
-                            ? 'اكتشف الورش المعتمدة ومعارض السيارات بالقرب منك.'
-                            : 'Discover trusted auto workshops and showrooms near you.',
+                        title: AppStrings.onboardingTitle1.tr(context),
+                        description: AppStrings.onboardingDesc1.tr(context),
                         illustration: _buildSlide1Illustration(isArabic),
                       ),
                       _buildPage(
                         context: context,
-                        title: isArabic
-                            ? 'مساعدة فورية على الطريق أينما كنت'
-                            : 'Instant Roadside Assistance Anywhere',
-                        description: isArabic
-                            ? 'طلب أسرع ونش إنقاذ وصيانة متنقلة لسيارتك بلمسة واحدة.'
-                            : 'Request fast tow trucks and mobile mechanics with one tap.',
+                        title: AppStrings.onboardingTitle2.tr(context),
+                        description: AppStrings.onboardingDesc2.tr(context),
                         illustration: _buildSlide2Illustration(isArabic),
                       ),
                       _buildPage(
                         context: context,
-                        title: isArabic
-                            ? 'شاهد ريلز السيارات وتواصل مباشرة'
-                            : 'Watch Car Reels & Connect Directly',
-                        description: isArabic
-                            ? 'فيديوهات حصرية وتواصل مباشر مع مقدم الخدمة عبر الشات.'
-                            : 'Short video clips and direct chat with verified providers.',
+                        title: AppStrings.onboardingTitle3.tr(context),
+                        description: AppStrings.onboardingDesc3.tr(context),
                         illustration: _buildSlide3Illustration(isArabic),
                       ),
                     ],
@@ -383,28 +371,13 @@ class _OnBoardingScreenState extends State<OnBoardingScreen>
                                 ),
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        isArabic
-                                            ? 'ابدأ رحلتك مع روديك'
-                                            : 'Start Your Journey with Roadik',
-                                        style: TextStyle(
-                                          fontSize: 15.sp,
-                                          fontWeight: FontWeight.bold,
-                                          letterSpacing: 0.5,
-                                        ),
-                                      ),
-                                      SizedBox(width: 8.w),
-                                        Directionality(
-                                          textDirection: TextDirection.ltr,
-                                          child: Icon(
-                                            Icons.arrow_back_rounded,
-                                            size: 20.r,
-                                          ),
-                                        ),
-                                    ],
+                                  child: Text(
+                                    AppStrings.startYourJourneyWithRoadik.tr(context),
+                                    style: TextStyle(
+                                      fontSize: 15.sp,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 0.5,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -504,102 +477,108 @@ class _OnBoardingScreenState extends State<OnBoardingScreen>
   Widget _buildSlide1Illustration(bool isArabic) {
     return ScaleTransition(
       scale: _pulseAnimation,
-      child: Container(
-        width: 270.r,
-        height: 270.r,
-        decoration: BoxDecoration(
-          color: const Color(0xFF161920),
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: AppColors.primary.withValues(alpha: 0.35),
-            width: 2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.2),
-              blurRadius: 30,
-              spreadRadius: 4,
-            ),
-          ],
-        ),
+      child: SizedBox(
+        width: 320.w,
+        height: 260.h,
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // Center Big Car Icon
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: EdgeInsets.all(20.r),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.primary,
-                      width: 2,
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.directions_car_filled_rounded,
-                    color: Colors.white,
-                    size: 54.r,
-                  ),
+            // Center Big Car Icon Hub
+            Container(
+              width: 195.r,
+              height: 195.r,
+              decoration: BoxDecoration(
+                color: const Color(0xFF161920),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.35),
+                  width: 2,
                 ),
-                SizedBox(height: 8.h),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 3.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.secondary,
-                    borderRadius: BorderRadius.circular(8.r),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.2),
+                    blurRadius: 30,
+                    spreadRadius: 4,
                   ),
-                  child: Text(
-                    'ROADIK AUTO',
-                    style: TextStyle(
-                      color: const Color(0xFF0E1116),
-                      fontSize: 9.sp,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.0,
+                ],
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(16.r),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.primary,
+                          width: 2,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.directions_car_filled_rounded,
+                        color: Colors.white,
+                        size: 46.r,
+                      ),
                     ),
-                  ),
+                    SizedBox(height: 6.h),
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 3.h),
+                      decoration: BoxDecoration(
+                        color: AppColors.secondary,
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Text(
+                        'ROADIK AUTO',
+                        style: TextStyle(
+                          color: const Color(0xFF0E1116),
+                          fontSize: 8.5.sp,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
 
-            // Floating Satellite Pills
+            // Floating Satellite Pills (Staggered to prevent any overlap)
             Positioned(
-              top: 24.h,
-              right: 18.w,
+              top: 10.h,
+              right: 6.w,
               child: _buildFloatingPill(
                 icon: Icons.build_circle_rounded,
-                label: isArabic ? 'ورش ميكانيكا' : 'Auto Workshops',
+                label: AppStrings.mechanicWorkshops.tr(context),
                 color: AppColors.primary,
               ),
             ),
             Positioned(
-              bottom: 24.h,
-              left: 18.w,
+              top: 42.h,
+              left: 6.w,
               child: _buildFloatingPill(
-                icon: Icons.storefront_rounded,
-                label: isArabic ? 'معارض سيارات' : 'Car Showrooms',
-                color: AppColors.secondary,
+                icon: Icons.electric_bolt_rounded,
+                label: AppStrings.electricityAndAc.tr(context),
+                color: Colors.orangeAccent,
               ),
             ),
             Positioned(
-              bottom: 30.h,
-              right: 20.w,
+              bottom: 42.h,
+              right: 6.w,
               child: _buildFloatingPill(
                 icon: Icons.auto_awesome_rounded,
-                label: isArabic ? 'نانو سيراميك' : 'Nano Ceramic',
+                label: AppStrings.nanoCeramic.tr(context),
                 color: Colors.cyanAccent,
               ),
             ),
             Positioned(
-              top: 30.h,
-              left: 18.w,
+              bottom: 10.h,
+              left: 6.w,
               child: _buildFloatingPill(
-                icon: Icons.electric_bolt_rounded,
-                label: isArabic ? 'كهرباء وتكييف' : 'Electric & AC',
-                color: Colors.orangeAccent,
+                icon: Icons.storefront_rounded,
+                label: AppStrings.carShowrooms.tr(context),
+                color: AppColors.secondary,
               ),
             ),
           ],
@@ -612,102 +591,108 @@ class _OnBoardingScreenState extends State<OnBoardingScreen>
   Widget _buildSlide2Illustration(bool isArabic) {
     return ScaleTransition(
       scale: _pulseAnimation,
-      child: Container(
-        width: 270.r,
-        height: 270.r,
-        decoration: BoxDecoration(
-          color: const Color(0xFF161920),
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: AppColors.secondary.withValues(alpha: 0.45),
-            width: 2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.secondary.withValues(alpha: 0.22),
-              blurRadius: 30,
-              spreadRadius: 4,
-            ),
-          ],
-        ),
+      child: SizedBox(
+        width: 320.w,
+        height: 260.h,
         child: Stack(
           alignment: Alignment.center,
           children: [
             // Center SOS Towing Emblem
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: EdgeInsets.all(20.r),
-                  decoration: BoxDecoration(
-                    color: AppColors.secondary.withValues(alpha: 0.16),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.secondary,
-                      width: 2,
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.minor_crash_rounded,
-                    color: AppColors.secondary,
-                    size: 54.r,
-                  ),
+            Container(
+              width: 195.r,
+              height: 195.r,
+              decoration: BoxDecoration(
+                color: const Color(0xFF161920),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.secondary.withValues(alpha: 0.45),
+                  width: 2,
                 ),
-                SizedBox(height: 8.h),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 3.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(8.r),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.secondary.withValues(alpha: 0.22),
+                    blurRadius: 30,
+                    spreadRadius: 4,
                   ),
-                  child: Text(
-                    '24/7 RESCUE',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 9.sp,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.0,
+                ],
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(16.r),
+                      decoration: BoxDecoration(
+                        color: AppColors.secondary.withValues(alpha: 0.16),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.secondary,
+                          width: 2,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.minor_crash_rounded,
+                        color: AppColors.secondary,
+                        size: 46.r,
+                      ),
                     ),
-                  ),
+                    SizedBox(height: 6.h),
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 3.h),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Text(
+                        '24/7 RESCUE',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 8.5.sp,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
 
-            // Floating Rescue Pills
+            // Floating Rescue Pills (Staggered to prevent any overlap)
             Positioned(
-              top: 24.h,
-              right: 18.w,
+              top: 10.h,
+              right: 6.w,
               child: _buildFloatingPill(
                 icon: Icons.car_crash_rounded,
-                label: isArabic ? 'ونش سطحة' : 'Flatbed Tow',
+                label: AppStrings.flatbedTow.tr(context),
                 color: AppColors.secondary,
               ),
             ),
             Positioned(
-              bottom: 24.h,
-              left: 18.w,
-              child: _buildFloatingPill(
-                icon: Icons.battery_charging_full_rounded,
-                label: isArabic ? 'شحن بطارية' : 'Battery Jump',
-                color: Colors.lightGreenAccent,
-              ),
-            ),
-            Positioned(
-              top: 30.h,
-              left: 18.w,
+              top: 42.h,
+              left: 6.w,
               child: _buildFloatingPill(
                 icon: Icons.tire_repair_rounded,
-                label: isArabic ? 'إصلاح بنشر' : 'Tire Repair',
+                label: AppStrings.tirePunctureRepair.tr(context),
                 color: Colors.amberAccent,
               ),
             ),
             Positioned(
-              bottom: 30.h,
-              right: 20.w,
+              bottom: 42.h,
+              right: 6.w,
               child: _buildFloatingPill(
                 icon: Icons.local_gas_station_rounded,
-                label: isArabic ? 'وقود طوارئ' : 'Emergency SOS',
+                label: AppStrings.emergencyFuel.tr(context),
                 color: AppColors.primary,
+              ),
+            ),
+            Positioned(
+              bottom: 10.h,
+              left: 6.w,
+              child: _buildFloatingPill(
+                icon: Icons.battery_charging_full_rounded,
+                label: AppStrings.batteryCharging.tr(context),
+                color: Colors.lightGreenAccent,
               ),
             ),
           ],
@@ -720,102 +705,108 @@ class _OnBoardingScreenState extends State<OnBoardingScreen>
   Widget _buildSlide3Illustration(bool isArabic) {
     return ScaleTransition(
       scale: _pulseAnimation,
-      child: Container(
-        width: 270.r,
-        height: 270.r,
-        decoration: BoxDecoration(
-          color: const Color(0xFF161920),
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: AppColors.primary.withValues(alpha: 0.35),
-            width: 2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.2),
-              blurRadius: 30,
-              spreadRadius: 4,
-            ),
-          ],
-        ),
+      child: SizedBox(
+        width: 320.w,
+        height: 260.h,
         child: Stack(
           alignment: Alignment.center,
           children: [
             // Center Media & Direct Chat Hub
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: EdgeInsets.all(20.r),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.primary,
-                      width: 2,
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.video_collection_rounded,
-                    color: Colors.white,
-                    size: 54.r,
-                  ),
+            Container(
+              width: 195.r,
+              height: 195.r,
+              decoration: BoxDecoration(
+                color: const Color(0xFF161920),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.35),
+                  width: 2,
                 ),
-                SizedBox(height: 8.h),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 3.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.secondary,
-                    borderRadius: BorderRadius.circular(8.r),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.2),
+                    blurRadius: 30,
+                    spreadRadius: 4,
                   ),
-                  child: Text(
-                    'REELS & CHAT',
-                    style: TextStyle(
-                      color: const Color(0xFF0E1116),
-                      fontSize: 9.sp,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.0,
+                ],
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(16.r),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.primary,
+                          width: 2,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.video_collection_rounded,
+                        color: Colors.white,
+                        size: 46.r,
+                      ),
                     ),
-                  ),
+                    SizedBox(height: 6.h),
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 3.h),
+                      decoration: BoxDecoration(
+                        color: AppColors.secondary,
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Text(
+                        'REELS & CHAT',
+                        style: TextStyle(
+                          color: const Color(0xFF0E1116),
+                          fontSize: 8.5.sp,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
 
-            // Floating Features
+            // Floating Features (Staggered to prevent any overlap)
             Positioned(
-              top: 24.h,
-              right: 18.w,
+              top: 10.h,
+              right: 6.w,
               child: _buildFloatingPill(
                 icon: Icons.play_arrow_rounded,
-                label: isArabic ? 'استكشف ريلز' : 'Explore Reels',
+                label: AppStrings.exploreReels.tr(context),
                 color: AppColors.primary,
               ),
             ),
             Positioned(
-              bottom: 24.h,
-              left: 18.w,
+              top: 42.h,
+              left: 6.w,
               child: _buildFloatingPill(
                 icon: Icons.map_rounded,
-                label: isArabic ? 'خريطة تفاعلية' : 'Interactive Map',
+                label: AppStrings.interactiveMap.tr(context),
                 color: Colors.lightBlueAccent,
               ),
             ),
             Positioned(
-              top: 30.h,
-              left: 18.w,
+              bottom: 42.h,
+              right: 6.w,
               child: _buildFloatingPill(
-                icon: Icons.check_circle_rounded,
-                label: isArabic ? 'تأكيد الطلب' : 'Confirm Order',
-                color: Colors.greenAccent,
+                icon: Icons.chat_bubble_rounded,
+                label: AppStrings.directChat.tr(context),
+                color: AppColors.secondary,
               ),
             ),
             Positioned(
-              bottom: 30.h,
-              right: 20.w,
+              bottom: 10.h,
+              left: 6.w,
               child: _buildFloatingPill(
-                icon: Icons.chat_bubble_rounded,
-                label: isArabic ? 'شات وتواصل' : 'Direct Chat',
-                color: AppColors.secondary,
+                icon: Icons.check_circle_rounded,
+                label: AppStrings.confirmOrder.tr(context),
+                color: Colors.greenAccent,
               ),
             ),
           ],
@@ -831,31 +822,37 @@ class _OnBoardingScreenState extends State<OnBoardingScreen>
     required Color color,
   }) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.5.h),
       decoration: BoxDecoration(
-        color: const Color(0xFF0E1116).withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(16.r),
+        color: const Color(0xFF131620).withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(20.r),
         border: Border.all(
-          color: color.withValues(alpha: 0.5),
-          width: 1,
+          color: color.withValues(alpha: 0.65),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.4),
-            blurRadius: 6,
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+          BoxShadow(
+            color: color.withValues(alpha: 0.16),
+            blurRadius: 10,
+            spreadRadius: 1,
           ),
         ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: color, size: 12.r),
-          SizedBox(width: 4.w),
+          Icon(icon, color: color, size: 14.r),
+          SizedBox(width: 5.w),
           Text(
             label,
             style: TextStyle(
               color: Colors.white,
-              fontSize: 9.sp,
+              fontSize: 10.sp,
               fontWeight: FontWeight.bold,
             ),
           ),

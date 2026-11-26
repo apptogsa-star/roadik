@@ -52,7 +52,9 @@ class HomeSearchBar extends StatelessWidget {
           )
         ),
         InkWell(
-          onTap: (){},
+          onTap: () {
+            Navigator.pushNamed(context, '/search');
+          },
           child: SvgPicture.asset(AppAssets.filterLogo, height: 35, width: 35, fit: BoxFit.cover),
         ),
         AppSizes.w(8)

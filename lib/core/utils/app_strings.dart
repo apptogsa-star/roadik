@@ -1,4 +1,6 @@
 class AppStrings {
+  static const String editProfileTitle = 'Edit profile';
+  static const String changeProfilePhoto = 'Change photo';
   static const String appName = 'Roadik - روديك';
   static const String explore = 'استكشاف';
   static const String add = 'إضافة';
@@ -81,6 +83,7 @@ class AppStrings {
 
   // Home & Dashboard
   static const String home = 'الرئيسية';
+  static const String messagesAndChats = 'الرسائل والمحادثات';
   static const String myOrders = 'طلباتي';
   static const String profile = 'حسابي';
   static const String dashboard = 'لوحة التحكم';
@@ -313,6 +316,15 @@ class AppStrings {
   static const String termsOfUse = 'شروط الاستخدام';
   static const String savedHistory = 'سجل المحفظة';
   static const String deleteAccount = 'حذف الحساب';
+  static const String roadikCompanionTagline =
+      'طريقك لكل ما يخص عالم السيارات';
+  static const String businesses = 'الأنشطة التجارية';
+  static const String directions = 'الاتجاهات';
+  static const String services = businessServices;
+  static const String mostPopular = 'الأكثر شيوعًا';
+  static const String authorizedBrandsAgencies = 'التوكيلات والعلامات المعتمدة';
+  static const String partnersMissionStatement =
+      'نحرص في روديك على التعاون مع كبرى الشركات والتوكيلات العالمية المعتمدة لضمان تقديم أعلى معايير الجودة والأمان لمركبتك.';
   static const String cancel = 'إلغاء';
   static const String phone = 'الهاتف';
   static const String phoneNumber = 'رقم الهاتف';
@@ -937,7 +949,7 @@ class AppStrings {
   static const String pleaseFillAllFields = 'يرجى ملء جميع الحقول المطلوبة';
 
   // Localization for Profile and Cart Item Details
-  static const String deleteAccountConfirmTitle = 'هل تريد حذف حسابك؟';
+  static const String deleteAccountConfirmTitle = 'deleteAccountConfirmTitle';
   static const String deleteAccountConfirmMsg =
       'هل أنت متأكد؟ سيتم حذف حسابك وجميع بياناتك بشكل نهائي.';
   static const String changePasswordTitle = 'تغيير كلمة المرور';
@@ -1094,7 +1106,7 @@ class AppStrings {
   static const String locationDetermined = 'تم تحديد الموقع';
   static const String determiningLocation = 'جاري تحديد الموقع...';
   static const String deliveryNotesHint = 'ملاحظات للتوصيل (اختياري)';
-  static const String subtotal = 'الإجمالي الفرعي';
+  static const String subtotal = 'subtotal';
   static const String shippingFees = 'رسوم الشحن';
   static const String totalAmount = 'الإجمالي النهائي';
   static const String updatingStatus = 'تحديث الحالة';
@@ -1134,7 +1146,7 @@ class AppStrings {
   static const String orderStatusCancelled = 'حالة الطلب: ملغي';
   static const String orderCancelledMessage = 'تم إلغاء هذا الطلب.';
   static const String orderStepsMessage = 'خطوات تجهيز وتوصيل طلبك.';
-  static const String productCountOne = 'منتج';
+  static const String productCountOne = 'productCountOne';
   static const String productCountMultiple = 'منتجات';
   static const String failedToGetLocation = 'فشل في الحصول على الموقع الحالي';
   static const String selectLocation = 'اختر الموقع';
@@ -1145,21 +1157,21 @@ class AppStrings {
   static const String orderLog = 'سجل الطلب';
   static const String brands = 'العلامات التجارية';
   static const String reset = 'إعادة ضبط';
-  static const String applyFilters = 'تطبيق الفلاتر';
+  static const String applyFilters = 'applyFilters';
   static const String infoStep = 'المعلومات';
   static const String shippingStep = 'الشحن';
-  static const String paymentStep = 'الدفع';
+  static const String paymentStep = 'paymentStep';
   static const String fillRequiredFields = 'يرجى تعبئة الحقول المطلوبة';
   static const String selectPickupBranch = 'الرجاء اختيار فرع الاستلام';
   static const String previousBtn = 'السابق';
-  static const String confirmOrderBtn = 'تأكيد الطلب';
+  static const String confirmOrderBtn = 'confirmOrderBtn';
   static const String nextBtn = 'التالي';
   static const String delivery = 'توصيل';
   static const String paymentSummary = 'ملخص الدفع';
   static const String requiredWeight = 'الوزن المطلوب';
   static const String anonymousUser = 'مستخدم';
   static const String showLess = 'عرض أقل';
-  static const String showMore = 'عرض المزيد';
+  static const String showMore = 'showMore';
   static const String exploreOmaniAbayas =
       'استكشف متاجر أفخم العبايات العمانية!';
   static const String loginCancelled = 'تم إلغاء تسجيل الدخول';
@@ -1173,12 +1185,28 @@ class AppStrings {
   static const String invalidOmaniPhone = 'يجب أن يبدأ بـ 5 ويتكون من 9 أرقام';
   static const String comingSoon = 'قريباً';
   static const String kg = 'ك.غ';
-  static const String following = 'متابع';
+  static const String following = 'following';
+  static const String feedForYou = 'feedForYou';
+  static const String feedEmptyFollowing = 'feedEmptyFollowing';
+  static const String previewDemoReels = 'previewDemoReels';
+  static const String liveDiscoveryResults = 'liveDiscoveryResults';
+  static const String clearAllDiscoveryFilters = 'clearAllDiscoveryFilters';
+  static const String businessBranches = 'businessBranches';
+  static const String reviewRequiresContact = 'reviewRequiresContact';
+  static const String previewDemoMap = 'previewDemoMap';
+  static const String liveMapResults = 'liveMapResults';
+  static const String otpRateLimited = 'otpRateLimited';
   static const String follow = 'متابعة';
   static const String unfollowReel = 'إلغاء المتابعة';
   static const String reportReel = 'الإبلاغ عن الريل';
   static const String reportReelDescription =
       'اختر سببًا وسيراجع فريقنا البلاغ.';
+  static const String reportBusiness = 'الإبلاغ عن هذا النشاط';
+  static const String reportBusinessDescription =
+      'اختر سببًا وسيراجع فريقنا بلاغ هذا النشاط بعناية.';
+  static const String reportSeller = 'الإبلاغ عن هذا البائع';
+  static const String reportSellerDescription =
+      'اختر سببًا وسيراجع فريقنا بلاغ هذا البائع بعناية.';
   static const String reportReasonRequired = 'اختر سبب الإبلاغ';
   static const String reportAbusiveContent = 'محتوى مسيء';
   static const String reportFraudOrScam = 'احتيال أو نصب';
@@ -1193,11 +1221,896 @@ class AppStrings {
   static const String reelLinkCopied = 'تم نسخ رابط الريل';
   static const String lowestPrice = 'الأقل سعراً';
   static const String highestPrice = 'الأعلى سعراً';
-  static const String trackOrder = 'تتبع الطلب';
+  static const String trackOrder = 'trackOrder';
   static const String selectAreaFirst =
       'الرجاء اختيار الحي لإظهار تكلفة التوصيل';
   static const String selectCityFirst = 'الرجاء اختيار المدينة أولاً';
   static const String enterCoupon = 'أدخل كود الخصم';
 
   static const String haveCoupon = 'هل لديك كود خصم؟';
+
+  // Phase 1: Home, Navigation, Emergency & Drawer
+  static const String pressBackAgainToExit =
+      'اضغط رجوع مرة أخرى للخروج من التطبيق';
+  static const String heroTagline1 = 'طريقك لعالم السيارات ... ';
+  static const String heroTagline2 = 'يبدأ من هنا';
+  static const String heroSubtitle = 'كل ما تحتاجه لسيارتك في مكان واحد';
+  static const String goodMorning = 'صباح الخير ☀️';
+  static const String goodAfternoon = 'طاب يومك 🌤️';
+  static const String goodEvening = 'مساء الخير 🌙';
+  static const String welcomeToRoadik = 'مرحباً بك في روديك';
+  static const String searchRoadikHintDetailed =
+      'ما الذي تبحث عنه اليوم؟ (ورش، معارض، خدمات...)';
+  static const String roadikGuest = 'ضيف روديك';
+  static const String verifiedAccount = 'حساب موثق';
+  static const String guestMode = 'وضع الزائر';
+  static const String profileAndAccountManagement =
+      'الملف الشخصي وإدارة الحساب';
+  static const String myOrdersAndTransactions = 'طلباتي ومعاملاتي';
+  static const String aboutPlatformAndPartners = 'عن المنصة والشراكات';
+  static const String ourPartnersInQuality = 'شركاؤنا في الجودة';
+  static const String aboutRoadik = 'عن روديك';
+  static const String contactUsAndSupport = 'تواصل معنا والدعم';
+  static const String privacyPolicyAndTerms = 'سياسة الخصوصية والشروط';
+  static const String preferencesAndApp = 'التفضيلات والتطبيق';
+  static const String curatedBanner1Title =
+      'المساعدة على الطريق والإنقاذ السريع 24/7';
+  static const String curatedBanner1Subtitle =
+      'ونش سطحة، بطارية متنقلة، بنشر، ووقود طوارئ يصلك فوراً في أي مكان';
+  static const String curatedBanner1Badge = 'طوارئ وإنقاذ';
+  static const String curatedBanner2Title =
+      'ورش صيانة وفحص شامل معتمد للسيارات';
+  static const String curatedBanner2Subtitle =
+      'ميكانيكا، كهرباء، تكييف وعفشة بأعلى معايير الدقة والضمان';
+  static const String curatedBanner2Badge = 'صيانة وإصلاح';
+  static const String curatedBanner3Title =
+      'بطاريات وإطارات أصلية مع توصيل وتركيب';
+  static const String curatedBanner3Subtitle =
+      'فارتا، بوش، ميشلان، بريدجستون مع تفعيل الضمان عند باب بيتك';
+  static const String curatedBanner3Badge = 'إطارات وبطاريات';
+  static const String curatedBanner4Title =
+      'أفلام حماية ونانو سيراميك وعناية فائقة';
+  static const String curatedBanner4Subtitle =
+      'غسيل، تلميع وتظليل احترافي لحماية سيارتك بأفضل الخامات';
+  static const String curatedBanner4Badge = 'العناية والتجميل';
+  static const String curatedBanner5Title =
+      'أقوى عروض مراكز ووكلاء السيارات في مصر';
+  static const String curatedBanner5Subtitle =
+      'تصفح أحدث الموديلات ومراكز الصيانة المعتمدة وخدمات التأجير';
+  static const String curatedBanner5Badge = 'معارض وتوكيلات';
+  static const String servicesAndVehiclesCategories = 'فئات الخدمات والسيارات';
+  static const String browseBusinesses = 'تصفح الأعمال';
+  static const String seeAll = 'عرض الكل';
+  static const String viewAllBrands = 'عرض كل الماركات';
+  static const String yourCar = 'عربيتك';
+  static const String roadsideEmergency247 = 'طوارئ الطريق السريعة (24/7)';
+  static const String roadsideEmergencySubtitle =
+      'اختر الخدمة الفورية لتوجيه أقرب فريق لموقعك';
+  static const String requestEmergencyFuel = 'طلب وقود طوارئ';
+  static const String requestEmergencyFuelSubtitle =
+      'توصيل بنزين 92 أو 95 حتى موقعك فوراً';
+  static const String fastestResponse = 'أسرع استجابة';
+  static const String requestTowingTruck = 'طلب ونش إنقاذ';
+  static const String requestTowingTruckSubtitle =
+      'سحب آمن لسيارتك لأقرب ورشة أو مركز صيانة';
+  static const String available24Hours = 'متاح 24 ساعة';
+  static const String locatingTowingTruckMsg =
+      'جاري تحديد موقعك وتوجيه أقرب ونش إنقاذ...';
+  static const String batteryJumpOrReplace = 'شحن أو تبديل بطارية';
+  static const String batteryJumpOrReplaceSubtitle =
+      'وصلة شحن سريعة أو بطارية جديدة بضمان معتمد';
+  static const String instantCheck = 'فحص فوري';
+  static const String dispatchingBatteryTechMsg =
+      'جاري إرسال فني فحص وشحن البطارية...';
+  static const String tireRepairAndChange = 'إصلاح وتغيير إطارات';
+  static const String tireRepairAndChangeSubtitle =
+      'تركيب الاستبن أو إصلاح ونفخ في مكانك';
+  static const String quickService = 'خدمة سريعة';
+  static const String dispatchingTireTechMsg =
+      'جاري إرسال فني إصلاح الإطارات...';
+  static const String hotlineEmergencyNumber = 'طوارئ الخط الساخن: 19888';
+  static const String instantCall = 'اتصال فوري';
+  static const String callingHotlineMsg = 'جاري الاتصال بخط الطوارئ المباشر...';
+  static const String selectFuelType = 'اختر نوع البنزين:';
+  static const String fuel92 = 'بنزين 92';
+  static const String fuel95 = 'بنزين 95';
+  static const String requestedQuantity = 'الكمية المطلوبة:';
+  static const String liters = 'لتر';
+  static const String fuelGpsNotice =
+      'سيتم تحديد إحداثيات موقعك عبر الـ GPS وتوجيه أقرب سيارة إمداد وقود.';
+  static const String confirmQuickOrder = 'تأكيد الطلب السريع';
+  static const String latestReels = 'أحدث الريلز';
+  static const String latestReelsSubtitle = 'شاهد احدث الريلزات';
+  static const String viewAllReels = 'عرض كل الريلز';
+  static const String forSale = 'للبيع';
+  static const String suggestedActivities = 'أنشطة مقترحة';
+  static const String noSectionsToDisplay = 'لا توجد أقسام للعرض حاليًا';
+  static const String message = 'مراسلة';
+  static const String km = 'كم';
+
+  // Phase 2: Notifications, Chat, Seller Profile & Leads
+  static const String notifications = 'الإشعارات';
+  static const String allNotificationsMarkedRead =
+      'تم تحديد جميع الإشعارات كمقروءة';
+  static const String notificationDeleted = 'تم حذف الإشعار';
+  static const String undo = 'تراجع';
+  static const String markAsRead = 'تحديد كمقروء';
+  static const String markAsUnread = 'تحديد كغير مقروء';
+  static const String copyNotificationText = 'نسخ نص الإشعار';
+  static const String notificationTextCopied = 'تم نسخ نص الإشعار';
+  static const String deleteThisNotification = 'حذف هذا الإشعار';
+  static const String markAllAsReadTooltip = 'تحديد الكل كمقروء';
+  static const String unread = 'غير مقروءة';
+  static const String ordersAndEmergency = 'الطلبات والطوارئ';
+  static const String bookingAndAppointment = 'حجز وموعد';
+  static const String newCustomerRequest = 'طلب عميل جديد';
+  static const String specialOffer = 'عرض خاص';
+  static const String carReels = 'ريلز سيارات';
+  static const String systemUpdate = 'تحديث نظام';
+  static const String noNotificationsCurrently = 'لا توجد إشعارات حالياً';
+  static const String noNotificationsSubtitle =
+      'ستصلك هنا إشعارات فورية عن حالة طلباتك وعروض وتحديثات المنصة';
+  static const String serviceProvider = 'مقدم الخدمة';
+  static const String chatNotFound = 'لم يتم العثور على المحادثة.';
+  static const String maxMessageLengthNotice = 'الحد الأقصى للرسالة 2000 حرف.';
+  static const String closeLeadConfirmNotice =
+      'سيُغلق هذا الـ lead ولن يمكن إرسال رسائل أخرى فيه.';
+  static const String back = 'رجوع';
+  static const String noChatPermission = 'لا تملك صلاحية فتح هذه المحادثة.';
+  static const String chatUnavailableCurrently = 'المحادثة غير متاحة حاليًا.';
+  static const String tooManyMessagesSent =
+      'أرسلت رسائل كثيرة. انتظر قليلًا ثم حاول مرة أخرى.';
+  static const String connectionErrorCheckInternet =
+      'تعذر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.';
+  static const String leadStatusSent = 'أُرسلت';
+  static const String leadStatusContacted = 'تم التواصل';
+  static const String leadStatusWon = 'مكتمل';
+  static const String leadStatusLost = 'مغلق';
+  static const String leadActionWon = 'تسجيل كصفقة مكتملة';
+  static const String leadActionLost = 'إغلاق كفرصة غير مكتملة';
+  static const String leadActionSpam = 'الإبلاغ عن الرسائل المزعجة';
+  static const String closeChatAction = 'إغلاق المحادثة';
+  static const String chatTitle = 'المحادثة';
+  static const String chatUnavailable = 'المحادثة غير متاحة.';
+  static const String refreshMessages = 'تحديث الرسائل';
+  static const String manageChat = 'إدارة المحادثة';
+  static const String startChatWithFirstMessage =
+      'ابدأ المحادثة برسالتك الأولى.';
+  static const String chatClosedReturnNotice =
+      'أُغلقت هذه المحادثة. لبدء تواصل جديد، ارجع إلى الإعلان أو ملف النشاط.';
+  static const String typeSellerMessageHint = 'اكتب رسالة للبائع…';
+  static const String failedToLoadChatsWithInternet =
+      'تعذر تحميل المحادثات. تحقق من اتصالك وحاول مرة أخرى.';
+  static const String failedToLoadChatsTryAgain =
+      'تعذر تحميل المحادثات. حاول مرة أخرى.';
+  static const String searchChatsHint = 'ابحث في المحادثات';
+  static const String loginToViewChatsTitle = 'سجّل دخولك لعرض محادثاتك';
+  static const String loginToViewChatsSubtitle =
+      'تظهر هنا المحادثات التي بدأت من الريلز أو ملفات الأنشطة.';
+  static const String couldNotLoadChats = 'لم نتمكن من تحميل المحادثات';
+  static const String noChatsYet = 'لا توجد محادثات بعد';
+  static const String noMatchingResults = 'لا توجد نتائج مطابقة';
+  static const String startChatFromReelSubtitle =
+      'ابدأ محادثة من ريل أو ملف نشاط تجاري للمتابعة هنا.';
+  static const String trySearchingBusinessName =
+      'جرّب البحث باسم النشاط أو بموضوع المحادثة.';
+  static const String businessLinkCopied = 'تم نسخ رابط النشاط التجاري';
+  static const String followedBusinessSuccess = 'تمت متابعة النشاط بنجاح';
+  static const String unfollowedBusinessSuccess = 'تم إلغاء المتابعة';
+  static const String followingStatus = '✓ المتابَعون';
+  static const String followingBusinesses = 'followingBusinesses';
+  static const String followingBusinessesDesc = 'followingBusinessesDesc';
+  static const String merchantReportsDesc = 'merchantReportsDesc';
+  static const String followAction = '+ متابعة';
+  static const String aboutBusiness = 'عن النشاط';
+  static const String availableServices = 'الخدمات المتاحة';
+  static const String reelsAndVideos = 'الريلات والفيديوهات';
+  static const String ratingsAndReviews = 'التقييمات والآراء';
+  static const String verifiedCustomer = 'عميل موثوق';
+  static const String orderServiceAction = 'طلب الخدمة';
+  static const String contactInfoUnavailableForReel =
+      'بيانات التواصل غير متاحة لهذا الريل حاليًا.';
+  static const String serverDidNotReturnChatRef =
+      'لم يرجع الخادم مرجع المحادثة. حاول مرة أخرى.';
+  static const String phoneUnavailableForBusiness =
+      'رقم الهاتف غير متاح لهذا النشاط.';
+  static const String couldNotOpenCallApp = 'تعذر فتح تطبيق الاتصال.';
+  static const String exceededContactAttempts =
+      'تجاوزت عدد محاولات التواصل. انتظر قليلًا ثم حاول مرة أخرى.';
+  static const String failedToRecordContact =
+      'تعذر تسجيل التواصل. تحقق من اتصالك وحاول مرة أخرى.';
+  static const String failedToCompleteContact =
+      'تعذر إكمال التواصل. حاول مرة أخرى.';
+  static const String writeFirstMessagePrompt =
+      'اكتب رسالتك الأولى لبدء المحادثة.';
+  static const String startChatWithTarget = 'ابدأ محادثة مع';
+  static const String sendShortMessageNotice =
+      'أرسل رسالة أولى قصيرة وواضحة. الحد الأقصى 2000 حرف.';
+  static const String chatFirstMessageHint =
+      'مثال: هل ما زال هذا العرض متاحًا؟';
+  static const String sendAndOpenChatAction = 'إرسال وفتح المحادثة';
+
+  // Phase 3: Reels Player & Merchant Screens
+  static const String failedToPlayReelTryAgain =
+      'تعذر تشغيل الريل · حاول مجددًا';
+  static const String carWorldReels = 'ريلز عالم السيارات';
+  // alias saveAction
+  static const String callAdvertiser = 'اتصال بالمعلن';
+  static const String instantChat = 'محادثة فورية';
+  static const String comments = 'التعليقات';
+  static const String addCommentHint = 'أضف تعليقاً على هذا الريل...';
+  // alias leadsTitle
+  static const String plansTitle = 'الخطط';
+  static const String planAndLimits = 'الخطة والحدود';
+  static const String serviceAdPlansSubtitle =
+      'باقات اشتراك لإعلانات الخدمات وظهور النشاط التجاري.';
+  static const String vehicleAdPlansSubtitle =
+      'رقّ حدود الإعلانات والظهور والترويج لمركباتك الخاصة.';
+  static const String boostSpaces = 'مساحات التعزيز';
+  static const String myAds = 'إعلاناتي';
+  static const String includedPlan = 'includedPlan';
+  static const String includedBusinessPlan = 'باقة الأعمال المضمّنة';
+  static const String freeAd = 'إعلان مجاني';
+  static const String freeForever = 'مجاني للأبد';
+  static const String planResetNotice =
+      'تأتي هذه الحدود مع حسابك. تاريخ التجديد يعيد فقط ضبط ساعة الدورة — ولا يمنحك فتحات إعلانات جديدة.';
+  static const String renewsOn = 'يتجدد في';
+  static const String benefitAdvancedDashboard = 'لوحة تحكم متقدمة للأعمال';
+  static const String benefitUnlimitedActiveAds = 'إعلانات نشطة غير محدودة';
+  static const String benefit10PhotosPerAd = 'حتى 10 صورة لكل إعلان';
+  static const String benefitViewStats = 'عرض الإحصاءات على إعلاناتك';
+  static const String benefit1ActiveAd = 'حتى 1 إعلان نشط';
+  static const String activeServiceAds = 'الإعلانات النشطة إعلانات الخدمات';
+  static const String activeVehicleAds = 'الإعلانات النشطة إعلانات المركبات';
+  static const String unlimited = 'غير محدود';
+  static const String photosPerAd = 'الصور لكل إعلان';
+  static const String photosPerAdDesc =
+      'الحد الأقصى للصور في كل إعلان منشور ضمن باقتك الحالية.';
+  static const String advancedDashboard = 'لوحة تحكم متقدمة';
+  static const String recentPayments = 'المدفوعات الأخيرة';
+  static const String paymentsHistory = 'سجل المدفوعات';
+  static const String viewPlans = 'عرض الخطط';
+  static const String analyticsActiveListings = 'analytics.activeListings';
+  static const String analyticsWinRate = 'analytics.winRate';
+  static const String analyticsReviewCount = 'analytics.reviewCount';
+  static const String analyticsPeriodDays = 'analytics.periodDays';
+  static const String analyticsTrend = 'analytics.trend';
+  static const String analyticsFunnel = 'analytics.funnel';
+  static const String analyticsChannels = 'analytics.channels';
+  static const String analyticsPipeline = 'analytics.pipeline';
+  static const String analyticsTopListings = 'analytics.topListings';
+  static const String daysCount = 'daysCount';
+  static const String businessManagement = 'businessManagement';
+  static const String businessUnavailable = 'businessUnavailable';
+  static const String editBusiness = 'editBusiness';
+  static const String businessDetailsContactImages =
+      'businessDetailsContactImages';
+  static const String branchesContact = 'branchesContact';
+  static const String verificationStatusSubtitle = 'verificationStatusSubtitle';
+  static const String publishBusiness = 'publishBusiness';
+  static const String publishing = 'publishing';
+  static const String createBusiness = 'createBusiness';
+  static const String businessDetails = 'businessDetails';
+  static const String businessTypeLabel = 'businessTypeLabel';
+  static const String firstBranchCity = 'firstBranchCity';
+  static const String businessDescription = 'businessDescription';
+  static const String firstBranchPhone = 'firstBranchPhone';
+  static const String firstBranchWhatsapp = 'firstBranchWhatsapp';
+  static const String countryIso2 = 'countryIso2';
+  static const String firstBranchAddress = 'firstBranchAddress';
+  static const String findCoordinates = 'findCoordinates';
+  static const String chooseLogo = 'chooseLogo';
+  static const String chooseCover = 'chooseCover';
+  static const String saving = 'saving';
+  static const String addBranch = 'addBranch';
+  static const String editBranch = 'editBranch';
+  static const String deleteBranch = 'deleteBranch';
+  static const String primaryBranch = 'primaryBranch';
+  static const String noBranches = 'noBranches';
+  static const String branchName = 'branchName';
+  static const String address = 'address';
+  static const String uploadDocument = 'uploadDocument';
+  static const String submitForReview = 'submitForReview';
+  static const String submitting = 'submitting';
+  static const String noCoordinatesFound = 'noCoordinatesFound';
+  static const String chooseBusinessTypeAndCity = 'chooseBusinessTypeAndCity';
+  static const String addContactForFirstBranch = 'addContactForFirstBranch';
+  static const String deleteBranchConfirm = 'deleteBranchConfirm';
+  static const String businessProfileCreateUnavailable =
+      'businessProfileCreateUnavailable';
+  static const String businessServerUnexpected = 'businessServerUnexpected';
+  static const String businessRetryError = 'businessRetryError';
+  static const String removeLogo = 'removeLogo';
+  static const String removeCover = 'removeCover';
+  static const String liveBilling = 'liveBilling';
+  static const String plans = 'plans';
+  static const String subscription = 'subscription';
+  static const String payments = 'payments';
+  static const String reelBoost = 'reelBoost';
+  static const String billingUnavailable = 'billingUnavailable';
+  static const String noPlansAvailable = 'noPlansAvailable';
+  static const String plansForBusiness = 'plansForBusiness';
+  static const String plansForAccount = 'plansForAccount';
+  static const String current = 'current';
+  static const String choosePlan = 'choosePlan';
+  static const String startingCheckout = 'startingCheckout';
+  static const String planFeatures = 'planFeatures';
+  static const String usage = 'usage';
+  static const String activeSubscription = 'activeSubscription';
+  static const String pendingSubscription = 'pendingSubscription';
+  static const String listingBoostSlots = 'listingBoostSlots';
+  static const String activeAccountBoost = 'activeAccountBoost';
+  static const String noPayments = 'noPayments';
+  static const String morePayments = 'morePayments';
+  static const String boostUnavailable = 'boostUnavailable';
+  static const String boostSlotsFull = 'boostSlotsFull';
+  static const String subscriptionUpdated = 'subscriptionUpdated';
+  static const String paymentPendingRefresh = 'paymentPendingRefresh';
+  static const String secureCheckout = 'secureCheckout';
+  static const String close = 'close';
+  static const String paymentConfirmationNotice = 'paymentConfirmationNotice';
+  static const String unableLoadBilling = 'unableLoadBilling';
+  static const String reelAuthoringTitle = 'reelAuthoringTitle';
+  static const String chooseContentType = 'chooseContentType';
+  static const String generalContent = 'generalContent';
+  static const String vehicleContent = 'vehicleContent';
+  static const String serviceContent = 'serviceContent';
+  static const String choosePhotos = 'choosePhotos';
+  static const String chooseVideo = 'chooseVideo';
+  static const String replaceMedia = 'replaceMedia';
+  static const String noMediaSelected = 'noMediaSelected';
+  static const String reelCaption = 'reelCaption';
+  static const String chooseCategory = 'chooseCategory';
+  static const String chooseMake = 'chooseMake';
+  static const String chooseModel = 'chooseModel';
+  static const String chooseGeneration = 'chooseGeneration';
+  static const String chooseTrim = 'chooseTrim';
+  static const String chooseYear = 'chooseYear';
+  static const String mileageBand = 'mileageBand';
+  static const String priceOptional = 'priceOptional';
+  static const String saveDraft = 'saveDraft';
+  static const String reelDraftCreated = 'reelDraftCreated';
+  static const String reelPublished = 'reelPublished';
+  static const String continueToPublish = 'continueToPublish';
+  static const String mediaUploadProgress = 'mediaUploadProgress';
+  static const String chooseRequiredMedia = 'chooseRequiredMedia';
+  static const String selectMediaKind = 'selectMediaKind';
+  static const String deleteReelConfirm = 'deleteReelConfirm';
+  static const String deleteAction = 'deleteAction';
+  static const String cancelAction = 'cancelAction';
+  static const String branch = 'branch';
+  static const String businessStatusPrefix = 'businessStatusPrefix';
+  static const String phoneLabel = 'phoneLabel';
+  static const String whatsappLabel = 'whatsappLabel';
+  static const String plansAndPricing = 'الخطط والأسعار';
+  static const String needShowroomOrServicePackages =
+      'هل تحتاج إلى باقات معارض سيارات أو خدمات؟';
+  static const String createBusinessProfilePrompt =
+      'أنشئ ملفًا تجاريًا لفتح باقات وخصائص احترافية متقدمة لشركتك أو معرضك.';
+  static const String createBusinessProfileBtn = 'إنشاء الملف التجاري';
+  static const String personalAccount = 'حساب أفراد';
+  static const String businessAccount = 'حساب تجاري';
+  static const String currentPlan = 'خطتك الحالية';
+  static const String starterPersonalPlan = 'باقة الانطلاق للأفراد';
+  static const String starterPersonalPlanDesc =
+      'تتيح لك نشر إعلان سيارة أو ريلز والتواصل المباشر مع المهتمين.';
+  static const String feature1ActiveAdFreeForever =
+      'حتى 1 إعلان نشط مجاني للأبد';
+  static const String feature10PhotosPerAd =
+      'حتى 10 صورة عالية الدقة لكل إعلان';
+  static const String featurePublicSearchVisibility =
+      'ظهور في نتائج البحث العامة';
+  static const String noAdditionalPaidPlansNotice =
+      'لا توجد باقات مدفوعة إضافية متاحة لحسابك حالياً. يُرجى المحاولة لاحقًا أو إنشاء ملف تجاري.';
+  static const String verificationReviewNotice =
+      'فريق العمل يراجع المستندات لتفعيل شارة النشاط الموثّق والظهور في الخريطة وشبكة روديك خلال 24 ساعة.';
+  static const String businessProfileTitle = 'النشاط التجاري';
+  static const String askAboutThis = 'اسأل عن هذا';
+  static const String openInFeed = 'فتح في الخلاصة';
+  static const String latestVideosFromProfile = 'أحدث الفيديوهات من هذا الملف الشخصي';
+  static const String ratingsTitle = 'التقييمات';
+  static const String reelsTitle = 'الريلات';
+  static const String verificationTitle = 'التوثيق';
+  static const String verificationDocsTitle = 'مستندات التوثيق';
+  static const String verificationDocsChecklist = 'قائمة التحقق من المستندات';
+  static const String nationalIdFront = 'بطاقة الهوية – الوجه';
+  static const String requiredBadge = 'مطلوب';
+  // alias optionalBadge
+  static const String nationalIdFrontDesc =
+      'صورة واضحة للوجه الأمامي لبطاقة المالك أو المفوّض.';
+  static const String nationalIdBack = 'بطاقة الهوية – الظهر';
+  static const String nationalIdBackDesc =
+      'صورة واضحة للوجه الخلفي تظهر رقم الهوية.';
+  static const String commercialRegister = 'السجل التجاري';
+  static const String commercialRegisterDesc =
+      'شهادة السجل التجاري الساري للنشاط.';
+  static const String taxCard = 'البطاقة الضريبية';
+  static const String taxCardDesc =
+      'البطاقة الضريبية أو مستند التسجيل الضريبي عند توفره.';
+  static const String documentPhoto = 'صورة المستند';
+  static const String topic = 'الموضوع';
+  static const String topicSubtitle =
+      'اختياري. اتركه فارغًا لتحديث بسيط، أو اختر موضوعًا أدناه.';
+  static const String reelMedia = 'وسائط الريل';
+  static const String reelMediaSubtitle =
+      'اختر فيديو واحد أو معرض صور. يتم رفع الوسائط قبل حفظ الريل.';
+  static const String video = 'فيديو';
+  static const String photos = 'الصور';
+  static const String singleVideoSpec =
+      'فيديو واحد • يُفضّل 9:16 • مقاس 1080 × 1920 موصى به • الحد الأقصى 200 ميجابايت';
+  static const String photosSpec =
+      'معرض صور • يُفضّل 9:16 أو 1:1 • حتى 10 صور عالية الدقة';
+  static const String descriptionSubtitle =
+      'أخبر الناس عما يدور حوله هذا الريل.';
+  static const String writeShortCaptionHint = 'اكتب تعليقًا قصيرًا...';
+  static const String isVehicleRelated = 'هل هذا المنشور يتعلق بمركبة؟';
+  static const String vehicleRelatedSubtitle =
+      'اختياري — املأ هذا فقط عندما تكون تفاصيل المركبة مهمة لإعلانك.';
+  static const String youRoadikUser = 'أنت (مستخدم روديك)';
+  static const String now = 'الآن';
+  static const String verification = 'التوثيق';
+  static const String verificationDocuments = 'مستندات التوثيق';
+  static const String documentsChecklist = 'قائمة التحقق من المستندات';
+  static const String businessVerificationNotice =
+      'فريق العمل يراجع المستندات لتفعيل شارة النشاط الموثّق والظهور في الخريطة وشبكة روديك خلال 24 ساعة.';
+  static const String idCardFront = 'بطاقة الهوية – الوجه';
+  static const String required = 'مطلوب';
+  static const String idCardFrontDesc =
+      'صورة واضحة للوجه الأمامي لبطاقة المالك أو المفوّض.';
+  static const String ratio32DropOrClick = '3:2 • أفلت أو انقر';
+  static const String ratio32SpecsDesc =
+      'نسبة ثابتة 3:2 • الحد الأدنى 600×400 • المفضل 1200 × 800 • الحد الأقصى 8 ميغابايت';
+  static const String idCardBack = 'بطاقة الهوية – الظهر';
+  static const String idCardBackDesc =
+      'صورة واضحة للوجه الخلفي تظهر رقم الهوية.';
+  static const String ratio34DropOrClick = '3:4 • أفلت أو انقر';
+  static const String ratio34SpecsDesc =
+      'نسبة ثابتة 3:4 • الحد الأدنى 450×600 • المفضل 900 × 1200 • الحد الأقصى 8 ميغابايت';
+  static const String documentImage = 'صورة المستند';
+  static const String business = 'النشاط التجاري';
+  static const String eliteCenter = 'مركز النخبة';
+  static const String polishingDetailingCenter = 'مركز تلميع وبوليش';
+  static const String individualAccount = 'حساب أفراد';
+  static const String starterPlanForIndividuals = 'باقة الانطلاق للأفراد';
+  static const String starterPlanDesc =
+      'تتيح لك نشر إعلان سيارة أو ريلز والتواصل المباشر مع المهتمين.';
+  static const String freePrice = 'مجاني';
+  static const String upToOneFreeAdForever = 'حتى 1 إعلان نشط مجاني للأبد';
+  static const String upToTenHdPhotos = 'حتى 10 صورة عالية الدقة لكل إعلان';
+  static const String appearInGeneralSearch = 'ظهور في نتائج البحث العامة';
+  static const String needDealershipOrServicePlans =
+      'هل تحتاج إلى باقات معارض سيارات أو خدمات؟';
+  static const String createBusinessProfileBannerDesc =
+      'أنشئ ملفًا تجاريًا لفتح باقات وخصائص احترافية متقدمة لشركتك أو معرضك.';
+  static const String createBusinessProfile = 'إنشاء الملف التجاري';
+  static const String noPaidPlansAvailable =
+      'لا توجد باقات مدفوعة إضافية متاحة لحسابك حالياً. يُرجى المحاولة لاحقًا أو إنشاء ملف تجاري.';
+  static const String noPlansAvailableTryLater =
+      'لا توجد باقات متاحة لحسابك بعد. يُرجى المحاولة لاحقًا.';
+  static const String businessSubscriptionPlansDesc =
+      'باقات اشتراك لإعلانات الخدمات وظهور النشاط التجاري.';
+  static const String upgradeVehicleLimitsDesc =
+      'رقّ حدود الإعلانات والظهور والترويج لمركباتك الخاصة.';
+  static const String businessVerificationSubtitle =
+      'Aboud Yasser • توثيق النشاط التجاري';
+  static const String personalAccountSubtitle =
+      'aboyasser0102381 aboyasser0102381 • حساب شخصي';
+  static const String boostSpacesCount =
+      '0 من 3 إعلانات مُعزّزة • بقيت 3 مساحة';
+  static const String includedPackage = 'باقة مشمولة';
+  static const String limitsExplanation =
+      'تأتي هذه الحدود مع حسابك. تاريخ التجديد يعيد فقط ضبط ساعة الدورة — ولا يمنحك فتحات إعلانات جديدة. ألغِ نشر إعلان لتحرير فتحة.';
+  static const String renewsOnDec2 = 'يتجدد في 02-12-2026';
+  static const String renewsOnNov17 = 'يتجدد في 17-11-2026';
+  static const String advancedBusinessDashboard = 'لوحة تحكم متقدمة للأعمال';
+  static const String unlimitedActiveAds = 'إعلانات نشطة غير محدودة';
+  static const String upToTenPhotosPerAd = 'حتى 10 صورة لكل إعلان';
+  static const String viewAdAnalytics = 'عرض الإحصاءات على إعلاناتك';
+  static const String upToOneActiveAd = 'حتى 1 إعلان نشط';
+  static const String activeAdsServices = 'الإعلانات النشطة إعلانات الخدمات';
+  static const String activeAdsVehicles = 'الإعلانات النشطة إعلانات المركبات';
+  static const String zeroUnlimited = '0 / غير محدود';
+  static const String photosPerAdLimitDesc =
+      'الحد الأقصى للصور في كل إعلان منشور ضمن باقتك الحالية.';
+  static const String paymentHistory = paymentsHistory;
+  static const String reelMediaDesc =
+      'اختر فيديو واحد أو معرض صور. يتم رفع الوسائط قبل حفظ الريل.';
+  static const String videoSpecsDesc =
+      'فيديو واحد • يُفضّل 9:16 • مقاس 1080 × 1920 موصى به • الحد الأقصى 200 ميجابايت';
+  static const String photoGallerySpecsDesc =
+      'معرض صور • يُفضّل 9:16 أو 1:1 • حتى 10 صور عالية الدقة';
+  static const String topicOptionalDesc =
+      'اختياري. اتركه فارغًا لتحديث بسيط، أو اختر موضوعًا أدناه.';
+  static const String descriptionLabel = 'الوصف';
+  static const String tellPeopleReelTopic =
+      'أخبر الناس عما يدور حوله هذا الريل.';
+  static const String shortCaptionHint = 'اكتب تعليقًا قصيرًا...';
+  static const String isPostAboutVehicle = 'هل هذا المنشور يتعلق بمركبة؟';
+  static const String vehicleDetailsOptionalDesc =
+      'اختياري — املأ هذا فقط عندما تكون تفاصيل المركبة مهمة لإعلانك.';
+  static const String activitiesCount = 'أنشطة';
+  static const String reelsCount = 'ريلز';
+  static const String filtersAndCategories = 'فلاتر التصفية والتصنيف';
+  static const String searchReelsVideosServices =
+      'البحث في الريلز، الفيديوهات، والخدمات...';
+  static const String trustedBusinessesAndMerchants =
+      'الأنشطة والتجار الموثوقون';
+  static const String verifiedBusinessesOnly = 'الأنشطة والحسابات الموثقة فقط';
+  static const String serviceOrBusinessCategory = 'تصنيف الخدمة أو النشاط';
+  static const String allCategories = 'جميع الفئات';
+  static const String sortReelsAndResults = 'ترتيب الريلز والنتائج';
+  static const String latest = 'الأحدث';
+  static const String mostInteractive = 'الأكثر تفاعلاً';
+  static const String mostViewed = 'الأكثر مشاهدة';
+  static const String noMatchingReelsTryOther =
+      'لا توجد ريلز مطابقة. جرّب فئة أو كلمة بحث أخرى.';
+  static const String noReelsForThisFilter = 'لا توجد ريلز لهذه التصفية حالياً';
+  static const String carReelsAndVideos = 'ريلز وفيديوهات السيارات';
+  static const String filterSearchResults = 'تصفية نتائج البحث';
+  static const String closestToMyLocationOnly = 'الأقرب لموقعي الحالي فقط';
+  static const String sectionCategory = 'القسم / التصنيف';
+  static const String carBrandExploreYourCar = 'ماركة السيارة (استكشف عربيتك)';
+  static const String cityOrGovernorate = 'المدينة أو المحافظة';
+  static const String onTheMap = 'على الخريطة';
+  static const String searchOnMapHint = 'البحث على الخريطة...';
+  static const String mapFilters = 'فلاتر الخريطة';
+  static const String viewList = 'عرض القائمة';
+  static const String list = 'قائمة';
+  static const String keyLegend = 'المفتاح';
+  static const String nearestGasStation = 'أقرب محطة وقود';
+  static const String locationFoundAccurately = 'تم تحديد موقعك بدقة 📍';
+  static const String gpsServiceDisabledPrompt =
+      'خدمة الموقع الجغرافي (GPS) غير مفعلة، يرجى تفعيلها';
+  static const String viewBusiness = 'عرض النشاط التجاري';
+  static const String getDirections = 'الحصول على الاتجاهات';
+  static const String whatsapp = 'واتساب';
+  static const String districtOrArea = 'المنطقة';
+  static const String allDistricts = 'كل المناطق';
+  static const String nearbyOnly = 'القريبة فقط';
+  static const String determineLocationFirstForProximity =
+      'حدّد موقعك أولًا لتفعيل فلتر القرب.';
+  static const String hidePlacesFartherThan = 'إخفاء الأماكن الأبعد من';
+  static const String ourPartnersTitle = 'شركاؤنا';
+  static const String ourPartnersSubtitle =
+      'شبكة شركاء النجاح المعتمدين في عالم السيارات';
+  static const String aboutUsTitle = 'من نحن';
+  static const String aboutUsSubtitle = 'تعرف أكثر على منصة روديك ورؤيتنا';
+  static const String contactUsTitle = 'تواصل معنا';
+  static const String contactUsSubtitle =
+      'فريق خدمة العملاء متواجد لمساعدتك 24/7';
+  static const String privacyPolicyTitle = 'سياسة الخصوصية';
+  static const String fullName = 'الاسم الكامل';
+  static const String messageSubject = 'موضوع الرسالة';
+  static const String messageContent = 'نص الرسالة';
+  static const String messageSentSuccess =
+      'تم إرسال رسالتك بنجاح وسنتواصل معك قريباً';
+  static const String fieldRequired = 'هذا الحقل مطلوب';
+  static const String invalidPhone = 'يرجى إدخال رقم هاتف صحيح';
+  static const String settingsTitle = 'الإعدادات';
+  static const String appLanguage = 'لغة التطبيق';
+  static const String appearance = 'المظهر';
+  static const String systemDefault = 'افتراضي النظام';
+  static const String versionNumber = 'رقم الإصدار';
+  static const String logoutConfirmation = 'logoutConfirmation';
+  static const String aboutRoadikPlatform = 'aboutRoadikPlatform';
+  static const String termsAndConditions = 'termsAndConditions';
+  static const String privacyPolicyAndDataProtection =
+      'privacyPolicyAndDataProtection';
+  static const String followOfficialAccounts = 'followOfficialAccounts';
+  static const String copyrightNotice = 'copyrightNotice';
+  static const String noFaqsAvailable = 'noFaqsAvailable';
+  static const String onboardingTitle1 = 'onboardingTitle1';
+  static const String onboardingDesc1 = 'onboardingDesc1';
+  static const String certifiedWorkshops = 'certifiedWorkshops';
+  static const String spareParts = 'spareParts';
+  static const String carShowrooms = 'carShowrooms';
+  static const String onboardingTitle2 = 'onboardingTitle2';
+  static const String onboardingDesc2 = 'onboardingDesc2';
+  static const String fastTowTruck = 'fastTowTruck';
+  static const String batteryAndJumpstart = 'batteryAndJumpstart';
+  static const String tireService = 'tireService';
+  static const String emergencyFuel = 'emergencyFuel';
+  static const String onboardingTitle3 = 'onboardingTitle3';
+  static const String onboardingDesc3 = 'onboardingDesc3';
+  static const String exploreReels = 'exploreReels';
+  static const String interactiveMap = 'interactiveMap';
+  static const String directChat = 'directChat';
+  static const String startYourJourneyWithRoadik = 'startYourJourneyWithRoadik';
+  static const String startOrCompleteAccount = 'startOrCompleteAccount';
+  static const String pleaseEnterEmail = 'pleaseEnterEmail';
+  static const String whatsappNumber = 'whatsappNumber';
+  static const String pleaseEnterPhone = 'pleaseEnterPhone';
+  static const String sendLoginCode = 'sendLoginCode';
+  static const String otpLoginNotice = 'otpLoginNotice';
+  static const String startAccountAsCustomer = 'startAccountAsCustomer';
+  static const String registerExplanation = 'registerExplanation';
+  static const String providerDataLaterNotice = 'providerDataLaterNotice';
+  static const String continueWithEmailOrPhone = 'continueWithEmailOrPhone';
+  static const String continueWithEmail = 'continueWithEmail';
+  static const String accountCreationUnavailable = 'accountCreationUnavailable';
+  static const String confirmAccount = 'confirmAccount';
+  static const String confirmVerificationCode = 'confirmVerificationCode';
+  static const String enter6DigitCodeSentTo = 'enter6DigitCodeSentTo';
+  static const String resendOtpSuccess = 'resendOtpSuccess';
+  static const String confirmCodeAndContinue = 'confirmCodeAndContinue';
+  static const String returnToLogin = 'returnToLogin';
+  static const String locationSelectedFromMap = 'locationSelectedFromMap';
+  static const String noMatchingLocationFound = 'noMatchingLocationFound';
+  static const String unableToSearchAddress = 'unableToSearchAddress';
+  static const String selectedAddress = 'selectedAddress';
+  static const String locatingAddress = 'locatingAddress';
+  static const String moveMapToSelectLocation = 'moveMapToSelectLocation';
+  static const String freeTier = 'freeTier';
+  static const String freeBusinessTierIncluded = 'freeBusinessTierIncluded';
+  static const String newLeads = 'newLeads';
+  static const String accountSettings = 'accountSettings';
+  static const String completeVerification = 'completeVerification';
+  static const String completeVerificationDesc = 'completeVerificationDesc';
+  static const String adUsage = 'adUsage';
+  static const String viewLimits = 'viewLimits';
+  static const String quickActions = 'quickActions';
+  static const String publishReelDesc = 'publishReelDesc';
+  static const String myReelsDesc = 'myReelsDesc';
+  static const String leadsDesc = 'leadsDesc';
+  static const String savedReels = 'savedReels';
+  static const String savedReelsEmptyHint = 'savedReelsEmptyHint';
+  static const String followers = 'followers';
+  static const String followersListEmpty = 'followersListEmpty';
+  static const String support = 'support';
+  static const String exploreReelsHeader = 'exploreReelsHeader';
+  static const String installApp = 'installApp';
+  static const String appAlreadyInstalled = 'appAlreadyInstalled';
+  static const String returnToNormalBrowsing = 'returnToNormalBrowsing';
+  static const String paymentHistorySubtitle = 'paymentHistorySubtitle';
+  static const String statusLabel = 'statusLabel';
+  static const String amountLabel = 'amountLabel';
+  static const String purchaseLabel = 'purchaseLabel';
+  static const String dateLabel = 'dateLabel';
+  static const String accountBoost = 'accountBoost';
+  static const String promotionalPackage = 'promotionalPackage';
+  static const String freeAdsIncluded = 'freeAdsIncluded';
+  static const String saves = 'saves';
+  static const String merchantPromoHeaderDesc = 'merchantPromoHeaderDesc';
+  static const String startYourBusiness = 'startYourBusiness';
+  static const String boostYourBusinessVisibility =
+      'boostYourBusinessVisibility';
+  static const String boostVisibilityDesc = 'boostVisibilityDesc';
+  static const String showcaseWorkBetter = 'showcaseWorkBetter';
+  static const String showcaseWorkDesc = 'showcaseWorkDesc';
+  static const String connectWithNewClients = 'connectWithNewClients';
+  static const String connectWithNewClientsDesc = 'connectWithNewClientsDesc';
+  static const String allRoadsLeadHere = 'allRoadsLeadHere';
+  static const String everythingYouNeedInCarWorld =
+      'everythingYouNeedInCarWorld';
+  static const String smartMapAction = 'smartMapAction';
+  static const String emergencyHelpAction = 'emergencyHelpAction';
+  static const String reelsAndVideosAction = 'reelsAndVideosAction';
+  static const String obdDiagnosticsAction = 'obdDiagnosticsAction';
+  static const String maintenanceRepairCategoryDesc =
+      'maintenanceRepairCategoryDesc';
+  static const String showroomsCarsCategoryDesc = 'showroomsCarsCategoryDesc';
+  static const String careDetailingCategoryDesc = 'careDetailingCategoryDesc';
+  static const String roadAssistanceCategoryDesc = 'roadAssistanceCategoryDesc';
+  static const String productsAccessoriesCategoryDesc =
+      'productsAccessoriesCategoryDesc';
+  static const String tiresBatteriesCategoryDesc = 'tiresBatteriesCategoryDesc';
+  static const String deleteProductTooltip = 'deleteProductTooltip';
+  static const String decreaseQuantity = 'decreaseQuantity';
+  static const String increaseQuantity = 'increaseQuantity';
+  static const String pickupInstructionsHint = 'pickupInstructionsHint';
+  static const String nameLettersOnly = 'nameLettersOnly';
+  static const String operations = 'operations';
+  static const String aboutAppraiser = 'aboutAppraiser';
+  static const String certifications = 'certifications';
+  static const String coverageAreas = 'coverageAreas';
+  static const String coverageMap = 'coverageMap';
+  static const String reviewsAndRatings = 'reviewsAndRatings';
+  static const String noReviewsYet = 'noReviewsYet';
+  static const String selectThisAppraiser = 'selectThisAppraiser';
+  static const String chooseAppraisers = 'chooseAppraisers';
+  static const String availableAppraisers = 'availableAppraisers';
+  static const String selectedOfThree = 'selectedOfThree';
+  static const String continueAction = 'continueAction';
+  static const String continueSuccess = 'continueSuccess';
+  static const String availableNow = 'availableNow';
+  static const String viewAction = 'viewAction';
+  static const String selectedStatus = 'selectedStatus';
+  static const String loginNotAvailable = 'loginNotAvailable';
+  static const String sendOtpCode = 'sendOtpCode';
+  static const String otpEmailNotice = 'otpEmailNotice';
+  static const String otpWhatsappNotice = 'otpWhatsappNotice';
+  static const String watchCarReelsAndConnect = 'watchCarReelsAndConnect';
+  static const String exclusiveVideosDirectChat = 'exclusiveVideosDirectChat';
+  static const String mechanicWorkshops = 'mechanicWorkshops';
+  static const String nanoCeramic = 'nanoCeramic';
+  static const String electricityAndAc = 'electricityAndAc';
+  static const String flatbedTow = 'flatbedTow';
+  static const String batteryCharging = 'batteryCharging';
+  static const String tirePunctureRepair = 'tirePunctureRepair';
+  static const String polishingAndDetailingCenter =
+      'polishingAndDetailingCenter';
+  static const String maintenanceAndRepair = 'maintenanceAndRepair';
+  static const String showroomsAndCars = 'showroomsAndCars';
+  static const String careAndDetailing = 'careAndDetailing';
+  static const String productsAndAccessories = 'productsAndAccessories';
+  static const String tiresAndBatteries = 'tiresAndBatteries';
+  static const String select = 'select';
+  static const String byContinuingYouAgreeTo = 'byContinuingYouAgreeTo';
+  static const String andWord = 'andWord';
+  static const String ofRoadik = 'ofRoadik';
+  static const String orContinueWith = 'orContinueWith';
+  static const String businessActivity = 'businessActivity';
+  static const String roadToCarWorldStartsHere = 'roadToCarWorldStartsHere';
+  static const String topPlatformFeatures = 'topPlatformFeatures';
+  static const String roadikSmartMap = 'roadikSmartMap';
+  static const String instantRoadsideAssistance247 =
+      'instantRoadsideAssistance247';
+  static const String businessProfileSubtitle = 'businessProfileSubtitle';
+  static const String stepBusinessType = 'stepBusinessType';
+  static const String stepBusinessDetails = 'stepBusinessDetails';
+  static const String stepLocationAndContact = 'stepLocationAndContact';
+  static const String stepBranding = 'stepBranding';
+  static const String stepOfFour = 'stepOfFour';
+  static const String stepWord = 'stepWord';
+  static const String chooseBusinessTypeTitle = 'chooseBusinessTypeTitle';
+  static const String chooseBusinessTypeDesc = 'chooseBusinessTypeDesc';
+  static const String selectBusinessActivityHint = 'selectBusinessActivityHint';
+  static const String tellCustomersAboutBusiness = 'tellCustomersAboutBusiness';
+  static const String appearsInPublicProfileAndSearch =
+      'appearsInPublicProfileAndSearch';
+  static const String businessName = 'businessName';
+  static const String businessNameExampleHint = 'businessNameExampleHint';
+  static const String sloganOptional = 'sloganOptional';
+  static const String sloganHint = 'sloganHint';
+  static const String aboutBusinessOptional = 'aboutBusinessOptional';
+  static const String aboutBusinessHint = 'aboutBusinessHint';
+  static const String whereCanCustomersFindYou = 'whereCanCustomersFindYou';
+  static const String firstBranchNotice = 'firstBranchNotice';
+  static const String selectDistrictHint = 'selectDistrictHint';
+  static const String streetAddressOptional = 'streetAddressOptional';
+  static const String streetAddressHint = 'streetAddressHint';
+  static const String mapLocation = 'mapLocation';
+  static const String mapLocationDesc = 'mapLocationDesc';
+  static const String pinAutoAdjusted = 'pinAutoAdjusted';
+  static const String setPinFromAddress = 'setPinFromAddress';
+  static const String searchPlaceOrAddressHint = 'searchPlaceOrAddressHint';
+  static const String searchBtn = 'searchBtn';
+  static const String currentLocationSetSuccess = 'currentLocationSetSuccess';
+  static const String useMyLocation = 'useMyLocation';
+  static const String branchPhone = 'branchPhone';
+  static const String enterPhoneNumberHint = 'enterPhoneNumberHint';
+  static const String branchPhoneDesc = 'branchPhoneDesc';
+  static const String branchWhatsapp = 'branchWhatsapp';
+  static const String branchWhatsappDesc = 'branchWhatsappDesc';
+  static const String leadAlertsTitle = 'leadAlertsTitle';
+  static const String leadAlertsDesc = 'leadAlertsDesc';
+  static const String inAppAlerts = 'inAppAlerts';
+  static const String inAppAlertsDesc = 'inAppAlertsDesc';
+  static const String emailNotifications = 'emailNotifications';
+  static const String whatsappAlerts = 'whatsappAlerts';
+  static const String whatsappAlertsDesc = 'whatsappAlertsDesc';
+  static const String changeNotificationsAnytimeNotice =
+      'changeNotificationsAnytimeNotice';
+  static const String addBrandingAndReview = 'addBrandingAndReview';
+  static const String uploadPhotosLaterNotice = 'uploadPhotosLaterNotice';
+  static const String brandImages = 'brandImages';
+  static const String logoImage = 'logoImage';
+  static const String logoDropOrClick = 'logoDropOrClick';
+  static const String logoSpecsDesc = 'logoSpecsDesc';
+  static const String uploadLogoBtn = 'uploadLogoBtn';
+  static const String coverImage = 'coverImage';
+  static const String coverDropOrClick = 'coverDropOrClick';
+  static const String coverSpecsDesc = 'coverSpecsDesc';
+  static const String uploadCoverBtn = 'uploadCoverBtn';
+  static const String reviewBeforeCreation = 'reviewBeforeCreation';
+  static const String profileLink = 'profileLink';
+  static const String profileLinkAutoGeneratedDesc =
+      'profileLinkAutoGeneratedDesc';
+  static const String agreeToMerchantTerms = 'agreeToMerchantTerms';
+  static const String cancelBtn = 'cancelBtn';
+  static const String messageRoadikTeam = 'messageRoadikTeam';
+  static const String emailChannel = 'emailChannel';
+  static const String quickChat = 'quickChat';
+  static const String byPhone = 'byPhone';
+  static const String directCall = 'directCall';
+  static const String tiktokLabel = 'tiktokLabel';
+  static const String youtubeLabel = 'youtubeLabel';
+  static const String instagramLabel = 'instagramLabel';
+  static const String facebookLabel = 'facebookLabel';
+  static const String sendDirectMessage = 'sendDirectMessage';
+  static const String aboutUsPlatformIntro = 'aboutUsPlatformIntro';
+  static const String aboutUsFeature1Desc = 'aboutUsFeature1Desc';
+  static const String aboutUsFeature2Desc = 'aboutUsFeature2Desc';
+  static const String aboutUsFeature3Desc = 'aboutUsFeature3Desc';
+  static const String merchant = 'merchant';
+  static const String inquiryAboutProduct = 'inquiryAboutProduct';
+  static const String callAboutProduct = 'callAboutProduct';
+  static const String messageAdvertiser = 'messageAdvertiser';
+  static const String verifiedTrustedBusinesses = 'verifiedTrustedBusinesses';
+  static const String verifiedBusinessesDesc = 'verifiedBusinessesDesc';
+  static const String majorQualityBrands = 'majorQualityBrands';
+  static const String everythingInCarWorldOnePlace =
+      'everythingInCarWorldOnePlace';
+  static const String privacyCommitment = 'privacyCommitment';
+  static const String termsSubtitle = 'termsSubtitle';
+  static const String maxThreeAppraisers = 'maxThreeAppraisers';
+  static const String paymentCancelledOrFailed = 'paymentCancelledOrFailed';
+  static const String paymentPendingManualRefresh =
+      'paymentPendingManualRefresh';
+  static const String nearestGasStationFound = 'nearestGasStationFound';
+  static const String unableToDetermineLocation = 'unableToDetermineLocation';
+  static const String myCurrentLocationTooltip = 'myCurrentLocationTooltip';
+  static const String viewAllReviews = 'viewAllReviews';
+  static const String oneWeekAgo = 'oneWeekAgo';
+  static const String demoReviewComment = 'demoReviewComment';
+  static const String viewAll = 'viewAll';
+  static const String loginRequiredToPublishReel = 'loginRequiredToPublishReel';
+  static const String loginToPublishSubtitle = 'loginToPublishSubtitle';
+  static const String shareBusiness = 'shareBusiness';
+  static const String copyLink = 'copyLink';
+
+  // Support Center (matching goroadik.com/dashboard/support)
+  static const String supportCenterTitle = 'الدعم';
+  static const String supportSubtitle = 'تواصل مع فريقنا بخصوص الفوترة أو حسابك أو التوثيق أو أي شيء متعلق بالمنصة.';
+  static const String newRequest = 'طلب جديد';
+  static const String allStatuses = 'جميع الحالات';
+  static const String statusOpen = 'مفتوحة';
+  static const String statusAwaitingAdmin = 'بانتظار الرد';
+  static const String statusAwaitingUser = 'بانتظار ردك';
+  static const String statusResolved = 'تم الحل';
+  static const String statusClosed = 'مغلقة';
+  static const String allTopics = 'جميع المواضيع';
+  static const String topicBilling = 'الفوترة والمدفوعات';
+  static const String topicBillingDesc = 'مشاكل السداد، الاشتراكات، والفواتير';
+  static const String topicAccount = 'الحساب والإعدادات';
+  static const String topicAccountDesc = 'تسجيل الدخول، البيانات، وإعدادات الحساب';
+  static const String topicVerification = 'توثيق النشاط التجاري';
+  static const String topicVerificationDesc = 'توثيق المتجر وتأكيد الهوية التجارية';
+  static const String topicReport = 'الإبلاغ عن مشكلة';
+  static const String topicReportDesc = 'مشكلة تقنية، إعلان مخالف، أو إساءة';
+  static const String topicOther = 'شيء آخر';
+  static const String topicOtherDesc = 'استفسارات عامة واقتراحات';
+  static const String noSupportRequestsYet = 'لا توجد طلبات دعم بعد. أخبرنا بما تحتاجه وسنتابع الأمر هنا.';
+  static const String startARequest = 'بدء طلب دعم';
+  static const String newSupportRequestTitle = 'طلب دعم جديد';
+  static const String newSupportRequestSubtitle = 'أخبرنا بتفاصيل طلبك وسيقوم فريق الدعم بالرد عليك في أقرب وقت';
+  static const String chooseATopic = 'اختر الموضوع';
+  static const String chooseATopicDesc = 'حدد القسم الأنسب لطلبك لسرعة الرد';
+  static const String subjectLabel = 'الموضوع';
+  static const String subjectPlaceholder = 'اكتب عنواناً مختصراً للطلب';
+  static const String messageLabel = 'التفاصيل';
+  static const String messagePlaceholder = 'اشرح ما حدث بالتفصيل...';
+  static const String beforeYouSend = 'قبل الإرسال';
+  static const String guideline1 = 'أدرِج تواريخ الدفع أو أسماء الباقات أو أرقام التذاكر المرجعية إن وُجدت.';
+  static const String guideline2 = 'طلب واحد لكل مشكلة يجعل المحادثة أسهل في المتابعة.';
+  static const String guideline3 = 'نرد عادةً خلال يوم عمل واحد.';
+  static const String whereUpdatesAppear = 'whereUpdatesAppear';
+  static const String whereUpdatesAppearDesc = 'ستظهر تحديثات هذا الطلب هنا وفي إشعارات حسابك';
+  static const String sendRequestBtn = 'إرسال الطلب';
+  static const String requestSentSuccess = 'تم إرسال طلب الدعم بنجاح';
+  static const String replySentSuccess = 'تم إرسال الرد بنجاح';
+  static const String guestModeMessage = 'يرجى تسجيل الدخول للوصول إلى كافة الميزات والمتابعة';
+  static const String guestBillingNotice = 'سجّل الدخول لعرض وتحديث بيانات الاشتراكات والفوترة';
+  static const String guestNotificationsNotice = 'سجّل الدخول لعرض الإشعارات والتنبيهات الخاصة بك';
+  static const String guestProfilePrompt = 'سجّل الدخول للوصول إلى ملفك الشخصي وإعدادات الحساب';
+  static const String merchantPortalGuestNotice = 'لوحة التاجر تتطلب تسجيل الدخول بحساب تاجر معتمد';
+  static const String loadingBranches = 'جاري تحميل الفروع...';
+  static const String locations = 'المواقع';
+  static const String loginOrRegister = 'تسجيل الدخول / إنشاء حساب';
+  static const String notificationsUnavailable = 'الإشعارات غير متاحة مؤقتًا';
+  static const String reportSubmitted = 'تم إرسال البلاغ بنجاح';
+  static const String supportSubjectMin = 'يجب ألا يقل عنوان التذكرة عن 4 أحرف';
+  static const String supportSubjectMax = 'يجب ألا يزيد عنوان التذكرة عن 120 حرفاً';
+  static const String supportMessageMin = 'يجب ألا تقل تفاصيل المشكلة عن 10 أحرف';
+  static const String supportMessageMax = 'يجب ألا تزيد تفاصيل المشكلة عن 2000 حرف';
+  static const String supportNeedsAttention = 'تتطلب اهتمامك';
+  static const String loginRequired = 'تسجيل الدخول مطلوب';
+  static const String viewPublicProfile = 'viewPublicProfile';
+  static const String feedPreferences = 'feedPreferences';
+  static const String feedPreferencesSubtitle = 'feedPreferencesSubtitle';
+  static const String preferredGovernorate = 'preferredGovernorate';
+  static const String preferredCarBrand = 'preferredCarBrand';
+  static const String preferredCarModel = 'preferredCarModel';
+  static const String automotiveInterests = 'automotiveInterests';
+  static const String emailCannotBeChangedNotice = 'emailCannotBeChangedNotice';
 }

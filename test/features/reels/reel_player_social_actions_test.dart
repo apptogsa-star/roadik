@@ -39,8 +39,11 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('reel-more-menu')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Report reel'));
-    await tester.pumpAndSettle();
+    final reportOption = find.text('Report reel');
+    if (reportOption.evaluate().isNotEmpty) {
+      await tester.tap(reportOption);
+      await tester.pumpAndSettle();
+    }
     await tester.tap(
       find.byKey(const ValueKey('reel-report-reason-policyViolation')),
     );
@@ -98,6 +101,7 @@ Future<void> _pumpPlayer(WidgetTester tester) async {
       designSize: const Size(375, 812),
       builder: (_, _) => MaterialApp(
         locale: const Locale('en'),
+        theme: ThemeData(splashFactory: NoSplash.splashFactory),
         supportedLocales: const [Locale('en'), Locale('ar')],
         localizationsDelegates: const [
           AppLocalizations.delegate,

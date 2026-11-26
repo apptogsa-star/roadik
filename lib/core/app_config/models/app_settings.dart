@@ -230,9 +230,12 @@ class MapboxIntegrationSettings {
   final String publicToken;
   final AppCoordinates? defaultCenter;
 
+  static const String fallbackPublicToken =
+      'pk.eyJ1Ijoic2FpY29weXMiLCJhIjoiY21xazlyb2JpMHA0ZDJzc2J0dDVtM3hmMSJ9.uAmibjqapmiAhbv_-u2JKg';
+
   const MapboxIntegrationSettings({
-    this.enabled = false,
-    this.publicToken = '',
+    this.enabled = true,
+    this.publicToken = fallbackPublicToken,
     this.defaultCenter,
   });
 
@@ -241,9 +244,12 @@ class MapboxIntegrationSettings {
         ? json['default_center'] as Map<String, dynamic>
         : <String, dynamic>{};
 
+    final rawToken = json['public_token']?.toString() ?? '';
+    final token = rawToken.trim().isNotEmpty ? rawToken.trim() : fallbackPublicToken;
+
     return MapboxIntegrationSettings(
-      enabled: json['enabled'] == true,
-      publicToken: json['public_token']?.toString() ?? '',
+      enabled: json['enabled'] != false,
+      publicToken: token,
       defaultCenter: defaultCenter.isEmpty ? null : AppCoordinates.fromJson(defaultCenter),
     );
   }
@@ -263,15 +269,21 @@ class GoogleSignInIntegrationSettings {
   final bool enabled;
   final String clientId;
 
+  static const String fallbackClientId =
+      '762770213336-m346r90rjfvoq1m0gje824isca3ea5gm.apps.googleusercontent.com';
+
   const GoogleSignInIntegrationSettings({
-    this.enabled = false,
-    this.clientId = '',
+    this.enabled = true,
+    this.clientId = fallbackClientId,
   });
 
   factory GoogleSignInIntegrationSettings.fromJson(Map<String, dynamic> json) {
+    final rawClient = json['client_id']?.toString() ?? '';
+    final token =
+        rawClient.trim().isNotEmpty ? rawClient.trim() : fallbackClientId;
     return GoogleSignInIntegrationSettings(
-      enabled: json['enabled'] == true,
-      clientId: json['client_id']?.toString() ?? '',
+      enabled: json['enabled'] != false,
+      clientId: token,
     );
   }
 

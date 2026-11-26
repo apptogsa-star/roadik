@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/widgets/custom_dropdown.dart';
 import 'package:roadik/features/merchant_flow/domain/entities/merchant_demo_models.dart';
 import 'package:roadik/features/merchant_flow/presentation/cubit/merchant_demo_cubit.dart';
 import 'package:roadik/features/merchant_flow/presentation/cubit/merchant_demo_state.dart';
@@ -96,7 +98,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
                       _filters(context),
                       SizedBox(height: 14.h),
                       if (state.isLoading && !state.isLoaded)
-                        const Center(child: CircularProgressIndicator())
+                        _buildLeadsListShimmer()
                       else if (leads.isEmpty)
                         _empty(context)
                       else
@@ -112,6 +114,26 @@ class _LeadsScreenState extends State<LeadsScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLeadsListShimmer() {
+    return Shimmer.fromColors(
+      baseColor: const Color(0xFF141720),
+      highlightColor: const Color(0xFF262C3A),
+      child: Column(
+        children: List.generate(
+          4,
+          (index) => Container(
+            height: 96.h,
+            margin: EdgeInsets.only(bottom: 12.h),
+            decoration: BoxDecoration(
+              color: Colors.black,
+              borderRadius: BorderRadius.circular(14.r),
+            ),
+          ),
         ),
       ),
     );
@@ -169,36 +191,29 @@ class _LeadsScreenState extends State<LeadsScreen> {
           ],
         ),
         SizedBox(height: 8.h),
-        DropdownButtonFormField<DemoLeadSource?>(
-          initialValue: _source,
-          dropdownColor: const Color(0xFF1B202B),
-          style: TextStyle(color: Colors.white, fontSize: 12.sp),
-          decoration: InputDecoration(
-            labelText: AppStrings.allLeadSources.tr(context),
-            labelStyle: TextStyle(color: Colors.white60, fontSize: 12.sp),
-            filled: true,
-            fillColor: const Color(0xFF1B202B),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.r),
-              borderSide: BorderSide.none,
-            ),
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: 12.w,
-              vertical: 11.h,
-            ),
+        CustomDropdown<DemoLeadSource?>(
+          value: _source,
+          hint: AppStrings.allLeadSources.tr(context),
+          sheetTitle: AppStrings.allLeadSources.tr(context),
+          fillColor: const Color(0xFF1B202B),
+          borderColor: const Color(0xFF2B3344),
+          borderRadius: BorderRadius.circular(10.r),
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: 14.w,
+            vertical: 12.h,
           ),
-          items: [
-            DropdownMenuItem(
+          roadikItems: [
+            RoadikDropdownItem<DemoLeadSource?>(
               value: null,
-              child: Text(AppStrings.allLeadSources.tr(context)),
+              label: AppStrings.allLeadSources.tr(context),
             ),
-            DropdownMenuItem(
+            RoadikDropdownItem<DemoLeadSource?>(
               value: DemoLeadSource.reel,
-              child: Text(AppStrings.leadSourceReel.tr(context)),
+              label: AppStrings.leadSourceReel.tr(context),
             ),
-            DropdownMenuItem(
+            RoadikDropdownItem<DemoLeadSource?>(
               value: DemoLeadSource.profile,
-              child: Text(AppStrings.leadSourceProfile.tr(context)),
+              label: AppStrings.leadSourceProfile.tr(context),
             ),
           ],
           onChanged: (value) => setState(() => _source = value),

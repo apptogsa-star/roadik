@@ -159,6 +159,7 @@ class FcmService with WidgetsBindingObserver {
   Future<void> onLoginSuccess() async {
     if (!_firebaseAvailable) return;
     try {
+      if (!await isPushEnabledOnServer()) return;
       final settings = await _fcm.requestPermission(
         alert: true,
         badge: true,
@@ -250,16 +251,7 @@ class FcmService with WidgetsBindingObserver {
       return;
     }
 
-    try {
-      // Status is informational: the contract allows token registration while
-      // FCM delivery is temporarily disabled on the server.
-      await _apiClient.get(
-        AppEndPoints.pushStatusEndPoint,
-        options: Options(receiveTimeout: const Duration(seconds: 6)),
-      );
-    } catch (error) {
-      log('Push status check unavailable: $error');
-    }
+    if (!await isPushEnabledOnServer()) return;
 
     try {
       final packageInfo = await PackageInfo.fromPlatform();
@@ -278,6 +270,23 @@ class FcmService with WidgetsBindingObserver {
     }
   }
 
+  Future<bool> isPushEnabledOnServer() async {
+    try {
+      final response = await _apiClient.get(
+        AppEndPoints.pushStatusEndPoint,
+        options: Options(receiveTimeout: const Duration(seconds: 6)),
+      );
+      final body = response.data;
+      if (body is Map) {
+        final data = body['data'];
+        if (data is Map && data['fcm_enabled'] == false) return false;
+      }
+    } catch (error) {
+      log('Push status check unavailable: $error');
+    }
+    return true;
+  }
+
   void _handleForegroundMessage(RemoteMessage message) {
     log('Received foreground FCM message: ${message.data}');
     _foregroundMessages.add(Map<String, dynamic>.from(message.data));
@@ -294,6 +303,10 @@ class FcmService with WidgetsBindingObserver {
 
   void _rememberNotificationTarget(Map<String, dynamic> data) {
     final rawLink = data['deep_link'];
+    if (rawLink is Map) {
+      _pendingDeepLink = Map<String, dynamic>.from(rawLink);
+      return;
+    }
     if (rawLink is String && rawLink.isNotEmpty) {
       try {
         final decoded = jsonDecode(rawLink);

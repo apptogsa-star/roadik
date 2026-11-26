@@ -105,7 +105,7 @@ class ProductQuantitySelector extends StatelessWidget {
     
     final step = isMeasurable ? measurable!.quantityStep : 1.0;
     final minQty = isMeasurable ? measurable!.minOrderQty : 1.0;
-    final maxQty = isMeasurable ? (measurable!.maxOrderQty ?? 100.0) : 100.0;
+    final maxQty = isMeasurable ? measurable!.maxOrderQty : 100.0;
     final sellingUnit = isMeasurable ? measurable!.sellingUnit : '';
     final isFractional = step < 1.0;
 

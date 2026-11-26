@@ -4,10 +4,20 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:video_player/video_player.dart';
 
+enum ReelSocialAction { like, save, follow }
+
+class ReelSocialResult {
+  const ReelSocialResult({required this.active, this.count});
+
+  final bool active;
+  final int? count;
+}
+
 class ReelVideoItem {
   final String id;
   final String videoUrl; // Can be https:// or asset path
   final String thumbnailUrl;
+  final List<String> photoUrls;
   final String authorName;
   final String authorCategory;
   final String title;
@@ -20,11 +30,36 @@ class ReelVideoItem {
   final String? backendReference;
   final String? phoneUrl;
   final bool isDemoData;
+  final bool? canContact;
+  final bool? showVerified;
+  final bool? showFollow;
+  final bool canFollowProvider;
+  final bool initiallyLiked;
+  final bool initiallySaved;
+  final bool initiallyFollowing;
+  final String? businessSlug;
+  final String? sellerPublicId;
+  final String? shareUrl;
+  final String overlayCtaMode;
+  final String? overlayCtaHref;
+  final bool isOwnReel;
+  final String? sellerAvatarUrl;
+  final String? authorCity;
+
+  bool get shouldShowContact => canContact ?? true;
+  bool get shouldShowVerified => showVerified ?? true;
+  bool get shouldShowFollow => showFollow ?? true;
+  bool get isLiveFeedItem => canContact != null;
+  bool get shouldOpenBusiness =>
+      isLiveFeedItem &&
+      overlayCtaMode == 'link' &&
+      businessSlug?.isNotEmpty == true;
 
   const ReelVideoItem({
     required this.id,
     required this.videoUrl,
     required this.thumbnailUrl,
+    this.photoUrls = const [],
     required this.authorName,
     required this.authorCategory,
     required this.title,
@@ -37,6 +72,21 @@ class ReelVideoItem {
     this.backendReference,
     this.phoneUrl,
     this.isDemoData = false,
+    this.canContact,
+    this.showVerified,
+    this.showFollow,
+    this.canFollowProvider = true,
+    this.initiallyLiked = false,
+    this.initiallySaved = false,
+    this.initiallyFollowing = false,
+    this.businessSlug,
+    this.sellerPublicId,
+    this.shareUrl,
+    this.overlayCtaMode = 'detail',
+    this.overlayCtaHref,
+    this.isOwnReel = false,
+    this.sellerAvatarUrl,
+    this.authorCity,
   });
 }
 
@@ -44,7 +94,7 @@ class ReelVideoItem {
 /// Keeps only 3 controllers in memory: [previous (i-1), current (i), next (i+1)]
 /// Pre-downloads the next video chunk into local disk cache to eliminate buffering.
 class ReelCacheService {
-  final DefaultCacheManager _cacheManager = DefaultCacheManager();
+  late final DefaultCacheManager _cacheManager = DefaultCacheManager();
   final Map<int, VideoPlayerController> _controllers = {};
   final Set<int> _initializing = {};
   final Set<int> _failed = {};
@@ -99,6 +149,10 @@ class ReelCacheService {
         _initializing.contains(index)) {
       return;
     }
+    if (reels[index].videoUrl.isEmpty) {
+      _failed.remove(index);
+      return;
+    }
     final existing = _controllers[index];
     if (existing != null) {
       if (index == _activeIndex &&
@@ -143,6 +197,7 @@ class ReelCacheService {
         return;
       }
       await controller.setLooping(true);
+      await controller.setVolume(1.0);
       _controllers[index] = controller;
       if (index == _activeIndex && _playbackEnabled) await controller.play();
       onReady();

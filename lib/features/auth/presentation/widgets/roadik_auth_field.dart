@@ -85,7 +85,7 @@ class _RoadikAuthFieldState extends State<RoadikAuthField> {
             ),
             hintTextDirection: widget.textDirection,
             filled: true,
-            fillColor: const Color(0xFF141720),
+            fillColor: const Color(0xFF0E1117),
             prefixIcon: widget.prefixIcon != null
                 ? Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12.w),

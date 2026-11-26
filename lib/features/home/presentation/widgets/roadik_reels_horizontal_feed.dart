@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/features/reels/presentation/widgets/tiktok_style_reel_player.dart';
 import 'package:roadik/features/reels/data/reel_demo_media.dart';
 import 'package:roadik/features/reels/services/reel_cache_service.dart';
@@ -27,7 +29,7 @@ class RoadikReelItem {
     required this.views,
     required this.duration,
     required this.price,
-    this.tag = 'للبيع',
+    this.tag = AppStrings.forSale,
     this.likes = 22,
   });
 }
@@ -140,26 +142,14 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
                     ),
                     SizedBox(width: 8.w),
                     Expanded(
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: 'أحدث ',
-                              style: TextStyle(
-                                color: isDark
-                                    ? Colors.white
-                                    : AppColors.textPrimaryLight,
-                              ),
-                            ),
-                            const TextSpan(
-                              text: 'الريلز',
-                              style: TextStyle(color: AppColors.roadikRed),
-                            ),
-                          ],
-                        ),
+                      child: Text(
+                        AppStrings.latestReels.tr(context),
                         style: TextStyle(
                           fontSize: 17.sp,
                           fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? Colors.white
+                              : AppColors.textPrimaryLight,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -173,7 +163,7 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
               // Chic Capsule Button: فتح الخلاصة
               Semantics(
                 button: true,
-                label: 'عرض كل الريلز',
+                label: AppStrings.viewAllReels.tr(context),
                 child: GestureDetector(
                   onTap: () => _openReelsAt(context, 0),
                   child: ExcludeSemantics(
@@ -195,7 +185,7 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'عرض الكل',
+                            AppStrings.seeAll.tr(context),
                             style: TextStyle(
                               fontSize: 11.5.sp,
                               fontWeight: FontWeight.bold,
@@ -409,12 +399,42 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
                     ),
                     SizedBox(height: 2.h),
 
-                    // Author / Store
-                    Text(
-                      reel.authorName,
-                      style: TextStyle(color: Colors.white70, fontSize: 10.sp),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    // Author / Store (Tappable to Seller Profile)
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pushNamed(
+                          context,
+                          '/seller',
+                          arguments: {
+                            'public_id': 'seller-${reel.id}',
+                            'name': reel.authorName,
+                            'category': reel.authorCategory,
+                            'is_verified': true,
+                          },
+                        );
+                      },
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.storefront_rounded,
+                            size: 11.sp,
+                            color: AppColors.roadikYellow,
+                          ),
+                          SizedBox(width: 4.w),
+                          Expanded(
+                            child: Text(
+                              reel.authorName,
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 10.sp,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

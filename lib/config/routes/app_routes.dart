@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:roadik/features/onBoarding/on_boarding.dart';
-import '../../features/categories/presentation/pages/category_screen.dart';
+import '../../features/explore/presentation/pages/explore_screen.dart';
 import '../../features/more/about_app/about_app_screen.dart';
 import '../../features/more/about_us/about_us_screen.dart';
 import '../../features/more/partners/our_partners_screen.dart';
 
 import '../../features/more/contact_us/contact_us_screen.dart';
 import '../../features/more/privacy/privacy_screen.dart';
-import '../../features/reels/presentation/pages/merchant_main_shell.dart';
-import '../../features/more/settings/settings_screen.dart';
 import '../../features/main_screen/pages/main_screen.dart';
 import '../../features/auth/presentation/pages/login_screen.dart';
 import '../../features/auth/presentation/pages/register_screen.dart';
@@ -19,35 +17,38 @@ import '../../features/stores/presentation/pages/store_details_screen.dart';
 import '../../features/auth/presentation/pages/verify_email_screen.dart';
 import '../../features/auth/data/models/auth_challenge.dart';
 import '../../features/search/presentation/pages/search_screen.dart';
-
-import '../../features/checkout/presentation/pages/checkout_screen.dart';
-import '../../features/checkout/presentation/pages/payment_webview_screen.dart';
-import '../../features/checkout/presentation/pages/order_success_screen.dart';
 import '../../features/products/presentation/pages/product_details_screen.dart';
 import '../../core/utils/app_strings.dart';
 import '../../features/onBoarding/splash.dart';
-import '../../features/checkout/presentation/pages/location_picker_screen.dart';
-import '../../features/checkout/domain/entities/checkout_entities.dart';
-import '../../features/checkout/presentation/cubit/checkout_cubit.dart';
 import '../../features/more/terms_of_use/terms_of_use_screen.dart';
 import '../../features/products/presentation/cubit/product_details_cubit.dart';
 import '../../injection_container.dart';
 
 import '../../features/more/presentation/pages/faq_screen.dart';
-import '../../features/reels/presentation/pages/reel_publish_screen.dart';
-import '../../features/reels/presentation/pages/plan_and_limits_screen.dart';
 import '../../features/reels/presentation/pages/payment_history_screen.dart';
-import '../../features/reels/presentation/pages/plans_and_pricing_screen.dart';
-import '../../features/reels/presentation/pages/create_business_profile_screen.dart';
-import '../../features/reels/presentation/pages/business_verification_screen.dart';
-import '../../features/reels/presentation/pages/leads_screen.dart';
 import '../../features/notifications/presentation/pages/notifications_screen.dart';
 import '../../features/chat/presentation/pages/chats_list_screen.dart';
 import '../../features/chat/presentation/pages/chat_screen.dart';
-import '../../features/chat/presentation/pages/seller_profile_screen.dart';
-import '../../features/merchant_flow/presentation/pages/my_reels_screen.dart';
-import '../../features/merchant_flow/presentation/pages/merchant_reports_screen.dart';
+import '../../features/chat/presentation/pages/live_seller_profile_screen.dart';
+import '../../features/explore/presentation/pages/live_business_profile_screen.dart';
+import '../../features/explore/presentation/pages/following_businesses_screen.dart';
+import '../../features/merchant_flow/presentation/pages/live_owner_portal_screen.dart';
+import '../../features/reels/presentation/pages/merchant_main_shell.dart';
+import '../../features/merchant_flow/billing/live_billing_screen.dart';
+import '../../features/merchant_flow/business_write/business_write_api.dart';
+import '../../features/merchant_flow/business_write/business_write_screen.dart';
+import '../../features/reels/authoring/live_reel_authoring_screen.dart';
+import '../../features/reels/presentation/pages/saved_reels_screen.dart';
+import '../../features/profile/presentation/pages/profile_screen.dart';
+import '../../features/profile/presentation/pages/edit_profile_screen.dart';
 import '../../features/merchant_flow/presentation/pages/my_service_requests_screen.dart';
+import '../../features/support/data/support_api.dart';
+import '../../features/support/presentation/pages/support_center_screen.dart';
+import '../../features/support/presentation/pages/new_support_request_screen.dart';
+import '../../features/support/presentation/pages/support_ticket_detail_screen.dart';
+import '../../features/support/data/models/support_ticket_model.dart';
+import '../../features/notifications/data/notification_api.dart';
+import '../../config/shared_preference/shared_preference.dart';
 
 class AppRoutes {
   static const String initial = '/';
@@ -58,9 +59,8 @@ class AppRoutes {
   static const String main = '/main';
   static const String admin = '/admin';
   static const String categoryScreen = '/category_screen';
-  static const String settings = '/settings';
-  static const String myOrders = '/my_orders';
   static const String profile = '/profile';
+  static const String editProfile = '/edit_profile';
   static const String privacyPolicy = '/privacy_policy';
   static const String aboutUs = '/about_us';
   static const String ourPartners = '/our_partners';
@@ -69,15 +69,14 @@ class AppRoutes {
   static const String verifyEmail = '/verify_email';
   static const String verifyOtp = '/verify_otp';
   static const String contactUs = '/contact_us';
+  static const String supportCenter = '/support_center';
+  static const String newSupportRequest = '/new_support_request';
+  static const String supportTicketDetail = '/support_ticket_detail';
   static const String search = '/search';
   static const String termsOfUse = '/terms_of_use';
-  static const String checkout = '/checkout';
   static const String productDetails = '/product_details';
   static const String faqs = '/faqs';
-  static const String orderSuccess = '/order_success';
-  static const String paymentWebview = '/payment_webview';
   static const String storeDetails = '/store_details';
-  static const String locationPicker = '/location_picker';
   static const String reelPublish = '/reel_publish';
   static const String planAndLimits = '/plan_and_limits';
   static const String paymentHistory = '/payment_history';
@@ -91,7 +90,10 @@ class AppRoutes {
   static const String sellerProfile = '/seller';
   static const String myReels = '/my_reels';
   static const String merchantReports = '/merchant_reports';
+  static const String followingBusinesses = '/following_businesses';
   static const String myServiceRequests = '/my_service_requests';
+  static const String savedReels = '/saved_reels';
+  static const String businessManagement = '/business_management';
 
   static Route<dynamic>? onGenerateRoute(RouteSettings setting) {
     switch (setting.name) {
@@ -106,36 +108,37 @@ class AppRoutes {
       case onBoarding:
         return MaterialPageRoute(builder: (_) => const OnBoardingScreen());
 
-      case settings:
-        return MaterialPageRoute(builder: (_) => const SettingsScreen());
-      case locationPicker:
-        final args = setting.arguments as Map<String, dynamic>?;
-        return MaterialPageRoute(
-          builder: (_) => LocationPickerScreen(
-            initialLat: args?['lat'],
-            initialLng: args?['lng'],
-          ),
-        );
       case main:
         final args = setting.arguments as Map<String, dynamic>?;
         return MaterialPageRoute(
           builder: (_) => MainScreen(
             initialIndex: args?['initialIndex'] is int
                 ? args!['initialIndex'] as int
-                : 0,
+                : 1,
             initialExploreFocus:
-                args?['initialExploreFocus']?.toString() ?? 'reels',
+                args?['initialExploreFocus']?.toString() ?? 'all',
             initialExploreCategory: args?['initialExploreCategory']?.toString(),
+            initialReelSlug: args?['initialReelSlug']?.toString(),
           ),
         );
 
       case categoryScreen:
-        return MaterialPageRoute(builder: (_) => const CategoryScreen());
+        final catArgs = setting.arguments as Map<String, dynamic>?;
+        return MaterialPageRoute(
+          builder: (_) => ExploreScreen(
+            initialFocus: 'businesses',
+            initialCategorySlug: catArgs?['category_slug']?.toString() ??
+                catArgs?['category']?.toString(),
+          ),
+        );
 
       case profile:
         return MaterialPageRoute(
-          builder: (_) => const MerchantMainShell(initialIndex: 0),
+          builder: (_) => const ProfileScreen(),
         );
+
+      case editProfile:
+        return MaterialPageRoute(builder: (_) => const EditProfileScreen());
 
       case aboutApp:
         return MaterialPageRoute(builder: (_) => const AboutAppScreen());
@@ -149,6 +152,39 @@ class AppRoutes {
 
       case contactUs:
         return MaterialPageRoute(builder: (_) => const ContactUsScreen());
+
+      case supportCenter:
+        return MaterialPageRoute(
+          builder: (_) => SupportCenterScreen(api: sl<SupportApi>()),
+        );
+
+      case newSupportRequest:
+        return MaterialPageRoute(
+          builder: (_) => NewSupportRequestScreen(api: sl<SupportApi>()),
+        );
+
+      case supportTicketDetail:
+        final argument = setting.arguments;
+        if (argument is SupportTicket) {
+          return MaterialPageRoute(
+            builder: (_) => SupportTicketDetailScreen(
+              initialTicket: argument,
+              api: sl<SupportApi>(),
+            ),
+          );
+        } else if (argument is String) {
+          return MaterialPageRoute(
+            builder: (_) => SupportTicketDetailScreen(
+              ticketReference: argument,
+              api: sl<SupportApi>(),
+            ),
+          );
+        }
+        return MaterialPageRoute(
+          builder: (_) => SupportTicketDetailScreen(
+            api: sl<SupportApi>(),
+          ),
+        );
       case splashScreen:
         return MaterialPageRoute(builder: (_) => const SplashScreen());
       case termsOfUse:
@@ -167,14 +203,6 @@ class AppRoutes {
       case search:
         return MaterialPageRoute(builder: (_) => const SearchScreen());
 
-      case checkout:
-        return MaterialPageRoute(
-          builder: (_) => BlocProvider<CheckoutCubit>(
-            create: (_) => sl<CheckoutCubit>(),
-            child: const CheckoutScreen(),
-          ),
-        );
-
       case productDetails:
         final productId = setting.arguments as String;
         return MaterialPageRoute(
@@ -187,18 +215,6 @@ class AppRoutes {
       case faqs:
         return MaterialPageRoute(builder: (_) => const FAQScreen());
 
-      case orderSuccess:
-        final order = setting.arguments as PlaceOrderEntity;
-        return MaterialPageRoute(
-          builder: (_) => OrderSuccessScreen(order: order),
-        );
-
-      case paymentWebview:
-        final url = setting.arguments as String;
-        return MaterialPageRoute(
-          builder: (_) => PaymentWebViewScreen(url: url),
-        );
-
       case storeDetails:
         final storeId = setting.arguments as String;
         return MaterialPageRoute(
@@ -206,36 +222,93 @@ class AppRoutes {
         );
 
       case reelPublish:
-        return MaterialPageRoute(builder: (_) => const ReelPublishScreen());
+        final args = setting.arguments;
+        return MaterialPageRoute(
+          builder: (_) => AppPreferences().isLoggedIn
+              ? LiveReelAuthoringScreen(
+                  reelId: args is Map ? args['reel_id']?.toString() : null,
+                )
+              : const LoginScreen(),
+        );
 
       case planAndLimits:
-        return MaterialPageRoute(builder: (_) => const PlanAndLimitsScreen());
+        return MaterialPageRoute(
+          builder: (_) =>
+              const LiveBillingScreen(initialTab: LiveBillingTab.plans),
+        );
 
       case paymentHistory:
         return MaterialPageRoute(builder: (_) => const PaymentHistoryScreen());
 
       case plansAndPricing:
-        return MaterialPageRoute(builder: (_) => const PlansAndPricingScreen());
-
-      case createBusinessProfile:
+        final billingArgs = setting.arguments is Map
+            ? Map<String, dynamic>.from(setting.arguments as Map)
+            : const <String, dynamic>{};
+        final reelId = billingArgs['reel_id']?.toString();
         return MaterialPageRoute(
-          builder: (_) => const CreateBusinessProfileScreen(),
-        );
-
-      case businessVerification:
-        final args = setting.arguments as Map<String, dynamic>?;
-        return MaterialPageRoute(
-          builder: (_) => BusinessVerificationScreen(
-            businessType: args?['businessType'] ?? 'مركز تلميع وبوليش',
-            businessName: args?['businessName'] ?? 'مركزك التجاري',
+          builder: (_) => LiveBillingScreen(
+            reelId: reelId,
+            initialTab: reelId == null
+                ? LiveBillingTab.plans
+                : LiveBillingTab.reelBoost,
           ),
         );
 
+      case createBusinessProfile:
+        return MaterialPageRoute(
+          builder: (_) => AppPreferences().isLoggedIn
+              ? BusinessWriteScreen(api: sl<BusinessWriteApi>())
+              : const LoginScreen(),
+        );
+
+      case businessVerification:
+        return MaterialPageRoute(
+          builder: (_) => AppPreferences().isLoggedIn
+              ? BusinessWriteScreen(
+                  api: sl<BusinessWriteApi>(),
+                  initialTab: 2,
+                )
+              : const LoginScreen(),
+        );
+
+      case savedReels:
+        return MaterialPageRoute(builder: (_) => const SavedReelsScreen());
+
+      case businessManagement:
+        final bArgs = setting.arguments is Map
+            ? Map<String, dynamic>.from(setting.arguments as Map)
+            : const <String, dynamic>{};
+        final initialTab = bArgs['tab'] is int ? bArgs['tab'] as int : 0;
+        return MaterialPageRoute(
+          builder: (_) => AppPreferences().isLoggedIn
+              ? BusinessWriteScreen(
+                  api: sl<BusinessWriteApi>(),
+                  initialTab: initialTab,
+                )
+              : const LoginScreen(),
+        );
+
       case leads:
-        return MaterialPageRoute(builder: (_) => const LeadsScreen());
+        final leadArgs = setting.arguments is Map
+            ? Map<String, dynamic>.from(setting.arguments as Map)
+            : const <String, dynamic>{};
+        return MaterialPageRoute(
+          builder: (_) => AppPreferences().isLoggedIn
+              ? LiveOwnerPortalScreen(
+                  section: OwnerPortalSection.leads,
+                  initialLeadReference:
+                      (leadArgs['lead_id'] ??
+                              leadArgs['id'] ??
+                              leadArgs['reference'])
+                          ?.toString(),
+                )
+              : const LoginScreen(),
+        );
 
       case notifications:
-        return MaterialPageRoute(builder: (_) => const NotificationsScreen());
+        return MaterialPageRoute(
+          builder: (_) => NotificationsScreen(api: sl<NotificationApi>()),
+        );
 
       case chatsList:
         return MaterialPageRoute(builder: (_) => const ChatsListScreen());
@@ -251,31 +324,45 @@ class AppRoutes {
 
       case sellerProfile:
         final args = setting.arguments as Map<String, dynamic>?;
+        final businessSlug = args?['business_slug']?.toString();
+        if (businessSlug != null && businessSlug.isNotEmpty) {
+          return MaterialPageRoute(
+            builder: (_) => LiveBusinessProfileScreen(slug: businessSlug),
+          );
+        }
         final publicId =
             args?['public_id']?.toString() ??
             args?['seller']?.toString() ??
             args?['id']?.toString() ??
             '';
         return MaterialPageRoute(
-          builder: (_) => SellerProfileScreen(
+          builder: (_) => LiveSellerProfileScreen(
             publicId: publicId,
-            sellerName: args?['name']?.toString(),
+            name: args?['name']?.toString() ?? 'Roadik',
             category: args?['category']?.toString(),
-            categoryId: args?['category_id']?.toString(),
             city: args?['city']?.toString(),
-            rating: args?['rating']?.toString(),
-            reviews: args?['reviews']?.toString(),
-            isVerified:
-                args?['is_verified'] == true ||
-                args?['is_verified']?.toString().toLowerCase() == 'true',
+            phoneUrl: args?['phone_url']?.toString(),
           ),
         );
 
       case myReels:
-        return MaterialPageRoute(builder: (_) => const MyReelsScreen());
+        return MaterialPageRoute(
+          builder: (_) => AppPreferences().isLoggedIn
+              ? const LiveOwnerPortalScreen(section: OwnerPortalSection.reels)
+              : const LoginScreen(),
+        );
 
       case merchantReports:
-        return MaterialPageRoute(builder: (_) => const MerchantReportsScreen());
+        return MaterialPageRoute(
+          builder: (_) => AppPreferences().isLoggedIn
+              ? const MerchantMainShell(initialIndex: 0)
+              : const LoginScreen(),
+        );
+
+      case followingBusinesses:
+        return MaterialPageRoute(
+          builder: (_) => const FollowingBusinessesScreen(),
+        );
 
       case myServiceRequests:
         return MaterialPageRoute(

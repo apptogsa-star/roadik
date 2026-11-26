@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_reels_horizontal_feed.dart';
 import 'package:roadik/features/home/presentation/widgets/explore_car_brands_section.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_categories_grid.dart';
@@ -47,8 +48,8 @@ void main() {
       await tester.pump();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('الرئيسية'), findsOneWidget);
-      expect(find.text('الشات'), findsOneWidget);
+      expect(find.text(AppStrings.home), findsOneWidget);
+      expect(find.text(AppStrings.explore), findsOneWidget);
     });
   }
 
@@ -84,7 +85,10 @@ void main() {
     await tester.pumpWidget(
       ScreenUtilInit(
         designSize: const Size(375, 812),
-        builder: (_, _) => const MaterialApp(home: ExploreScreen()),
+        builder: (_, _) => MaterialApp(
+          theme: ThemeData(splashFactory: NoSplash.splashFactory),
+          home: const ExploreScreen(),
+        ),
       ),
     );
     await tester.pump();
@@ -127,8 +131,9 @@ void main() {
     await tester.pumpWidget(
       ScreenUtilInit(
         designSize: const Size(375, 812),
-        builder: (_, _) => const MaterialApp(
-          home: ExploreScreen(initialVehicleBrand: 'Toyota'),
+        builder: (_, _) => MaterialApp(
+          theme: ThemeData(splashFactory: NoSplash.splashFactory),
+          home: const ExploreScreen(initialVehicleBrand: 'Toyota'),
         ),
       ),
     );

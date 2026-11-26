@@ -1,72 +1,78 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/features/merchant_flow/domain/entities/merchant_demo_models.dart';
 import 'package:roadik/features/merchant_flow/presentation/cubit/merchant_demo_cubit.dart';
 import 'package:roadik/features/merchant_flow/presentation/cubit/merchant_demo_state.dart';
-import 'package:roadik/features/reels/presentation/widgets/roadik_top_header.dart';
+import 'package:roadik/core/widgets/main_appbar.dart';
 
 class MyServiceRequestsScreen extends StatelessWidget {
   const MyServiceRequestsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFF0C0E12),
-    body: SafeArea(
-      child: Column(
-        children: [
-          const RoadikTopHeader(showBack: true),
-          Expanded(
-            child: BlocBuilder<MerchantDemoCubit, MerchantDemoState>(
-              builder: (context, state) {
-                final requests =
-                    state.leads.where((lead) => lead.isCustomerRequest).toList()
-                      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-                return ListView(
-                  padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
-                  children: [
-                    Text(
-                      AppStrings.myServiceRequests.tr(context),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 6.h),
-                    Text(
-                      AppStrings.demoDataNotice.tr(context),
-                      style: TextStyle(color: Colors.white54, fontSize: 11.sp),
-                    ),
-                    SizedBox(height: 14.h),
-                    if (state.isLoading && !state.isLoaded)
-                      const Center(child: CircularProgressIndicator())
-                    else if (requests.isEmpty)
-                      Padding(
-                        padding: EdgeInsets.symmetric(vertical: 42.h),
-                        child: Center(
-                          child: Text(
-                            AppStrings.noServiceRequests.tr(context),
-                            style: const TextStyle(color: Colors.white60),
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+
+    return Scaffold(
+      backgroundColor: colors.surface,
+      appBar: MainAppbar(
+        title: AppStrings.myServiceRequests.tr(context),
+        backBtn: true,
+        showBottomBorder: true,
+      ),
+      body: SafeArea(
+        child: BlocBuilder<MerchantDemoCubit, MerchantDemoState>(
+          builder: (context, state) {
+            final requests =
+                state.leads.where((lead) => lead.isCustomerRequest).toList()
+                  ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+            return ListView(
+              padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 24.h),
+              children: [
+                if (state.isLoading && !state.isLoaded)
+                  Shimmer.fromColors(
+                    baseColor: const Color(0xFF141720),
+                    highlightColor: const Color(0xFF262C3A),
+                    child: Column(
+                      children: List.generate(
+                        3,
+                        (index) => Container(
+                          height: 100.h,
+                          margin: EdgeInsets.only(bottom: 12.h),
+                          decoration: BoxDecoration(
+                            color: Colors.black,
+                            borderRadius: BorderRadius.circular(14.r),
                           ),
                         ),
-                      )
-                    else
-                      ...requests.map(
-                        (request) => _RequestCard(request: request),
                       ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
+                    ),
+                  )
+                else if (requests.isEmpty)
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 42.h),
+                    child: Center(
+                      child: Text(
+                        AppStrings.noServiceRequests.tr(context),
+                        style: TextStyle(color: colors.textSecondary),
+                      ),
+                    ),
+                  )
+                else
+                  ...requests.map(
+                    (request) => _RequestCard(request: request),
+                  ),
+              ],
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _RequestCard extends StatelessWidget {
@@ -273,8 +279,9 @@ class _RequestCard extends StatelessWidget {
       review: result.$2,
     );
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
+    AppToast.showSuccess(
       context,
-    ).showSnackBar(SnackBar(content: Text(AppStrings.ratingSaved.tr(context))));
+      AppStrings.ratingSaved.tr(context),
+    );
   }
 }

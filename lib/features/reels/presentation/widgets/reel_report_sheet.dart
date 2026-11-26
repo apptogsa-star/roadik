@@ -3,18 +3,54 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/features/reels/data/feed_api.dart';
 import 'package:roadik/features/reels/domain/reel_report.dart';
+import 'package:roadik/injection_container.dart';
 
 class ReelReportSheet extends StatefulWidget {
-  const ReelReportSheet({super.key});
+  final ContentReportTarget target;
+  final String? targetTitle;
+  final String? targetDescription;
+  final FeedApi? feedApi;
+
+  const ReelReportSheet({
+    super.key,
+    this.target = ContentReportTarget.reel,
+    this.targetTitle,
+    this.targetDescription,
+    this.feedApi,
+  });
 
   @override
   State<ReelReportSheet> createState() => _ReelReportSheetState();
 }
 
+typedef ContentReportSheet = ReelReportSheet;
+
 class _ReelReportSheetState extends State<ReelReportSheet> {
   final TextEditingController _detailsController = TextEditingController();
   ReelReportReason? _reason;
+  String? _rawReasonKey;
+  List<ReportReasonItem> _dynamicReasons = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchDynamicReasons();
+  }
+
+  Future<void> _fetchDynamicReasons() async {
+    try {
+      final api = widget.feedApi ??
+          (sl.isRegistered<FeedApi>() ? sl<FeedApi>() : null);
+      if (api != null) {
+        final reasons = await api.getReportReasons();
+        if (mounted && reasons.isNotEmpty) {
+          setState(() => _dynamicReasons = reasons);
+        }
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -31,109 +67,174 @@ class _ReelReportSheetState extends State<ReelReportSheet> {
     ReelReportReason.other => AppStrings.reportOther,
   };
 
+  String _reasonLabel(ReelReportReason reason, BuildContext context) {
+    for (final dyn in _dynamicReasons) {
+      if (dyn.key == reason.apiValue && dyn.label.trim().isNotEmpty) {
+        return dyn.label;
+      }
+    }
+    return _label(reason).tr(context);
+  }
+
+  String get _title => widget.targetTitle ?? switch (widget.target) {
+    ContentReportTarget.reel => AppStrings.reportReel,
+    ContentReportTarget.business => AppStrings.reportBusiness,
+    ContentReportTarget.seller => AppStrings.reportSeller,
+  };
+
+  String get _description => widget.targetDescription ?? switch (widget.target) {
+    ContentReportTarget.reel => AppStrings.reportReelDescription,
+    ContentReportTarget.business => AppStrings.reportBusinessDescription,
+    ContentReportTarget.seller => AppStrings.reportSellerDescription,
+  };
+
   @override
   Widget build(BuildContext context) {
     final draft = ReelReportDraft(
       reason: _reason,
+      rawReason: _rawReasonKey,
       details: _detailsController.text.trim(),
     );
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = isDark ? Colors.white : const Color(0xFF171A20);
+    final c = AppColors.of(context);
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(18.w, 8.h, 18.w, 16.h),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 38.w,
-                  height: 4.h,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade500,
-                    borderRadius: BorderRadius.circular(8.r),
+    return Material(
+      color: c.surface,
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(18.w, 8.h, 18.w, 16.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38.w,
+                    height: 4.h,
+                    decoration: BoxDecoration(
+                      color: c.borderLight,
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
                   ),
                 ),
-              ),
-              SizedBox(height: 18.h),
-              Text(
-                AppStrings.reportReel.tr(context),
-                style: TextStyle(
-                  color: foreground,
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(height: 5.h),
-              Text(
-                AppStrings.reportReelDescription.tr(context),
-                style: TextStyle(
-                  color: foreground.withValues(alpha: .65),
-                  fontSize: 12.sp,
-                ),
-              ),
-              SizedBox(height: 12.h),
-              Text(
-                AppStrings.reportReasonRequired.tr(context),
-                style: TextStyle(
-                  color: foreground,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              SizedBox(height: 4.h),
-              RadioGroup<ReelReportReason>(
-                groupValue: _reason,
-                onChanged: (value) => setState(() => _reason = value),
-                child: Column(
-                  children: ReelReportReason.values.map((reason) {
-                    return RadioListTile<ReelReportReason>(
-                      key: ValueKey('reel-report-reason-${reason.name}'),
-                      value: reason,
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      activeColor: AppColors.roadikRed,
-                      title: Text(
-                        _label(reason).tr(context),
-                        style: TextStyle(color: foreground, fontSize: 13.sp),
+                SizedBox(height: 12.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _title.tr(context),
+                        style: TextStyle(
+                          color: c.textPrimary,
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    );
-                  }).toList(),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.close_rounded, color: c.textMuted, size: 22.r),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
                 ),
-              ),
-              TextField(
-                key: const ValueKey('reel-report-details'),
-                controller: _detailsController,
-                maxLines: 3,
-                maxLength: 300,
-                style: TextStyle(color: foreground, fontSize: 13.sp),
-                decoration: InputDecoration(
-                  labelText: AppStrings.reportDetailsOptional.tr(context),
-                  border: const OutlineInputBorder(),
-                  isDense: true,
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
-              SizedBox(height: 10.h),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  key: const ValueKey('reel-report-submit'),
-                  onPressed: draft.canSubmit
-                      ? () => Navigator.pop(context, draft)
-                      : null,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.roadikRed,
-                    foregroundColor: Colors.white,
-                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                SizedBox(height: 5.h),
+                Text(
+                  _description.tr(context),
+                  style: TextStyle(
+                    color: c.textMuted,
+                    fontSize: 12.sp,
                   ),
-                  child: Text(AppStrings.submitReport.tr(context)),
                 ),
-              ),
-            ],
+                SizedBox(height: 12.h),
+                Text(
+                  AppStrings.reportReasonRequired.tr(context),
+                  style: TextStyle(
+                    color: c.textPrimary,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                RadioGroup<ReelReportReason>(
+                  groupValue: _reason,
+                  onChanged: (value) {
+                    setState(() {
+                      _reason = value;
+                      _rawReasonKey = value?.apiValue;
+                    });
+                  },
+                  child: Column(
+                    children: ReelReportReason.values.map((reason) {
+                      return RadioListTile<ReelReportReason>(
+                        key: ValueKey('reel-report-reason-${reason.name}'),
+                        value: reason,
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        activeColor: AppColors.roadikYellow,
+                        title: Text(
+                          _reasonLabel(reason, context),
+                          style: TextStyle(color: c.textPrimary, fontSize: 13.sp),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                TextField(
+                  key: const ValueKey('reel-report-details'),
+                  controller: _detailsController,
+                  maxLines: 3,
+                  maxLength: 1000,
+                  style: TextStyle(color: c.textPrimary, fontSize: 13.sp),
+                  decoration: InputDecoration(
+                    labelText: AppStrings.reportDetailsOptional.tr(context),
+                    labelStyle: TextStyle(color: c.textMuted),
+                    filled: true,
+                    fillColor: c.inputBg,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10.r),
+                      borderSide: BorderSide(color: c.inputBorder),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10.r),
+                      borderSide: BorderSide(color: c.inputBorder),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10.r),
+                      borderSide: const BorderSide(color: AppColors.roadikYellow),
+                    ),
+                    isDense: true,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+                SizedBox(height: 12.h),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    key: const ValueKey('reel-report-submit'),
+                    onPressed: draft.canSubmit
+                        ? () => Navigator.pop(context, draft)
+                        : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.roadikYellow,
+                      foregroundColor: const Color(0xFF18181B),
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    child: Text(
+                      AppStrings.submitReport.tr(context),
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -14,39 +14,87 @@ import 'auth_state.dart';
 class AuthCubit extends Cubit<AuthState> {
   final AuthRepository authRepository;
   final FcmService fcmService;
+  DateTime? _otpCooldownUntil;
+
+  int get otpCooldownRemainingSeconds {
+    final until = _otpCooldownUntil;
+    if (until == null) return 0;
+    final remainingMs = until.difference(DateTime.now()).inMilliseconds;
+    return remainingMs > 0 ? (remainingMs + 999) ~/ 1000 : 0;
+  }
+
+  bool _rejectDuringCooldown() {
+    final seconds = otpCooldownRemainingSeconds;
+    if (seconds == 0) return false;
+    emit(AuthError(AppStrings.otpRateLimited, retryAfterSeconds: seconds));
+    return true;
+  }
+
+  void _recordRateLimit(Failure failure) {
+    if (failure is AuthFailure && failure.statusCode == 429) {
+      _otpCooldownUntil = DateTime.now().add(
+        Duration(seconds: failure.retryAfterSeconds ?? 60),
+      );
+    }
+  }
 
   AuthCubit({required this.authRepository, required this.fcmService})
     : super(AuthInitial());
 
   Future<void> requestOtp(AuthChallenge challenge) async {
+    if (_rejectDuringCooldown()) return;
     emit(AuthLoading());
     final result = await authRepository.requestOtp(challenge);
-    result.fold(
-      (failure) =>
-          emit(AuthError(_messageFor(failure, challenge, methodRequest: true))),
-      (_) => emit(AuthNeedVerification(challenge)),
-    );
+    result.fold((failure) {
+      _recordRateLimit(failure);
+      emit(
+        AuthError(
+          _messageFor(failure, challenge, methodRequest: true),
+          unavailableChannel: _unavailableChannel(failure, challenge),
+          retryAfterSeconds: otpCooldownRemainingSeconds == 0
+              ? null
+              : otpCooldownRemainingSeconds,
+        ),
+      );
+    }, (_) => emit(AuthNeedVerification(challenge)));
   }
 
   Future<void> resendOtp(AuthChallenge challenge) async {
+    if (_rejectDuringCooldown()) return;
     emit(AuthLoading());
     final result = await authRepository.requestOtp(challenge);
-    result.fold(
-      (failure) =>
-          emit(AuthError(_messageFor(failure, challenge, methodRequest: true))),
-      (_) => emit(const AuthOtpResent()),
-    );
+    result.fold((failure) {
+      _recordRateLimit(failure);
+      emit(
+        AuthError(
+          _messageFor(failure, challenge, methodRequest: true),
+          unavailableChannel: _unavailableChannel(failure, challenge),
+          retryAfterSeconds: otpCooldownRemainingSeconds == 0
+              ? null
+              : otpCooldownRemainingSeconds,
+        ),
+      );
+    }, (_) => emit(const AuthOtpResent()));
   }
 
   Future<void> verifyOtp(AuthChallenge challenge, String otp) async {
+    if (_rejectDuringCooldown()) return;
     emit(AuthLoading());
     final result = await authRepository.verifyOtp(challenge, otp);
     result.fold(
       (failure) {
+        _recordRateLimit(failure);
         if (failure.message == 'invalid_otp') {
           emit(const AuthError(AppStrings.invalidOtp));
         } else {
-          emit(AuthError(failure.message));
+          emit(
+            AuthError(
+              failure.message,
+              retryAfterSeconds: otpCooldownRemainingSeconds == 0
+                  ? null
+                  : otpCooldownRemainingSeconds,
+            ),
+          );
         }
       },
       (loginResult) async {
@@ -68,9 +116,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   Future<bool> restoreSession() async {
     final preferences = AppPreferences();
-    if (!preferences.isLoggedIn ||
-        preferences.token == null ||
-        preferences.token!.isEmpty) {
+    if (preferences.token == null || preferences.token!.isEmpty) {
       return false;
     }
 
@@ -108,6 +154,25 @@ class AuthCubit extends Cubit<AuthState> {
     );
   }
 
+  /// Refreshes the authenticated user after account-level changes such as
+  /// creating a business profile, without showing the login loading state.
+  Future<void> refreshCurrentUser() async {
+    if (AppPreferences().token?.isNotEmpty != true) return;
+    final result = await authRepository.getCurrentUser();
+    await result.fold<Future<void>>((_) async {}, (user) async {
+      final refreshed = user.copyWith(token: AppPreferences().token);
+      await AppPreferences().saveUserData(
+        name: refreshed.name,
+        email: refreshed.email,
+        phone: refreshed.phone,
+        image: refreshed.image,
+        role: refreshed.role.toLowerCase(),
+        token: refreshed.token,
+      );
+      if (!isClosed) emit(Authenticated(refreshed));
+    });
+  }
+
   Future<void> logout() async {
     emit(AuthLoading());
     await fcmService.unregisterOnLogout();
@@ -120,13 +185,20 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> signInWithGoogle() async {
     emit(AuthLoading());
     final result = await authRepository.signInWithGoogle();
-    result.fold((failure) => emit(AuthError(failure.message)), (
-      loginResult,
-    ) async {
-      if (loginResult is LoginSuccess) {
-        await _completeLogin(loginResult);
-      }
-    });
+    result.fold(
+      (failure) => emit(
+        AuthError(
+          failure.message,
+          unavailableGoogle:
+              failure is AuthFailure && failure.statusCode == 403,
+        ),
+      ),
+      (loginResult) async {
+        if (loginResult is LoginSuccess) {
+          await _completeLogin(loginResult);
+        }
+      },
+    );
   }
 
   Future<void> _completeLogin(LoginSuccess result) async {
@@ -138,6 +210,7 @@ class AuthCubit extends Cubit<AuthState> {
       role: result.user.role.toLowerCase(),
       image: result.user.image,
       token: result.user.token,
+      hasBusinessProfile: result.user.hasBusinessProfile,
     );
     await preferences.clearExpiredGuestToken();
     await preferences.setGuestMode(false);
@@ -161,5 +234,16 @@ class AuthCubit extends Cubit<AuthState> {
       }
     }
     return failure.message;
+  }
+
+  AuthChannel? _unavailableChannel(Failure failure, AuthChallenge challenge) {
+    if (failure is! AuthFailure) return null;
+    if (challenge.isEmail && failure.statusCode == 403) {
+      return AuthChannel.email;
+    }
+    if (!challenge.isEmail && failure.statusCode == 503) {
+      return AuthChannel.whatsapp;
+    }
+    return null;
   }
 }

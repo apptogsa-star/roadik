@@ -7,7 +7,9 @@ import '../utils/app_colors.dart';
 extension ThemeContext on BuildContext {
   ThemeData get theme => Theme.of(this);
   TextTheme get text => theme.textTheme;
-  ColorScheme get colors => theme.colorScheme;
+  ColorScheme get colorScheme => theme.colorScheme;
+  RoadikThemeColors get colors => RoadikThemeColors.of(this);
+  bool get isDark => theme.brightness == Brightness.dark;
   AppColorsExtension get customColors => theme.extension<AppColorsExtension>()!;
   double get horizontalPadding => 10.0.w;
 }
@@ -16,46 +18,46 @@ class AppTheme {
   static Color get _lightPrimary =>
       AppBootstrapService.instance.settings.lightTheme?.primaryColor ??
       AppBootstrapService.instance.settings.primaryColor ??
-      AppColors.primary;
+      AppColors.roadikRed;
   static Color get _lightSecondary =>
       AppBootstrapService.instance.settings.lightTheme?.secondaryColor ??
       AppBootstrapService.instance.settings.secondaryColor ??
-      _lightPrimary;
+      AppColors.roadikYellow;
   static Color get _lightBackground =>
       AppBootstrapService.instance.settings.lightTheme?.backgroundColor ??
       AppBootstrapService.instance.settings.backgroundColor ??
-      AppColors.white;
+      const Color(0xFFF8F9FA);
   static Color get _lightSurface =>
       AppBootstrapService.instance.settings.lightTheme?.surfaceColor ??
       AppBootstrapService.instance.settings.surfaceColor ??
-      AppColors.white;
+      Colors.white;
   static Color get _lightAppBar =>
       AppBootstrapService.instance.settings.lightTheme?.appBarColor ??
       AppBootstrapService.instance.settings.appBarColor ??
-      AppColors.white;
+      const Color(0xFFF8F9FA);
   static Color get _lightText =>
-      AppBootstrapService.instance.settings.lightTheme?.textColor ?? AppColors.textPrimaryLight;
+      AppBootstrapService.instance.settings.lightTheme?.textColor ?? const Color(0xFF111827);
 
   static Color get _darkPrimary =>
       AppBootstrapService.instance.settings.darkTheme?.primaryColor ??
       AppBootstrapService.instance.settings.primaryColor ??
-      AppColors.primary;
+      AppColors.roadikRed;
   static Color get _darkSecondary =>
       AppBootstrapService.instance.settings.darkTheme?.secondaryColor ??
       AppBootstrapService.instance.settings.secondaryColor ??
-      _darkPrimary;
+      AppColors.roadikYellow;
   static Color get _darkBackground =>
-      AppBootstrapService.instance.settings.darkTheme?.backgroundColor ?? AppColors.backgroundDark;
+      AppBootstrapService.instance.settings.darkTheme?.backgroundColor ?? const Color(0xFF0E1116);
   static Color get _darkSurface =>
       AppBootstrapService.instance.settings.darkTheme?.surfaceColor ??
       AppBootstrapService.instance.settings.surfaceColor ??
-      AppColors.surfaceDark;
+      const Color(0xFF161922);
   static Color get _darkAppBar =>
       AppBootstrapService.instance.settings.darkTheme?.appBarColor ??
       AppBootstrapService.instance.settings.appBarColor ??
-      _darkSurface;
+      const Color(0xFF0E1116);
   static Color get _darkText =>
-      AppBootstrapService.instance.settings.darkTheme?.textColor ?? AppColors.textPrimaryDark;
+      AppBootstrapService.instance.settings.darkTheme?.textColor ?? Colors.white;
 
   static ThemeData get light => ThemeData(
         useMaterial3: true,

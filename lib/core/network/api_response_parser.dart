@@ -25,6 +25,7 @@ class ApiResponseParser {
         statusCode: response.statusCode,
         message: envelope.message.isNotEmpty ? envelope.message : fallbackMessage,
         errors: envelope.errors,
+        meta: envelope.meta,
       );
     }
     if (envelope.data == null) {
@@ -32,6 +33,7 @@ class ApiResponseParser {
         statusCode: response.statusCode,
         message: fallbackMessage,
         errors: envelope.errors,
+        meta: envelope.meta,
       );
     }
     return envelope.data as T;
@@ -55,6 +57,9 @@ class ApiResponseParser {
       statusCode: response?.statusCode,
       message: payload['message']?.toString() ?? error.message ?? fallbackMessage,
       errors: payload['errors'],
+      meta: payload['meta'] is Map
+          ? Map<String, dynamic>.from(payload['meta'] as Map)
+          : null,
     );
   }
 

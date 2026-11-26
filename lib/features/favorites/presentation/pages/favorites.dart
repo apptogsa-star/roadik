@@ -31,9 +31,10 @@ class _FavoritesPageState extends State<FavoritesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar:MainAppbar(
+      appBar: MainAppbar(
         title: AppStrings.fav.tr(context),
         backBtn: false,
+        showBottomBorder: true,
       ),
       body: const FavoritesBody(),
     );

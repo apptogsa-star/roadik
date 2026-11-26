@@ -1,9 +1,12 @@
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/features/explore/presentation/pages/explore_screen.dart';
 
 class EmergencyQuickDialFab extends StatefulWidget {
   const EmergencyQuickDialFab({super.key});
@@ -176,7 +179,7 @@ class _EmergencyQuickDialFabState extends State<EmergencyQuickDialFab>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'طوارئ الطريق السريعة (24/7)',
+                                    AppStrings.roadsideEmergency247.tr(context),
                                     style: context.text.titleMedium?.copyWith(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 14.5.sp,
@@ -185,7 +188,7 @@ class _EmergencyQuickDialFabState extends State<EmergencyQuickDialFab>
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   Text(
-                                    'اختر الخدمة الفورية لتوجيه أقرب فريق لموقعك',
+                                    AppStrings.roadsideEmergencySubtitle.tr(context),
                                     style: TextStyle(
                                       fontSize: 10.5.sp,
                                       color: Colors.grey,
@@ -213,9 +216,9 @@ class _EmergencyQuickDialFabState extends State<EmergencyQuickDialFab>
                     icon: Icons.local_gas_station_rounded,
                     iconBg: AppColors.roadikYellow,
                     iconColor: Colors.black87,
-                    title: 'طلب وقود طوارئ',
-                    subtitle: 'توصيل بنزين 92 أو 95 حتى موقعك فوراً',
-                    badgeText: 'أسرع استجابة',
+                    title: AppStrings.requestEmergencyFuel.tr(context),
+                    subtitle: AppStrings.requestEmergencyFuelSubtitle.tr(context),
+                    badgeText: AppStrings.fastestResponse.tr(context),
                     badgeColor: AppColors.roadikRed,
                     isDark: isDark,
                     onTap: () {
@@ -231,17 +234,19 @@ class _EmergencyQuickDialFabState extends State<EmergencyQuickDialFab>
                     icon: Icons.minor_crash_rounded,
                     iconBg: AppColors.roadikRed,
                     iconColor: Colors.white,
-                    title: 'طلب ونش إنقاذ',
-                    subtitle: 'سحب آمن لسيارتك لأقرب ورشة أو مركز صيانة',
-                    badgeText: 'متاح 24 ساعة',
+                    title: AppStrings.requestTowingTruck.tr(context),
+                    subtitle: AppStrings.requestTowingTruckSubtitle.tr(context),
+                    badgeText: AppStrings.available24Hours.tr(context),
                     badgeColor: AppColors.roadikYellow,
                     isDark: isDark,
                     onTap: () {
                       Navigator.pop(ctx);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'جاري تحديد موقعك وتوجيه أقرب ونش إنقاذ...',
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ExploreScreen(
+                            initialCategorySlug: 'towing',
+                            initialFocus: 'businesses',
                           ),
                         ),
                       );
@@ -255,38 +260,46 @@ class _EmergencyQuickDialFabState extends State<EmergencyQuickDialFab>
                     icon: Icons.battery_charging_full_rounded,
                     iconBg: Colors.green,
                     iconColor: Colors.white,
-                    title: 'شحن أو تبديل بطارية',
-                    subtitle: 'وصلة شحن سريعة أو بطارية جديدة بضمان معتمد',
-                    badgeText: 'فحص فوري',
+                    title: AppStrings.batteryJumpOrReplace.tr(context),
+                    subtitle: AppStrings.batteryJumpOrReplaceSubtitle.tr(context),
+                    badgeText: AppStrings.instantCheck.tr(context),
                     badgeColor: Colors.green,
                     isDark: isDark,
                     onTap: () {
                       Navigator.pop(ctx);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('جاري إرسال فني فحص وشحن البطارية...'),
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ExploreScreen(
+                            initialCategorySlug: 'mobile-battery',
+                            initialFocus: 'businesses',
+                          ),
                         ),
                       );
                     },
                   ),
                   SizedBox(height: 10.h),
 
-                  // 4. إصلاح وتغيير إطارات
+                  // 4. إصلاح وتغيير إطارات (بنشر متنقل)
                   _buildQuickActionTile(
                     context,
                     icon: Icons.tire_repair_rounded,
                     iconBg: Colors.orange,
                     iconColor: Colors.white,
-                    title: 'إصلاح وتغيير إطارات',
-                    subtitle: 'تركيب الاستبن أو إصلاح ونفخ في مكانك',
-                    badgeText: 'خدمة سريعة',
+                    title: AppStrings.tireRepairAndChange.tr(context),
+                    subtitle: AppStrings.tireRepairAndChangeSubtitle.tr(context),
+                    badgeText: AppStrings.quickService.tr(context),
                     badgeColor: Colors.orange,
                     isDark: isDark,
                     onTap: () {
                       Navigator.pop(ctx);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('جاري إرسال فني إصلاح الإطارات...'),
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ExploreScreen(
+                            initialCategorySlug: 'flat-tire',
+                            initialFocus: 'businesses',
+                          ),
                         ),
                       );
                     },
@@ -316,7 +329,7 @@ class _EmergencyQuickDialFabState extends State<EmergencyQuickDialFab>
                             ),
                             SizedBox(width: 8.w),
                             Text(
-                              'طوارئ الخط الساخن: 19888',
+                              AppStrings.hotlineEmergencyNumber.tr(context),
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 12.sp,
@@ -327,12 +340,9 @@ class _EmergencyQuickDialFabState extends State<EmergencyQuickDialFab>
                         TextButton(
                           onPressed: () {
                             Navigator.pop(ctx);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'جاري الاتصال بخط الطوارئ المباشر...',
-                                ),
-                              ),
+                            AppToast.showInfo(
+                              context,
+                              AppStrings.callingHotlineMsg.tr(context),
                             );
                           },
                           style: TextButton.styleFrom(
@@ -343,7 +353,7 @@ class _EmergencyQuickDialFabState extends State<EmergencyQuickDialFab>
                             ),
                           ),
                           child: Text(
-                            'اتصال فوري',
+                            AppStrings.instantCall.tr(context),
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 12.sp,
@@ -471,100 +481,182 @@ class _EmergencyQuickDialFabState extends State<EmergencyQuickDialFab>
   }
 
   static void _showFuelDialog(BuildContext context) {
-    showDialog(
+    showModalBottomSheet(
       context: context,
+      backgroundColor: Colors.transparent,
       builder: (ctx) {
-        String fuelType = 'بنزين 92';
-        int liters = 10;
-
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20.r),
-              ),
-              title: Row(
-                children: [
-                  const Icon(
-                    Icons.local_gas_station_rounded,
-                    color: AppColors.roadikYellow,
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return Container(
+          padding: EdgeInsets.all(20.r),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+            border: Border.all(
+              color: isDark ? AppColors.borderDark : Colors.grey.shade200,
+            ),
+          ),
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40.w,
+                    height: 4.h,
+                    margin: EdgeInsets.only(bottom: 16.h),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(2.r),
+                    ),
                   ),
-                  SizedBox(width: 8.w),
-                  const Text('طلب وقود طوارئ'),
-                ],
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                Row(
                   children: [
-                    const Text('اختر نوع البنزين:'),
-                    SizedBox(height: 8.h),
-                    Row(
-                      children: ['بنزين 92', 'بنزين 95'].map((type) {
-                        final isSelected = fuelType == type;
-                        return Padding(
-                          padding: EdgeInsets.only(left: 8.w),
-                          child: ChoiceChip(
-                            label: Text(type),
-                            selected: isSelected,
-                            selectedColor: AppColors.roadikYellow,
-                            labelStyle: TextStyle(
-                              color: isSelected ? Colors.black87 : null,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            onSelected: (_) {
-                              setDialogState(() => fuelType = type);
-                            },
-                          ),
-                        );
-                      }).toList(),
+                    const Icon(
+                      Icons.local_gas_station_rounded,
+                      color: AppColors.roadikYellow,
+                      size: 26,
                     ),
-                    SizedBox(height: 14.h),
-                    Text('الكمية المطلوبة: $liters لتر'),
-                    Slider(
-                      value: liters.toDouble(),
-                      min: 5,
-                      max: 30,
-                      divisions: 5,
-                      activeColor: AppColors.roadikRed,
-                      label: '$liters لتر',
-                      onChanged: (v) {
-                        setDialogState(() => liters = v.round());
-                      },
-                    ),
+                    SizedBox(width: 8.w),
                     Text(
-                      'سيتم تحديد إحداثيات موقعك عبر الـ GPS وتوجيه أقرب سيارة إمداد وقود.',
-                      style: TextStyle(fontSize: 10.sp, color: Colors.grey),
+                      AppStrings.requestEmergencyFuel.tr(context),
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ],
                 ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('إلغاء'),
+                SizedBox(height: 8.h),
+                Text(
+                  'اختر نوع خدمة الوقود التي تناسب حالتك الآن:',
+                  style: TextStyle(fontSize: 12.sp, color: Colors.grey),
                 ),
-                ElevatedButton(
-                  onPressed: () {
+                SizedBox(height: 16.h),
+                // Option 1: Nearest Gas Station on Map
+                InkWell(
+                  onTap: () {
                     Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'تم تأكيد طلب $liters لتر ($fuelType). جاري الوصول إليك...',
+                    final Uri googleMapsUrl = Uri.parse(
+                      'https://www.google.com/maps/search/?api=1&query=gas+station',
+                    );
+                    launchUrl(googleMapsUrl, mode: LaunchMode.externalApplication);
+                  },
+                  borderRadius: BorderRadius.circular(14.r),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF14171E) : Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(14.r),
+                      border: Border.all(
+                        color: AppColors.roadikYellow.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(8.r),
+                          decoration: BoxDecoration(
+                            color: AppColors.roadikYellow.withValues(alpha: 0.2),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.map_rounded,
+                            color: AppColors.roadikYellow,
+                            size: 22,
+                          ),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'أقرب محطة وقود (خريطة مباشرة)',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13.sp,
+                                ),
+                              ),
+                              Text(
+                                'افتح الخريطة للتوجه إلى أقرب بنزينة لموقعك',
+                                style: TextStyle(fontSize: 11.sp, color: Colors.grey),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_left_rounded, color: Colors.grey),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                // Option 2: Fuel Delivery to your location
+                InkWell(
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ExploreScreen(
+                          initialCategorySlug: 'fuel-delivery',
+                          initialFocus: 'businesses',
                         ),
                       ),
                     );
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.roadikRed,
-                    foregroundColor: Colors.white,
+                  borderRadius: BorderRadius.circular(14.r),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF14171E) : Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(14.r),
+                      border: Border.all(
+                        color: AppColors.roadikRed.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(8.r),
+                          decoration: BoxDecoration(
+                            color: AppColors.roadikRed.withValues(alpha: 0.2),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.delivery_dining_rounded,
+                            color: AppColors.roadikRed,
+                            size: 22,
+                          ),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'توصيل بنزين لموقعك (وقود في موقعك)',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13.sp,
+                                ),
+                              ),
+                              Text(
+                                'سيارة طوارئ توصل البنزين حتى مكان سيارتك',
+                                style: TextStyle(fontSize: 11.sp, color: Colors.grey),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_left_rounded, color: Colors.grey),
+                      ],
+                    ),
                   ),
-                  child: const Text('تأكيد الطلب السريع'),
                 ),
               ],
-            );
-          },
+            ),
+          ),
         );
       },
     );

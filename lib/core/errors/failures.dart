@@ -27,11 +27,12 @@ class CacheFailure extends Failure {
 
 class AuthFailure extends Failure {
   final int? statusCode;
+  final int? retryAfterSeconds;
 
-  const AuthFailure(super.message, {this.statusCode});
+  const AuthFailure(super.message, {this.statusCode, this.retryAfterSeconds});
 
   @override
-  List<Object?> get props => [message, statusCode];
+  List<Object?> get props => [message, statusCode, retryAfterSeconds];
 }
 
 class VerificationRequiredFailure extends Failure {

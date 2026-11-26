@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
 import '../../../explore/presentation/pages/explore_screen.dart';
+import 'package:roadik/features/main_screen/pages/main_screen.dart';
 
 class RoadikCategoryItem {
   final String id;
-  final String title;
-  final String description;
+  final String titleKey;
+  final String descriptionKey;
   final String imagePath;
   final Color accentColor;
 
   const RoadikCategoryItem({
     required this.id,
-    required this.title,
-    required this.description,
+    required this.titleKey,
+    required this.descriptionKey,
     required this.imagePath,
     required this.accentColor,
   });
@@ -26,43 +28,43 @@ class RoadikCategoriesGrid extends StatelessWidget {
   static const List<RoadikCategoryItem> categories = [
     RoadikCategoryItem(
       id: 'maintenance-repair',
-      title: 'الصيانة والإصلاح',
-      description: 'ورش وخدمات ميكانيكية، كهرباء، تكييف، وعفشة',
+      titleKey: AppStrings.maintenanceAndRepair,
+      descriptionKey: AppStrings.maintenanceRepairCategoryDesc,
       imagePath: 'assets/images/categories/cat_maintenance.webp',
       accentColor: AppColors.roadikYellow,
     ),
     RoadikCategoryItem(
       id: 'vehicles',
-      title: 'معارض وسيارات',
-      description: 'معارض ووكلاء ومكاتب تأجير — سيارات جديدة ومستعملة وتأجير',
+      titleKey: AppStrings.showroomsAndCars,
+      descriptionKey: AppStrings.showroomsCarsCategoryDesc,
       imagePath: 'assets/images/categories/cat_vehicles.webp',
       accentColor: AppColors.roadikRed,
     ),
     RoadikCategoryItem(
       id: 'detailing-protection',
-      title: 'العناية والتجميل',
-      description: 'غسيل، سيراميك، أفلام حماية، تلميع، وتظليل',
+      titleKey: AppStrings.careAndDetailing,
+      descriptionKey: AppStrings.careDetailingCategoryDesc,
       imagePath: 'assets/images/categories/cat_detailing.webp',
       accentColor: Color(0xFF00BCD4),
     ),
     RoadikCategoryItem(
       id: 'roadside-assistance',
-      title: 'المساعدة على الطريق',
-      description: 'ونش، بطارية متنقلة، وقود، وبنشر (24/7)',
+      titleKey: AppStrings.roadsideAssistance,
+      descriptionKey: AppStrings.roadAssistanceCategoryDesc,
       imagePath: 'assets/images/categories/cat_roadside.webp',
       accentColor: Color(0xFFFF5722),
     ),
     RoadikCategoryItem(
       id: 'products',
-      title: 'المنتجات والكماليات',
-      description: 'بطاريات وزيوت واكسسوارات وقطع غيار للبيع',
+      titleKey: AppStrings.productsAndAccessories,
+      descriptionKey: AppStrings.productsAccessoriesCategoryDesc,
       imagePath: 'assets/images/categories/cat_accessories.webp',
       accentColor: Color(0xFF9C27B0),
     ),
     RoadikCategoryItem(
       id: 'tires-batteries',
-      title: 'الإطارات والبطاريات',
-      description: 'محلات إطارات وبطاريات وضبط زوايا وميزان',
+      titleKey: AppStrings.tiresAndBatteries,
+      descriptionKey: AppStrings.tiresBatteriesCategoryDesc,
       imagePath: 'assets/images/categories/cat_tires_batteries.webp',
       accentColor: Color(0xFFFF9800),
     ),
@@ -94,7 +96,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
                     SizedBox(width: 8.w),
                     Expanded(
                       child: Text(
-                        'فئات الخدمات والسيارات',
+                        AppStrings.servicesAndVehiclesCategories.tr(context),
                         style: TextStyle(
                           fontSize: 17.sp,
                           fontWeight: FontWeight.bold,
@@ -112,16 +114,21 @@ class RoadikCategoriesGrid extends StatelessWidget {
               // Chic Capsule Button: تصفح الأعمال
               Semantics(
                 button: true,
-                label: 'تصفح الأعمال',
+                label: AppStrings.browseBusinesses.tr(context),
                 child: GestureDetector(
                   onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            const ExploreScreen(initialFocus: 'businesses'),
-                      ),
-                    );
+                    final switcher = MainTabSwitcher.of(context);
+                    if (switcher != null) {
+                      switcher.switchToTab(1, focus: 'businesses');
+                    } else {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const ExploreScreen(initialFocus: 'businesses'),
+                        ),
+                      );
+                    }
                   },
                   child: ExcludeSemantics(
                     child: Container(
@@ -142,7 +149,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'تصفح الأعمال',
+                            AppStrings.browseBusinesses.tr(context),
                             style: TextStyle(
                               fontSize: 11.5.sp,
                               fontWeight: FontWeight.bold,
@@ -151,10 +158,12 @@ class RoadikCategoriesGrid extends StatelessWidget {
                                   : AppColors.textPrimaryLight,
                             ),
                           ),
-                          SizedBox(width: 5.w),
-                          FaIcon(
-                            FontAwesomeIcons.chevronLeft,
-                            size: 10.sp,
+                          SizedBox(width: 4.w),
+                          Icon(
+                            Directionality.of(context) == TextDirection.rtl
+                                ? Icons.chevron_left_rounded
+                                : Icons.chevron_right_rounded,
+                            size: 14.sp,
                             color: isDark
                                 ? AppColors.roadikYellow
                                 : AppColors.textPrimaryLight,
@@ -193,12 +202,17 @@ class RoadikCategoriesGrid extends StatelessWidget {
   Widget _buildCategoryCard(BuildContext context, RoadikCategoryItem cat) {
     return InkWell(
       onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ExploreScreen(initialCategory: cat),
-          ),
-        );
+        final switcher = MainTabSwitcher.of(context);
+        if (switcher != null) {
+          switcher.switchToTab(1, categorySlug: cat.id, focus: 'businesses');
+        } else {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ExploreScreen(initialCategory: cat),
+            ),
+          );
+        }
       },
       borderRadius: BorderRadius.circular(16.r),
       child: Container(
@@ -261,7 +275,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      cat.title,
+                      cat.titleKey.tr(context),
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

@@ -30,7 +30,7 @@ class SocialAuthSection extends StatelessWidget {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 14.w),
               child: Text(
-                'أو المتابعة عبر',
+                AppStrings.orContinueWith.tr(context),
                 style: TextStyle(
                   color: const Color(0xFF8E95A5),
                   fontSize: 11.5.sp,
@@ -54,7 +54,7 @@ class SocialAuthSection extends StatelessWidget {
             width: double.infinity,
             height: 48.h,
             decoration: BoxDecoration(
-              color: const Color(0xFF141720),
+              color: const Color(0xFF0E1117),
               borderRadius: BorderRadius.circular(14.r),
               border: Border.all(
                 color: const Color(0xFF262C3A),
@@ -70,12 +70,16 @@ class SocialAuthSection extends StatelessWidget {
                   height: 20.r,
                 ),
                 SizedBox(width: 10.w),
-                Text(
-                  (isLogin ? AppStrings.loginWithGoogle : AppStrings.registerWithGoogle).tr(context),
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w600,
+                Flexible(
+                  child: Text(
+                    (isLogin ? AppStrings.loginWithGoogle : AppStrings.registerWithGoogle).tr(context),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],

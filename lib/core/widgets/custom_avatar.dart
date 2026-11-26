@@ -20,7 +20,7 @@ class CircleImageWithBorder extends StatelessWidget {
   });
 
   static const String defaultImage =
-      "https://i.pravatar.cc/150?img=3";
+      "https://www.goroadik.com/images/default_avatar.png";
 
   @override
   Widget build(BuildContext context) {
@@ -44,12 +44,51 @@ class CircleImageWithBorder extends StatelessWidget {
             image,
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) {
-              return Image.network(
-                defaultImage,
-                fit: BoxFit.cover,
+              return Container(
+                color: Colors.grey.shade200,
+                child: Icon(Icons.storefront_rounded, size: height * 0.5, color: Colors.grey),
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class CustomAvatar extends StatelessWidget {
+  final String name;
+  final double radius;
+  final double? fontSize;
+  final String? imageUrl;
+
+  const CustomAvatar({
+    super.key,
+    required this.name,
+    this.radius = 20,
+    this.fontSize,
+    this.imageUrl,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (imageUrl != null && imageUrl!.isNotEmpty) {
+      return CircleAvatar(
+        radius: radius,
+        backgroundImage: NetworkImage(imageUrl!),
+      );
+    }
+    final initial =
+        name.trim().isNotEmpty ? name.trim().characters.first.toUpperCase() : '?';
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: AppColors.roadikYellow.withValues(alpha: 0.2),
+      child: Text(
+        initial,
+        style: TextStyle(
+          fontSize: fontSize ?? (radius * 0.8),
+          fontWeight: FontWeight.bold,
+          color: AppColors.roadikYellow,
         ),
       ),
     );

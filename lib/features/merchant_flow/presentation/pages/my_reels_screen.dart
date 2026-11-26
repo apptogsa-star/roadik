@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
@@ -79,7 +80,7 @@ class _MyReelsScreenState extends State<MyReelsScreen> {
                       ),
                       SizedBox(height: 12.h),
                       if (state.isLoading && !state.isLoaded)
-                        const Center(child: CircularProgressIndicator())
+                        _buildReelsListShimmer()
                       else if (reels.isEmpty)
                         _EmptyReels()
                       else
@@ -90,6 +91,26 @@ class _MyReelsScreenState extends State<MyReelsScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReelsListShimmer() {
+    return Shimmer.fromColors(
+      baseColor: const Color(0xFF141720),
+      highlightColor: const Color(0xFF262C3A),
+      child: Column(
+        children: List.generate(
+          3,
+          (index) => Container(
+            height: 120.h,
+            margin: EdgeInsets.only(bottom: 12.h),
+            decoration: BoxDecoration(
+              color: Colors.black,
+              borderRadius: BorderRadius.circular(14.r),
+            ),
+          ),
         ),
       ),
     );

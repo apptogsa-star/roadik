@@ -83,6 +83,7 @@ class _CategoryScreenState extends State<CategoryScreen> with AutomaticKeepAlive
       appBar: MainAppbar(
         appBarHeight: 65.h,
         title: AppStrings.productsTitle.tr(context),
+        showBottomBorder: true,
       ),
       body: CustomScrollView(
         controller: _scrollController,

@@ -49,7 +49,7 @@ class _MoreScreenState extends State<MoreScreen> {
       builder: (context) => CustomConfirmationSheet(
         iconPath: AppAssets.logoutLogo,
         title: AppStrings.logout.tr(context),
-        subtitle: 'هل أنت متأكد من رغبتك في تسجيل الخروج من التطبيق؟',
+        subtitle: AppStrings.logoutConfirmation.tr(context),
         actionText: AppStrings.logout.tr(context),
         isDelete: true,
         onAction: () async {
@@ -113,24 +113,25 @@ class _MoreScreenState extends State<MoreScreen> {
               // 1. شركاؤنا في الجودة (Our Partners in Quality)
               MoreMenuItem(
                 icon: Icons.handshake_rounded,
-                title: 'شركاؤنا في الجودة',
+                title: AppStrings.ourPartnersInQuality.tr(context),
                 onTap: () =>
                     Navigator.pushNamed(context, AppRoutes.ourPartners),
               ),
               AppSizes.h(12),
 
-              // 2. تواصل معنا والدعم الفني (Contact Us)
+              // 2. مركز الدعم الفني (Support Center)
               MoreMenuItem(
                 assetPath: AppAssets.customerService,
-                title: 'تواصل معنا والدعم الفني',
-                onTap: () => Navigator.pushNamed(context, AppRoutes.contactUs),
+                title: AppStrings.supportCenterTitle.tr(context),
+                onTap: () =>
+                    Navigator.pushNamed(context, AppRoutes.supportCenter),
               ),
               AppSizes.h(12),
 
               // 3. عن منصة Roadik (About Roadik)
               MoreMenuItem(
                 assetPath: AppAssets.infoCircle,
-                title: 'عن منصة Roadik - روديك',
+                title: AppStrings.aboutRoadikPlatform.tr(context),
                 onTap: () => Navigator.pushNamed(context, AppRoutes.aboutUs),
               ),
               AppSizes.h(12),
@@ -138,7 +139,7 @@ class _MoreScreenState extends State<MoreScreen> {
               // 4. الشروط والأحكام (Terms & Conditions)
               MoreMenuItem(
                 assetPath: AppAssets.noteLogo,
-                title: 'الشروط والأحكام',
+                title: AppStrings.termsAndConditions.tr(context),
                 onTap: () => Navigator.pushNamed(context, AppRoutes.termsOfUse),
               ),
               AppSizes.h(12),
@@ -146,7 +147,7 @@ class _MoreScreenState extends State<MoreScreen> {
               // 5. سياسة الخصوصية (Privacy Policy)
               MoreMenuItem(
                 icon: Icons.privacy_tip_outlined,
-                title: 'سياسة الخصوصية وحماية البيانات',
+                title: AppStrings.privacyPolicyAndDataProtection.tr(context),
                 onTap: () =>
                     Navigator.pushNamed(context, AppRoutes.privacyPolicy),
               ),
@@ -155,7 +156,7 @@ class _MoreScreenState extends State<MoreScreen> {
               // 6. الأسئلة الشائعة (FAQs)
               MoreMenuItem(
                 assetPath: AppAssets.questionMark,
-                title: 'الأسئلة الشائعة',
+                title: AppStrings.faqs.tr(context),
                 onTap: () => Navigator.pushNamed(context, AppRoutes.faqs),
               ),
               AppSizes.h(12),
@@ -180,7 +181,7 @@ class _MoreScreenState extends State<MoreScreen> {
                 child: Column(
                   children: [
                     Text(
-                      'تابع حسابات Roadik الرسمية',
+                      AppStrings.followOfficialAccounts.tr(context),
                       style: TextStyle(
                         fontSize: 11.5.sp,
                         fontWeight: FontWeight.bold,
@@ -224,7 +225,7 @@ class _MoreScreenState extends State<MoreScreen> {
 
               // Legal Copyright
               Text(
-                '© 2026 Roadik - روديك. جميع الحقوق محفوظة.',
+                AppStrings.copyrightNotice.tr(context),
                 style: TextStyle(fontSize: 10.sp, color: Colors.grey),
               ),
               AppSizes.h(30),

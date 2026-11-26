@@ -1,0 +1,1310 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
+import 'package:roadik/config/routes/app_routes.dart';
+import 'package:roadik/core/network/api_client.dart';
+import 'package:roadik/core/network/api_exception.dart';
+import 'package:roadik/core/network/api_response_parser.dart';
+import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/config/shared_preference/shared_preference.dart';
+import 'package:roadik/core/widgets/main_appbar.dart';
+import 'package:roadik/core/widgets/roadik_guest_placeholder.dart';
+import 'package:roadik/injection_container.dart';
+
+import 'billing_api.dart';
+import 'billing_checkout_flow.dart';
+import 'billing_hosted_checkout_screen.dart';
+
+enum LiveBillingTab { subscription, plans, payments, reelBoost }
+
+class LiveBillingScreen extends StatefulWidget {
+  const LiveBillingScreen({
+    super.key,
+    this.api,
+    this.initialTab = LiveBillingTab.plans,
+    this.reelId,
+    this.embedded = false,
+  });
+  final BillingApi? api;
+  final LiveBillingTab initialTab;
+  final String? reelId;
+  final bool embedded;
+
+  @override
+  State<LiveBillingScreen> createState() => _LiveBillingScreenState();
+}
+
+class _LiveBillingScreenState extends State<LiveBillingScreen> {
+  late final BillingApi _api =
+      widget.api ?? BillingApi(apiClient: sl<ApiClient>());
+  late final BillingCheckoutFlow _flow = BillingCheckoutFlow(_api);
+  late LiveBillingTab _tab =
+      widget.initialTab == LiveBillingTab.reelBoost && widget.reelId == null
+      ? LiveBillingTab.plans
+      : widget.initialTab;
+  BillingCatalog? _catalog;
+  BillingSubscription? _subscription;
+  BillingPaymentPage? _payments;
+  BillingBoostOffers? _boostOffers;
+  bool _loading = true;
+  bool _working = false;
+  String? _error;
+  String? _notice;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load({bool next = false}) async {
+    if (_working) return;
+    if (!AppPreferences().isLoggedIn && widget.api == null) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      switch (_tab) {
+        case LiveBillingTab.plans:
+          _catalog = await _api.getPlans();
+        case LiveBillingTab.subscription:
+          _subscription = await _api.getSubscription();
+        case LiveBillingTab.payments:
+          final page = await _api.getPayments(
+            page: next ? (_payments?.page ?? 0) + 1 : 1,
+          );
+          _payments = next && _payments != null
+              ? BillingPaymentPage(
+                  items: [..._payments!.items, ...page.items],
+                  page: page.page,
+                  hasMore: page.hasMore,
+                )
+              : page;
+        case LiveBillingTab.reelBoost:
+          _boostOffers = await _api.getReelBoostPlans(widget.reelId!);
+      }
+      if (mounted) setState(() => _loading = false);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = _errorText(error);
+        });
+      }
+    }
+  }
+
+  String _errorText(Object error) {
+    if (error is DioException) {
+      return ApiResponseParser.exceptionFromDio(error).message;
+    }
+    if (error is ApiException) {
+      return [
+        error.message,
+        if (error.upgradeHint) AppStrings.viewPlans.tr(context),
+      ].join('\n');
+    }
+    if (error is FormatException) return error.message;
+    if (error is StateError) return error.message;
+    return AppStrings.unableLoadBilling.tr(context);
+  }
+
+  void _select(LiveBillingTab tab) {
+    if (_tab == tab || _working) return;
+    setState(() {
+      _tab = tab;
+      _notice = null;
+    });
+    _load();
+  }
+
+  Future<void> _checkout(
+    Future<BillingCheckout> Function() start, {
+    required bool testMode,
+  }) async {
+    if (_working) return;
+    setState(() {
+      _working = true;
+      _notice = null;
+    });
+    try {
+      final checkout = await start();
+      final immediate = await _flow.handleCheckout(
+        checkout,
+        testMode: testMode,
+      );
+      BillingCheckoutOutcome? outcome = immediate;
+      if (!immediate.activated && checkout.url != null && mounted) {
+        outcome = await Navigator.of(context).push<BillingCheckoutOutcome>(
+          MaterialPageRoute(
+            builder: (_) => BillingHostedCheckoutScreen(
+              checkoutUrl: checkout.url!,
+              flow: _flow,
+            ),
+          ),
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        if (outcome?.activated == true) {
+          _subscription = outcome!.subscription;
+          _notice = outcome.message.isNotEmpty
+              ? outcome.message
+              : AppStrings.subscriptionUpdated.tr(context);
+        } else {
+          _notice = outcome?.message.isNotEmpty == true
+              ? outcome!.message
+              : AppStrings.paymentPendingRefresh.tr(context);
+        }
+      });
+    } catch (error) {
+      if (mounted) setState(() => _notice = _errorText(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Widget _errorView() => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            _error!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white70),
+          ),
+          const SizedBox(height: 12),
+          TextButton(
+            key: const ValueKey('billing-retry'),
+            onPressed: _load,
+            child: Text(AppStrings.retry.tr(context)),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final hasContent = switch (_tab) {
+      LiveBillingTab.plans => _catalog != null,
+      LiveBillingTab.subscription => _subscription != null,
+      LiveBillingTab.payments => _payments != null,
+      LiveBillingTab.reelBoost => _boostOffers != null,
+    };
+    final colors = AppColors.of(context);
+    return Scaffold(
+      backgroundColor: colors.surface,
+      appBar: MainAppbar(
+        title: AppStrings.plansTitle.tr(context),
+        backBtn: Navigator.canPop(context),
+        showBottomBorder: true,
+      ),
+      body: !AppPreferences().isLoggedIn && widget.api == null
+          ? RoadikGuestPlaceholder(
+              icon: Icons.credit_card_rounded,
+              title: AppStrings.plansTitle.tr(context),
+              message: AppStrings.guestBillingNotice.tr(context),
+              onLoggedIn: _load,
+            )
+          : Column(
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _tabButton(
+                  LiveBillingTab.subscription,
+                  AppStrings.subscription.tr(context),
+                ),
+                _tabButton(LiveBillingTab.plans, AppStrings.plans.tr(context)),
+                _tabButton(
+                  LiveBillingTab.payments,
+                  AppStrings.payments.tr(context),
+                ),
+                if (widget.reelId != null)
+                  _tabButton(
+                    LiveBillingTab.reelBoost,
+                    AppStrings.reelBoost.tr(context),
+                  ),
+              ],
+            ),
+          ),
+          if (_notice != null)
+            Container(
+              width: double.infinity,
+              margin: EdgeInsets.fromLTRB(16, 4, 16, 0),
+              padding: EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.roadikCardDark,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                _notice!,
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
+          Expanded(
+            child: _loading && !hasContent
+                ? _buildShimmerLoading()
+                : _error != null && !hasContent
+                ? _errorView()
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      padding: EdgeInsets.fromLTRB(16, 12, 16, 28),
+                      children: [
+                        if (_error != null) _errorView(),
+                        switch (_tab) {
+                          LiveBillingTab.subscription => _subscriptionView(),
+                          LiveBillingTab.plans => _plans(),
+                          LiveBillingTab.payments => _paymentsView(),
+                          LiveBillingTab.reelBoost => _boostView(),
+                        },
+                        if (_loading)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            child: Shimmer.fromColors(
+                              baseColor: const Color(0xFF141720),
+                              highlightColor: const Color(0xFF262C3A),
+                              child: Container(
+                                height: 72,
+                                decoration: BoxDecoration(
+                                  color: Colors.black,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabButton(LiveBillingTab tab, String label) {
+    final isSelected = _tab == tab;
+    return Padding(
+      padding: EdgeInsetsDirectional.only(end: 8),
+      child: GestureDetector(
+        onTap: () => _select(tab),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.roadikYellow : const Color(0xFF141720),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isSelected ? AppColors.roadikYellow : const Color(0xFF262C3A),
+              width: 1,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? Colors.black : Colors.white70,
+              fontSize: 12.5,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _plans() {
+    final catalog = _catalog;
+    if (catalog == null) return const SizedBox.shrink();
+    if (!catalog.enabled) {
+      return _EmptyBilling(AppStrings.billingUnavailable.tr(context));
+    }
+    if (catalog.sections.isEmpty ||
+        catalog.sections.every((section) => section.plans.isEmpty)) {
+      return _EmptyBilling(AppStrings.noPlansAvailable.tr(context));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          (catalog.isCommercial
+                  ? AppStrings.plansForBusiness
+                  : AppStrings.plansForAccount)
+              .tr(context),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(color: Colors.white),
+        ),
+        const SizedBox(height: 16),
+        for (final section in catalog.sections) ...[
+          if (section.plans.isNotEmpty) ...[
+            Text(
+              section.title,
+              style: const TextStyle(
+                color: AppColors.roadikYellow,
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final plan in section.plans)
+              _planCard(
+                plan,
+                current:
+                    plan.id != null &&
+                    plan.id == catalog.currentSubscriptionPlanId,
+                onBuy: plan.productType == 'listing_boost'
+                    ? null
+                    : () => _checkout(
+                        () => _api.startPlanCheckout(
+                          plan.slug,
+                          billingEnabled: catalog.enabled,
+                        ),
+                        testMode: catalog.testMode,
+                      ),
+              ),
+            const SizedBox(height: 18),
+          ],
+        ],
+        if (catalog.activeAccountBoost.isNotEmpty)
+          _detailCard(
+            AppStrings.activeAccountBoost.tr(context),
+            _pairs(catalog.activeAccountBoost),
+          ),
+      ],
+    );
+  }
+
+  Widget _planCard(
+    BillingPlan plan, {
+    required bool current,
+    VoidCallback? onBuy,
+  }) => Container(
+    margin: const EdgeInsets.only(bottom: 14),
+    decoration: BoxDecoration(
+      color: const Color(0xFF14171E),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(
+        color: current ? AppColors.roadikYellow : const Color(0xFF262C3A),
+        width: current ? 1.5 : 1.0,
+      ),
+      boxShadow: current
+          ? [
+              BoxShadow(
+                color: AppColors.roadikYellow.withValues(alpha: 0.1),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ]
+          : null,
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  plan.name,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+              if (current)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.roadikYellow.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.roadikYellow, width: 1.0),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.check_circle_rounded, size: 13, color: AppColors.roadikYellow),
+                      const SizedBox(width: 4),
+                      Text(
+                        AppStrings.current.tr(context),
+                        style: const TextStyle(
+                          color: AppColors.roadikYellow,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          if (plan.priceLabel.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              plan.priceLabel,
+              style: const TextStyle(
+                color: AppColors.roadikYellow,
+                fontWeight: FontWeight.w900,
+                fontSize: 22,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          const Divider(color: Color(0xFF262C3A), height: 1),
+          const SizedBox(height: 12),
+          for (final feature in plan.features) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2, right: 8),
+                    child: Icon(
+                      Icons.check_circle_rounded,
+                      size: 16,
+                      color: AppColors.roadikYellow,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      feature,
+                      style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.3),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (onBuy != null && !current) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: FilledButton(
+                key: ValueKey('billing-buy-${plan.slug}'),
+                onPressed: _working ? null : onBuy,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.roadikYellow,
+                  foregroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                child: Text(
+                  _working
+                      ? AppStrings.startingCheckout.tr(context)
+                      : AppStrings.choosePlan.tr(context),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+
+  Widget _subscriptionView() {
+    final subscription = _subscription;
+    if (subscription == null) return const SizedBox.shrink();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 1. Header (الخطة والحدود)
+        Text(
+          isAr ? 'الخطة والحدود' : 'Plan & Limits',
+          style: TextStyle(
+            color: isDark ? Colors.white : Colors.black87,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        SizedBox(height: 4),
+        Text(
+          isAr
+              ? 'باقات اشتراك لإعلانات المخزون وظهور المعرض.'
+              : 'Subscription plans for inventory listings and showroom visibility.',
+          style: TextStyle(
+            color: isDark ? Colors.white54 : Colors.black54,
+            fontSize: 12,
+          ),
+        ),
+        SizedBox(height: 14),
+
+        // 2. كارد مساحات التعزيز (Listing Boost Slots - Web Parity)
+        _buildBoostSlotsCard(subscription.boostSlots, isDark, isAr),
+        SizedBox(height: 14),
+
+        // 3. كارد الخطة الحالية / الاشتراك (Current Plan - Web Parity)
+        _buildCurrentPlanCard(subscription, isDark, isAr),
+        SizedBox(height: 14),
+
+        // 4. كروت الاستهلاك والحدود (Usage Metrics Grid - Web Parity)
+        _buildUsageMetricsGrid(subscription, isDark, isAr),
+        SizedBox(height: 20),
+
+        // 5. Action Buttons (أزرار الإجراءات السفلية)
+        _buildBottomActions(isAr),
+      ],
+    );
+  }
+
+  Widget _buildBoostSlotsCard(
+    Map<String, dynamic> slots,
+    bool isDark,
+    bool isAr,
+  ) {
+    final used = int.tryParse(slots['used']?.toString() ?? '') ?? 0;
+    final limit = int.tryParse(slots['limit']?.toString() ?? slots['total']?.toString() ?? '') ?? 3;
+    final remaining = int.tryParse(slots['remaining']?.toString() ?? '') ?? (limit - used).clamp(0, limit);
+    final ratio = limit > 0 ? (used / limit).clamp(0.0, 1.0) : 0.0;
+
+    return Container(
+      padding: EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF141720) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? const Color(0xFF262C3A) : Colors.grey.shade200,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: AppColors.roadikYellow.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Icon(
+                    Icons.rocket_launch_rounded,
+                    size: 18,
+                    color: AppColors.roadikYellow,
+                  ),
+                ),
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppStrings.listingBoostSlots.tr(context),
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      isAr ? 'مساحات الترويج' : 'Promotion Slots',
+                      style: TextStyle(
+                        color: isDark ? Colors.white38 : Colors.black45,
+                        fontSize: 10.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              OutlinedButton(
+                onPressed: () => Navigator.pushNamed(context, AppRoutes.myReels),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.roadikYellow,
+                  side: const BorderSide(color: AppColors.roadikYellow, width: 1),
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  visualDensity: VisualDensity.compact,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: Text(
+                  isAr ? 'إعلاناتي' : 'My Listings',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 12),
+          Text(
+            isAr
+                ? '$used من $limit إعلانات مُعزَّزة · بقيت $remaining مساحة'
+                : '$used of $limit boosted listings · $remaining remaining',
+            style: TextStyle(
+              color: isDark ? Colors.white70 : Colors.black87,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 6,
+              backgroundColor: isDark ? const Color(0xFF262C3A) : Colors.grey.shade200,
+              valueColor: const AlwaysStoppedAnimation(AppColors.roadikYellow),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCurrentPlanCard(
+    BillingSubscription subscription,
+    bool isDark,
+    bool isAr,
+  ) {
+    final effectivePlan = subscription.effectivePlan;
+    final planName = _label(
+      effectivePlan,
+      fallback: isAr ? 'باقة الأعمال المضمّنة' : 'Included Business Plan',
+    );
+    final renewsAt = subscription.activeSubscription['renewal_date'] ??
+        subscription.activeSubscription['renews_at'] ??
+        effectivePlan?['renewal_date'] ??
+        effectivePlan?['renews_at'];
+
+    final features = <String>[];
+    if (subscription.planFeatures != null) {
+      features.addAll(_valueLines(subscription.planFeatures));
+    } else {
+      features.addAll([
+        isAr ? 'لوحة تحكم متقدمة للأعمال' : 'Advanced Business Dashboard',
+        isAr ? 'إعلانات نشطة غير محدودة' : 'Unlimited Active Listings',
+        isAr ? 'حتى 10 صورة لكل إعلان' : 'Up to 10 photos per listing',
+        isAr ? 'عرض الإحصاءات على إعلاناتك' : 'View analytics on listings',
+      ]);
+    }
+
+    return Container(
+      padding: EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF141720) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? const Color(0xFF262C3A) : Colors.grey.shade200,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  planName,
+                  style: TextStyle(
+                    color: isDark ? Colors.white : Colors.black87,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+              Wrap(
+                spacing: 6,
+                children: [
+                  if (subscription.onIncludedPlan)
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF22C55E).withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        AppStrings.includedPlan.tr(context),
+                        style: TextStyle(
+                          color: const Color(0xFF22C55E),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.roadikYellow.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      isAr ? 'مجاني للأبد' : 'Free Forever',
+                      style: TextStyle(
+                        color: AppColors.roadikYellow,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          SizedBox(height: 12),
+
+          // Explanation Notice Box (Web Parity)
+          Container(
+            padding: EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF0C0E14) : const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isDark ? const Color(0xFF1E2330) : Colors.grey.shade200,
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 15,
+                  color: AppColors.roadikYellow,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    isAr
+                        ? 'تأتي هذه الحدود مع حسابك. تاريخ التجديد يعيد فقط ضبط ساعة الدورة — ولا يمنحك فتحات إعلانات جديدة. ألغِ نشر إعلان لتحرير فتحة.'
+                        : 'These limits come with your account. The renewal date resets the cycle clock and does not grant new listing slots. Unpublish a listing to free up a slot.',
+                    style: TextStyle(
+                      color: isDark ? Colors.white60 : Colors.black54,
+                      fontSize: 11,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (renewsAt != null) ...[
+            SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  Icons.event_repeat_rounded,
+                  size: 13,
+                  color: isDark ? Colors.white38 : Colors.black38,
+                ),
+                SizedBox(width: 6),
+                Text(
+                  isAr ? 'يتجدد في $renewsAt' : 'Renews on $renewsAt',
+                  style: TextStyle(
+                    color: isDark ? Colors.white54 : Colors.black54,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ],
+          SizedBox(height: 14),
+          Divider(
+            color: isDark ? const Color(0xFF262C3A) : Colors.grey.shade200,
+            height: 1,
+          ),
+          SizedBox(height: 14),
+
+          // Features with green checkmarks
+          for (final feature in features) ...[
+            Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.check_circle_rounded,
+                    size: 16,
+                    color: const Color(0xFF22C55E),
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      feature,
+                      style: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black87,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUsageMetricsGrid(
+    BillingSubscription subscription,
+    bool isDark,
+    bool isAr,
+  ) {
+    final usage = subscription.usage;
+    final activeListings = usage['active_listings'] ?? '1';
+    final photosPerListing = usage['photos_per_listing'] ?? '10';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                padding: EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF141720) : Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF262C3A) : Colors.grey.shade200,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isAr ? 'الإعلانات النشطة' : 'Active Listings',
+                      style: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.black54,
+                        fontSize: 11,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      '$activeListings / ${isAr ? 'غير محدود' : 'Unlimited'}',
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: Container(
+                padding: EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF141720) : Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF262C3A) : Colors.grey.shade200,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isAr ? 'الصور لكل إعلان' : 'Photos per listing',
+                      style: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.black54,
+                        fontSize: 11,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      '$photosPerListing',
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 12),
+
+        // Badges: شارة التوثيق و لوحة تحكم متقدمة
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: const Color(0xFF8B5CF6).withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.verified_rounded, size: 14, color: const Color(0xFFA78BFA)),
+                  SizedBox(width: 5),
+                  Text(
+                    isAr ? 'شارة التوثيق' : 'Verified Badge',
+                    style: TextStyle(
+                      color: const Color(0xFFA78BFA),
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFF38BDF8).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: const Color(0xFF38BDF8).withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.dashboard_customize_outlined, size: 14, color: const Color(0xFF38BDF8)),
+                  SizedBox(width: 5),
+                  Text(
+                    isAr ? 'لوحة تحكم متقدمة' : 'Advanced Dashboard',
+                    style: TextStyle(
+                      color: const Color(0xFF38BDF8),
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBottomActions(bool isAr) {
+    return Column(
+      children: [
+        SizedBox(
+          width: double.infinity,
+          height: 46,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.roadikYellow,
+              foregroundColor: Colors.black,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              elevation: 0,
+            ),
+            icon: const Icon(Icons.star_rounded, size: 20),
+            label: Text(
+              isAr ? 'عرض الخطط' : 'View Plans',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            ),
+            onPressed: () => _select(LiveBillingTab.plans),
+          ),
+        ),
+        SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          height: 44,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.white70,
+              side: const BorderSide(color: Color(0xFF262C3A)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+            ),
+            icon: const Icon(Icons.receipt_long_rounded, size: 16),
+            label: Text(
+              isAr ? 'سجل المدفوعات' : 'Payment History',
+              style: const TextStyle(fontSize: 12),
+            ),
+            onPressed: () => _select(LiveBillingTab.payments),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _paymentsView() {
+    final payments = _payments;
+    if (payments == null) return const SizedBox.shrink();
+    if (payments.items.isEmpty) {
+      return _EmptyBilling(AppStrings.noPayments.tr(context));
+    }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final payment in payments.items)
+          Container(
+            margin: EdgeInsets.only(bottom: 12),
+            padding: EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF141720) : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isDark ? const Color(0xFF262C3A) : Colors.grey.shade200,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      _label(payment.plan, fallback: payment.purchaseType),
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: payment.status.toLowerCase() == 'paid' ||
+                                payment.status.toLowerCase() == 'completed'
+                            ? const Color(0xFF22C55E).withValues(alpha: 0.15)
+                            : Colors.amber.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        payment.status,
+                        style: TextStyle(
+                          color: payment.status.toLowerCase() == 'paid' ||
+                                  payment.status.toLowerCase() == 'completed'
+                              ? const Color(0xFF22C55E)
+                              : Colors.amber,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 8),
+                Text(
+                  payment.amountLabel,
+                  style: TextStyle(
+                    color: AppColors.roadikYellow,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                  ),
+                ),
+                if (payment.reel != null || payment.date != null) ...[
+                  SizedBox(height: 8),
+                  Row(
+                    children: [
+                      if (payment.reel != null) ...[
+                        Icon(Icons.movie_outlined, size: 13, color: Colors.white54),
+                        SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            _label(payment.reel!, fallback: AppStrings.reels.tr(context)),
+                            style: TextStyle(color: Colors.white54, fontSize: 11.5),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                      if (payment.date != null) ...[
+                        Icon(Icons.access_time_rounded, size: 12, color: Colors.white38),
+                        SizedBox(width: 4),
+                        Text(
+                          payment.date!,
+                          style: TextStyle(color: Colors.white38, fontSize: 11),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        if (payments.hasMore)
+          TextButton(
+            onPressed: _loading ? null : () => _load(next: true),
+            child: Text(AppStrings.morePayments.tr(context)),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildShimmerLoading() {
+    return Shimmer.fromColors(
+      baseColor: const Color(0xFF141720),
+      highlightColor: const Color(0xFF262C3A),
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 28),
+        children: [
+          Container(
+            height: 100,
+            decoration: BoxDecoration(
+              color: Colors.black,
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          SizedBox(height: 14),
+          Container(
+            height: 220,
+            decoration: BoxDecoration(
+              color: Colors.black,
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  height: 90,
+                  decoration: BoxDecoration(
+                    color: Colors.black,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  height: 90,
+                  decoration: BoxDecoration(
+                    color: Colors.black,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _boostView() {
+    final offers = _boostOffers;
+    if (offers == null) return const SizedBox.shrink();
+    if (!offers.enabled) {
+      return _EmptyBilling(AppStrings.billingUnavailable.tr(context));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!offers.canPurchase || offers.slots['at_limit'] == true)
+          _detailCard(AppStrings.boostUnavailable.tr(context), [
+            if (offers.message.isNotEmpty) offers.message,
+            if (offers.slots['at_limit'] == true)
+              AppStrings.boostSlotsFull.tr(context),
+          ]),
+        if (offers.canPurchase && offers.slots['at_limit'] != true) ...[
+          for (final plan in offers.plans)
+            _planCard(
+              plan,
+              current: false,
+              onBuy: () => _checkout(
+                () => _api.startReelBoostCheckout(
+                  widget.reelId!,
+                  plan.slug,
+                  offers: offers,
+                ),
+                testMode: offers.testMode,
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _detailCard(String title, List<String> lines) => _surface(
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
+        ),
+        for (final line in lines)
+          if (line.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(line, style: const TextStyle(color: Colors.white70)),
+          ],
+      ],
+    ),
+  );
+
+  Widget _surface(Widget child) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: AppColors.roadikCardDark,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: child,
+  );
+
+  String _label(Map<String, dynamic>? data, {required String fallback}) {
+    if (data == null) return fallback;
+    return (data['name'] ?? data['title'] ?? data['label'] ?? fallback)
+        .toString();
+  }
+
+  List<String> _pairs(Map<String, dynamic> data) => data.entries
+      .where(
+        (entry) =>
+            entry.value != null && entry.value is! Map && entry.value is! List,
+      )
+      .map((entry) => '${entry.key.replaceAll('_', ' ')}: ${entry.value}')
+      .toList();
+
+  List<String> _valueLines(dynamic data) {
+    if (data is Map) return _pairs(Map<String, dynamic>.from(data));
+    if (data is List) return data.map((item) => item.toString()).toList();
+    return [data.toString()];
+  }
+}
+
+class _EmptyBilling extends StatelessWidget {
+  const _EmptyBilling(this.message);
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 16),
+    child: Center(
+      child: Text(
+        message,
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white70),
+      ),
+    ),
+  );
+}

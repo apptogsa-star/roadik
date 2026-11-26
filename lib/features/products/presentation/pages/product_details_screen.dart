@@ -1,16 +1,14 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_strings.dart';
-import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/core/widgets/main_appbar.dart';
-import 'package:roadik/features/cart/presentation/cubit/cart_cubit.dart';
-import 'package:roadik/features/cart/presentation/cubit/cart_state.dart';
+import 'package:roadik/features/chat/presentation/lead_contact_coordinator.dart';
 import 'package:roadik/features/products/data/models/product_details_model.dart';
 import 'package:roadik/features/products/presentation/cubit/product_details_cubit.dart';
 import 'package:roadik/features/products/presentation/cubit/product_details_state.dart';
 import 'package:roadik/features/products/presentation/pages/product_details/widgets/product_details_content.dart';
 import 'package:roadik/features/products/presentation/widgets/product_details_shimmer.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   final String productId;
@@ -78,50 +76,50 @@ class _ProductDetailsBodyState extends State<_ProductDetailsBody> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<CartCubit, CartState>(
-      listenWhen: (prev, curr) =>
-          prev.successMessage != curr.successMessage ||
-          prev.errorMessage != curr.errorMessage,
-      listener: (context, state) {
-        final success = state.successMessage;
-        final error = state.errorMessage;
+    return BlocBuilder<ProductDetailsCubit, ProductDetailsState>(
+      builder: (context, state) {
+        final cubit = context.read<ProductDetailsCubit>();
+        final displayImages = state.displayImages;
 
-        if (success != null) {
-          AppToast.showSuccess(context, success);
+        if (_selectedImageIndex >= displayImages.length) {
+          _selectedImageIndex = 0;
         }
-        if (error != null) {
-          AppToast.showError(context, error);
-        }
-      },
-      builder: (context, cartState) {
-        return BlocBuilder<ProductDetailsCubit, ProductDetailsState>(
-          builder: (context, state) {
-            final cubit = context.read<ProductDetailsCubit>();
-            final displayImages = state.displayImages;
 
-            if (_selectedImageIndex >= displayImages.length) {
-              _selectedImageIndex = 0;
-            }
+        final sellerName =
+            widget.product.shop?.name ?? AppStrings.merchant.tr(context);
+        final targetRef = widget.product.shop?.slug.isNotEmpty == true
+            ? widget.product.shop!.slug
+            : widget.product.slug;
 
-            return ProductDetailsContent(
-              product: widget.product,
-              state: state,
-              selectedImageIndex: _selectedImageIndex,
-              onImageSelected: (index) => setState(() => _selectedImageIndex = index),
-              cubit: cubit,
-              onAddToCart: () => _handleAddToCart(state),
+        return ProductDetailsContent(
+          product: widget.product,
+          state: state,
+          selectedImageIndex: _selectedImageIndex,
+          onImageSelected: (index) => setState(() => _selectedImageIndex = index),
+          cubit: cubit,
+          onChat: () {
+            LeadContactCoordinator.instance.startChat(
+              context: context,
+              isDemo: false,
+              targetType: LeadTargetType.seller,
+              targetReference: targetRef,
+              counterpartyName: sellerName,
+              contextLabel: '${AppStrings.inquiryAboutProduct.tr(context)}: ${widget.product.name}',
+            );
+          },
+          onCall: () {
+            LeadContactCoordinator.instance.startPhoneContact(
+              context: context,
+              isDemo: false,
+              targetType: LeadTargetType.seller,
+              targetReference: targetRef,
+              phoneUrl: 'tel:01000000000',
+              counterpartyName: sellerName,
+              contextLabel: '${AppStrings.callAboutProduct.tr(context)}: ${widget.product.name}',
             );
           },
         );
       },
     );
-  }
-
-  void _handleAddToCart(ProductDetailsState state) {
-    context.read<CartCubit>().addToCart(
-          productId: widget.product.id,
-          quantity: state.quantity,
-          variantId: state.matchedVariant?.id ?? widget.product.defaultVariantId,
-        );
   }
 }

@@ -1,3 +1,10 @@
+import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:roadik/core/app_config/app_bootstrap_service.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -5,26 +12,49 @@ import 'package:geolocator/geolocator.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mapbox;
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/utils/app_colors.dart';
-import 'package:roadik/config/routes/app_routes.dart';
-import 'package:roadik/features/reels/presentation/widgets/roadik_top_header.dart';
 import 'package:roadik/features/explore/domain/explore_filtering.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/map_filter_sheet.dart';
 import '../widgets/map_place_popup.dart';
+import 'package:roadik/features/map/data/map_branches_api.dart';
+import 'package:roadik/injection_container.dart';
+import 'package:dio/dio.dart';
+import 'package:roadik/core/network/api_response_parser.dart';
 
 class RoadikMapScreen extends StatefulWidget {
   final VoidCallback? onSwitchToChat;
+  final String? initialCategory;
+  final String? initialSearch;
+  final String? initialVehicleMake;
+  final String? initialVehicleModel;
+  final MapBranchesApi? mapApi;
 
-  const RoadikMapScreen({super.key, this.onSwitchToChat});
+  const RoadikMapScreen({
+    super.key,
+    this.onSwitchToChat,
+    this.initialCategory,
+    this.initialSearch,
+    this.initialVehicleMake,
+    this.initialVehicleModel,
+    this.mapApi,
+  });
 
   @override
   State<RoadikMapScreen> createState() => _RoadikMapScreenState();
 }
 
 class _RoadikMapScreenState extends State<RoadikMapScreen> {
-  late final bool _isMapboxAvailable;
+  late final MapBranchesApi _mapApi = widget.mapApi ?? sl<MapBranchesApi>();
+  List<Map<String, dynamic>>? _livePlaces;
+  bool _mapLoading = true;
+  bool _demoMap = false;
+  String? _mapError;
+  bool _isMapboxAvailable = false;
   mapbox.MapboxMap? _mapboxMap;
+  mapbox.PointAnnotationManager? _pointAnnotationManager;
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  final Map<String, Uint8List> _markerIconCache = {};
 
   String _selectedCategory = 'الكل';
   String? _selectedGovernorate;
@@ -35,7 +65,6 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
   Position? _userPosition;
   bool _isLoadingLocation = false;
   bool _isLegendMenuOpen = false;
-  bool _showNotificationsCard = false;
   String? _activePlaceId;
 
   // Categories definition matching goroadik.com web legend & popup (Screenshots 1 & 2)
@@ -412,17 +441,267 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
   @override
   void initState() {
     super.initState();
-    _isMapboxAvailable = false;
+    _initMapbox();
+    if (widget.initialCategory != null && widget.initialCategory!.isNotEmpty) {
+      _selectedCategory = widget.initialCategory!;
+    }
+    if (widget.initialSearch != null && widget.initialSearch!.isNotEmpty) {
+      _searchController.text = widget.initialSearch!;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadBranches();
+      // No auto-prompt for GPS: user can tap the dedicated location button whenever needed
+    });
+  }
+
+  void _initMapbox() {
+    final isMobile = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
+    if (isMobile) {
+      try {
+        final token = AppBootstrapService
+                .instance.settings.integrations.mapbox.publicToken.isNotEmpty
+            ? AppBootstrapService
+                .instance.settings.integrations.mapbox.publicToken
+            : 'pk.eyJ1Ijoic2FpY29weXMiLCJhIjoiY21xazlyb2JpMHA0ZDJzc2J0dDVtM3hmMSJ9.uAmibjqapmiAhbv_-u2JKg';
+        mapbox.MapboxOptions.setAccessToken(token);
+        _isMapboxAvailable = true;
+      } catch (_) {
+        _isMapboxAvailable = false;
+      }
+    } else {
+      _isMapboxAvailable = false;
+    }
+  }
+
+  Future<Uint8List> _getMarkerIconBytes(Color color, IconData icon) async {
+    final cacheKey = '${color.toARGB32()}_${icon.codePoint}_${icon.fontFamily}';
+    if (_markerIconCache.containsKey(cacheKey)) {
+      return _markerIconCache[cacheKey]!;
+    }
+
+    const double size = 96.0;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+
+    // 1. Soft Shadow
+    final shadowPaint = Paint()
+      ..color = Colors.black.withValues(alpha: 0.35)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+    canvas.drawCircle(const Offset(size / 2, size / 2 + 3), size / 2 - 4, shadowPaint);
+
+    // 2. Colored Circular Background
+    final bgPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(const Offset(size / 2, size / 2), size / 2 - 4, bgPaint);
+
+    // 3. Crisp White Border Ring
+    final borderPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4;
+    canvas.drawCircle(const Offset(size / 2, size / 2), size / 2 - 4, borderPaint);
+
+    // 4. White Center Category Icon
+    final textPainter = TextPainter(textDirection: TextDirection.ltr);
+    textPainter.text = TextSpan(
+      text: String.fromCharCode(icon.codePoint),
+      style: TextStyle(
+        fontSize: size * 0.48,
+        fontFamily: icon.fontFamily,
+        package: icon.fontPackage,
+        color: Colors.white,
+      ),
+    );
+    textPainter.layout();
+    textPainter.paint(
+      canvas,
+      Offset(
+        (size - textPainter.width) / 2,
+        (size - textPainter.height) / 2,
+      ),
+    );
+
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(size.toInt(), size.toInt());
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    final bytes = byteData!.buffer.asUint8List();
+    _markerIconCache[cacheKey] = bytes;
+    return bytes;
+  }
+
+  Future<void> _updateMapboxAnnotations() async {
+    if (!_isMapboxAvailable || _mapboxMap == null) return;
+    try {
+      _pointAnnotationManager ??=
+          await _mapboxMap!.annotations.createPointAnnotationManager();
+      await _pointAnnotationManager?.deleteAll();
+
+      final places = _filteredPlaces;
+      final annotations = <mapbox.PointAnnotationOptions>[];
+
+      for (final place in places) {
+        final lat = (place['latitude'] as num?)?.toDouble();
+        final lng = (place['longitude'] as num?)?.toDouble();
+        if (lat == null || lng == null) continue;
+
+        final color = place['color'] as Color? ?? const Color(0xFF2563EB);
+        final icon = place['icon'] as IconData? ?? Icons.place_rounded;
+        final markerBytes = await _getMarkerIconBytes(color, icon);
+
+        annotations.add(
+          mapbox.PointAnnotationOptions(
+            geometry: mapbox.Point(
+              coordinates: mapbox.Position(lng, lat),
+            ),
+            image: markerBytes,
+            iconSize: 1.0,
+            iconAnchor: mapbox.IconAnchor.CENTER,
+          ),
+        );
+      }
+
+      if (annotations.isNotEmpty) {
+        await _pointAnnotationManager?.createMulti(annotations);
+      }
+
+      // Setup cluster layer for zoom-out grouping (black circles with count)
+      await _setupClusterLayer();
+
+      _pointAnnotationManager?.tapEvents(onTap: (annotation) {
+        _searchFocusNode.unfocus();
+        final clickedLat = annotation.geometry.coordinates.lat.toDouble();
+        final clickedLng = annotation.geometry.coordinates.lng.toDouble();
+        final match = _filteredPlaces.firstWhere(
+          (p) =>
+              (((p['latitude'] as num?)?.toDouble() ?? 0) - clickedLat).abs() < 0.005 &&
+              (((p['longitude'] as num?)?.toDouble() ?? 0) - clickedLng).abs() < 0.005,
+          orElse: () => _filteredPlaces.first,
+        );
+        setState(() => _activePlaceId = match['id']);
+        MapPlacePopup.show(context, match, onOpenChat: widget.onSwitchToChat);
+      });
+    } catch (_) {}
+  }
+
+  /// Builds a GeoJSON cluster layer on top of the annotation layer.
+  /// At low zoom levels: black circles with a white count badge.
+  /// At high zoom levels: individual coloured markers show through.
+  Future<void> _setupClusterLayer() async {
+    if (_mapboxMap == null) return;
+    final places = _filteredPlaces;
+    if (places.isEmpty) return;
+
+    try {
+      final style = _mapboxMap!.style;
+
+      // Build GeoJSON FeatureCollection
+      final features = places.map((p) {
+        final lat = (p['latitude'] as num?)?.toDouble() ?? 0;
+        final lng = (p['longitude'] as num?)?.toDouble() ?? 0;
+        return '{"type":"Feature","geometry":{"type":"Point","coordinates":[$lng,$lat]},"properties":{}}';
+      }).join(',');
+      final geojson = '{"type":"FeatureCollection","features":[$features]}';
+
+      // Remove old cluster layers/source if re-building
+      try { await style.removeStyleLayer('roadik-cluster-circles'); } catch (_) {}
+      try { await style.removeStyleLayer('roadik-cluster-counts'); } catch (_) {}
+      try { await style.removeStyleSource('roadik-cluster-source'); } catch (_) {}
+
+      // Add clustered GeoJSON source
+      await style.addSource(mapbox.GeoJsonSource(
+        id: 'roadik-cluster-source',
+        data: geojson,
+        cluster: true,
+        clusterMaxZoom: 13,
+        clusterRadius: 55,
+      ));
+
+      // Cluster circle layer (black circles)
+      await style.addLayer(mapbox.CircleLayer(
+        id: 'roadik-cluster-circles',
+        sourceId: 'roadik-cluster-source',
+        filter: ['has', 'point_count'],
+        circleRadius: 22.0,
+        circleColor: 0xFF1A1A2E,
+        circleStrokeWidth: 2.5,
+        circleStrokeColor: 0xFFFFFFFF,
+      ));
+
+      // Cluster count text layer
+      await style.addLayer(mapbox.SymbolLayer(
+        id: 'roadik-cluster-counts',
+        sourceId: 'roadik-cluster-source',
+        filter: ['has', 'point_count'],
+        textField: '{point_count_abbreviated}',
+        textSize: 13.0,
+        textColor: 0xFFFFFFFF,
+        textFont: ['DIN Offc Pro Medium', 'Arial Unicode MS Bold'],
+      ));
+    } catch (_) {
+      // Cluster layer is a visual enhancement; fail silently
+    }
+  }
+
+  Future<void> _loadBranches() async {
+    if (!mounted) return;
+    setState(() {
+      _mapLoading = true;
+      _mapError = null;
+      _demoMap = false;
+    });
+    try {
+      final branches = await _mapApi.getBranches(
+        locale: Localizations.localeOf(context).languageCode,
+      );
+      if (!mounted) return;
+      setState(() {
+        _livePlaces = branches.map((branch) {
+          final place = branch.toPlace();
+          final category = (place['category'] ?? '').toString();
+          final legendItem = _categoriesLegend.firstWhere(
+            (item) =>
+                item['categoryKey'] == category ||
+                item['title'] == category ||
+                (category.isNotEmpty &&
+                    category.contains(item['categoryKey'] as String)),
+            orElse: () => {
+              'color': const Color(0xFF2563EB),
+              'icon': Icons.place_rounded,
+            },
+          );
+          return {
+            ...place,
+            'color': legendItem['color'] ?? const Color(0xFF2563EB),
+            'icon': legendItem['icon'] ?? Icons.place_rounded,
+          };
+        }).toList();
+        _mapLoading = false;
+      });
+      _updateMapboxAnnotations();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _mapError = error is DioException
+            ? ApiResponseParser.exceptionFromDio(error).message
+            : error.toString();
+        _mapLoading = false;
+      });
+    }
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
   List<Map<String, dynamic>> get _filteredPlaces {
-    return _allPlaces.where((place) {
+    final source = _demoMap ? _allPlaces : (_livePlaces ?? const <Map<String, dynamic>>[]);
+    return source.where((place) {
       if (!matchesMapPlaceFilters(
         place,
         governorate: _selectedGovernorate,
@@ -450,62 +729,51 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
     }).toList();
   }
 
-  // Find Nearest Gas Station
-  void _findNearestGasStation() {
-    setState(() {
-      _selectedCategory = 'توصيل وقود';
-      _showNotificationsCard = false;
-    });
+  // Find Nearest Gas Station - aligned with goroadik.com/map
+  Future<void> _findNearestGasStation() async {
+    final lat = _userPosition?.latitude ?? 30.0444;
+    final lng = _userPosition?.longitude ?? 31.2357;
 
-    final fuelStations = _allPlaces
-        .where((p) => p['category'] == 'توصيل وقود')
-        .toList();
-    if (fuelStations.isNotEmpty) {
-      final nearest = fuelStations.first;
-      setState(() => _activePlaceId = nearest['id']);
+    AppToast.showSuccess(
+      context,
+      AppStrings.nearestGasStation.tr(context),
+    );
 
-      if (_mapboxMap != null) {
-        _mapboxMap?.setCamera(
-          mapbox.CameraOptions(
-            center: mapbox.Point(
-              coordinates: mapbox.Position(
-                nearest['longitude'],
-                nearest['latitude'],
-              ),
-            ),
-            zoom: 14.5,
+    if (_mapboxMap != null) {
+      _mapboxMap?.setCamera(
+        mapbox.CameraOptions(
+          center: mapbox.Point(
+            coordinates: mapbox.Position(lng, lat),
           ),
-        );
-      }
-
-      MapPlacePopup.show(context, nearest, onOpenChat: widget.onSwitchToChat);
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('تم تحديد أقرب محطة وقود: ${nearest['name']} ⛽'),
-          behavior: SnackBarBehavior.floating,
+          zoom: 14.0,
         ),
       );
     }
+
+    final googleMapsUrl = Uri.parse(
+      'https://www.google.com/maps/search/%D9%85%D8%AD%D8%B7%D8%A9+%D9%88%D9%82%D9%88%D8%AF/@$lat,$lng,14z',
+    );
+    try {
+      if (await canLaunchUrl(googleMapsUrl)) {
+        await launchUrl(googleMapsUrl, mode: LaunchMode.externalApplication);
+      } else {
+        await launchUrl(googleMapsUrl, mode: LaunchMode.platformDefault);
+      }
+    } catch (_) {}
   }
 
   Future<void> _locateUser() async {
     setState(() {
       _isLoadingLocation = true;
-      _showNotificationsCard = false;
     });
 
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'خدمة الموقع الجغرافي (GPS) غير مفعلة، يرجى تفعيلها',
-              ),
-              behavior: SnackBarBehavior.floating,
-            ),
+          AppToast.showWarning(
+            context,
+            AppStrings.gpsServiceDisabledPrompt.tr(context),
           );
         }
         return;
@@ -516,11 +784,9 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('تم رفض إذن الوصول إلى الموقع الجغرافي'),
-                behavior: SnackBarBehavior.floating,
-              ),
+            AppToast.showWarning(
+              context,
+              AppStrings.locationPermissionDenied.tr(context),
             );
           }
           return;
@@ -529,13 +795,9 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
 
       if (permission == LocationPermission.deniedForever) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'إذن الموقع مرفوض نهائيًا، يرجى تفعيله من إعدادات الهاتف',
-              ),
-              behavior: SnackBarBehavior.floating,
-            ),
+          AppToast.showError(
+            context,
+            AppStrings.locationPermissionPermanentlyDenied.tr(context),
           );
         }
         return;
@@ -562,20 +824,16 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('تم تحديد موقعك بدقة 📍'),
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppToast.showSuccess(
+          context,
+          AppStrings.locationFoundAccurately.tr(context),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('تعذر تحديد موقعك الحالي: $e'),
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppToast.showError(
+          context,
+          '${AppStrings.unableToDetermineLocation.tr(context)}: $e',
         );
       }
     } finally {
@@ -585,12 +843,13 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
 
   // Open Places Bottom Sheet (Screenshot 5 - 21 على الخريطة)
   void _openPlacesSheet() {
+    _searchFocusNode.unfocus();
     setState(() {
-      _showNotificationsCard = false;
       _isLegendMenuOpen = false;
     });
 
     final places = _filteredPlaces;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
@@ -600,9 +859,11 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
         return Container(
           height: MediaQuery.of(context).size.height * 0.75,
           decoration: BoxDecoration(
-            color: const Color(0xFF11141A),
+            color: AppColors.of(context).surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-            border: Border.all(color: Colors.white12),
+            border: Border.all(
+              color: AppColors.of(context).border,
+            ),
           ),
           child: Column(
             children: [
@@ -612,23 +873,25 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                   width: 44.w,
                   height: 4.h,
                   decoration: BoxDecoration(
-                    color: Colors.grey.withValues(alpha: 0.3),
+                    color: isDark
+                        ? Colors.grey.withValues(alpha: 0.3)
+                        : Colors.grey.shade300,
                     borderRadius: BorderRadius.circular(4.r),
                   ),
                 ),
               ),
               SizedBox(height: 12.h),
 
-              // Header Row: المواقع + 21 على الخريطة + Close
+              // Header Row: Locations + count on the map + Close
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16.w),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.close_rounded,
-                        color: Colors.white70,
+                        color: isDark ? Colors.white70 : const Color(0xFF374151),
                       ),
                       onPressed: () => Navigator.pop(ctx),
                     ),
@@ -636,23 +899,28 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          'المواقع',
+                          AppStrings.locations.tr(context),
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: isDark ? Colors.white : const Color(0xFF111827),
                           ),
                         ),
                         Text(
-                          '${places.length} على الخريطة',
-                          style: TextStyle(fontSize: 11.sp, color: Colors.grey),
+                          '${places.length} ${AppStrings.onTheMap.tr(context)}',
+                          style: TextStyle(
+                            fontSize: 11.sp,
+                            color: isDark ? Colors.grey : const Color(0xFF6B7280),
+                          ),
                         ),
                       ],
                     ),
                   ],
                 ),
               ),
-              const Divider(color: Colors.white12),
+              Divider(
+                color: isDark ? Colors.white12 : const Color(0xFFE5E7EB),
+              ),
 
               // Places List
               Expanded(
@@ -662,100 +930,165 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                     vertical: 8.h,
                   ),
                   itemCount: places.length,
-                  separatorBuilder: (_, __) =>
-                      const Divider(color: Colors.white10),
+                  separatorBuilder: (_, __) => Divider(
+                    color: isDark ? Colors.white10 : const Color(0xFFF3F4F6),
+                  ),
                   itemBuilder: (context, index) {
                     final p = places[index];
-                    return Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8.h),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Place Image
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(10.r),
-                                child: Image.asset(
-                                  p['imageUrl'],
-                                  width: 58.r,
-                                  height: 58.r,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12.r),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        setState(() {
+                          _activePlaceId = p['id'];
+                        });
+                        if (_mapboxMap != null) {
+                          _mapboxMap?.setCamera(
+                            mapbox.CameraOptions(
+                              center: mapbox.Point(
+                                coordinates: mapbox.Position(
+                                  p['longitude'],
+                                  p['latitude'],
+                                ),
+                              ),
+                              zoom: 15.0,
+                            ),
+                          );
+                        }
+                        MapPlacePopup.show(
+                          context,
+                          p,
+                          onOpenChat: widget.onSwitchToChat,
+                        );
+                      },
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8.h),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Place Image
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(10.r),
+                                  child: p['isLive'] == true
+                                      ? Image.network(
+                                          p['imageUrl']?.toString() ?? '',
+                                          width: 58.r,
+                                          height: 58.r,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) =>
+                                              const Icon(Icons.storefront_outlined),
+                                        )
+                                      : Image.asset(
+                                    p['imageUrl'],
                                     width: 58.r,
                                     height: 58.r,
-                                    color: Colors.grey.shade900,
-                                    child: const Icon(
-                                      Icons.business_rounded,
-                                      color: Colors.white30,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Container(
+                                      width: 58.r,
+                                      height: 58.r,
+                                      color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
+                                      child: Icon(
+                                        Icons.business_rounded,
+                                        color: isDark ? Colors.white30 : Colors.grey,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              SizedBox(width: 12.w),
+                                SizedBox(width: 12.w),
 
-                              // Name & Address
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      p['name'],
-                                      style: TextStyle(
-                                        fontSize: 13.5.sp,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    SizedBox(height: 3.h),
-                                    Text(
-                                      p['address'],
-                                      style: TextStyle(
-                                        fontSize: 11.sp,
-                                        color: Colors.grey,
-                                      ),
-                                    ),
-                                    if (p['distanceInfo'] != null) ...[
-                                      SizedBox(height: 2.h),
+                                // Name & Address
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
                                       Text(
-                                        p['distanceInfo'],
+                                        p['name'],
                                         style: TextStyle(
-                                          fontSize: 10.sp,
-                                          color: Colors.white54,
+                                          fontSize: 13.5.sp,
+                                          fontWeight: FontWeight.bold,
+                                          color: isDark ? Colors.white : const Color(0xFF111827),
                                         ),
                                       ),
+                                      SizedBox(height: 3.h),
+                                      Text(
+                                        p['address'],
+                                        style: TextStyle(
+                                          fontSize: 11.sp,
+                                          color: isDark ? Colors.grey : const Color(0xFF6B7280),
+                                        ),
+                                      ),
+                                      if (p['distanceInfo'] != null) ...[
+                                        SizedBox(height: 2.h),
+                                        Text(
+                                          p['distanceInfo'],
+                                          style: TextStyle(
+                                            fontSize: 10.sp,
+                                            color: isDark ? Colors.white54 : const Color(0xFF9CA3AF),
+                                          ),
+                                        ),
+                                      ],
                                     ],
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 6.h),
-                          // Get Directions Blue Action Link (Screenshot 5)
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: GestureDetector(
-                              onTap: () {
-                                final lat = p['latitude'];
-                                final lng = p['longitude'];
-                                launchUrl(
-                                  Uri.parse(
-                                    'https://maps.google.com/?q=$lat,$lng',
                                   ),
-                                );
-                              },
-                              child: Text(
-                                'الحصول على الاتجاهات',
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF60A5FA),
                                 ),
-                              ),
+                              ],
                             ),
-                          ),
-                        ],
+                            SizedBox(height: 8.h),
+                            // Single sleek action: [الاتجاهات] (Duplicate AppStrings.viewOnMap.tr(context) removed)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                GestureDetector(
+                                  onTap: () {
+                                    final lat = p['latitude'];
+                                    final lng = p['longitude'];
+                                    launchUrl(
+                                      Uri.parse(
+                                        'https://maps.google.com/?q=$lat,$lng',
+                                      ),
+                                    );
+                                  },
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 10.w,
+                                      vertical: 4.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF1E293B),
+                                      borderRadius: BorderRadius.circular(8.r),
+                                      border: Border.all(
+                                        color: const Color(
+                                          0xFF38BDF8,
+                                        ).withValues(alpha: 0.4),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.directions_rounded,
+                                          size: 14.sp,
+                                          color: const Color(0xFF38BDF8),
+                                        ),
+                                        SizedBox(width: 4.w),
+                                        Text(
+                                          AppStrings.directions.tr(context),
+                                          style: TextStyle(
+                                            fontSize: 11.sp,
+                                            fontWeight: FontWeight.bold,
+                                            color: const Color(0xFF38BDF8),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   },
@@ -771,16 +1104,50 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
   @override
   Widget build(BuildContext context) {
     final places = _filteredPlaces;
+    final c = AppColors.of(context);
+    final isDark = c.isDark;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF0C0E12),
-      body: Stack(
-        children: [
-          // 1. Map Canvas
-          if (_isMapboxAvailable)
-            mapbox.MapWidget(
-              key: const ValueKey('roadik_mapbox_widget'),
-              onMapCreated: (map) => _mapboxMap = map,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: c.bg,
+        resizeToAvoidBottomInset: false,
+        body: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => _searchFocusNode.unfocus(),
+          child: Stack(
+            children: [
+            // 1. Map Canvas
+            if (_isMapboxAvailable)
+              mapbox.MapWidget(
+                key: const ValueKey('roadik_mapbox_widget'),
+                onTapListener: (_) => _searchFocusNode.unfocus(),
+                onScrollListener: (_) => _searchFocusNode.unfocus(),
+                onMapCreated: (map) {
+                _mapboxMap = map;
+                try {
+                  map.scaleBar.updateSettings(mapbox.ScaleBarSettings(enabled: false));
+                  map.compass.updateSettings(mapbox.CompassSettings(enabled: false));
+                } catch (_) {}
+                _updateMapboxAnnotations();
+                if (_userPosition != null) {
+                  map.setCamera(
+                    mapbox.CameraOptions(
+                      center: mapbox.Point(
+                        coordinates: mapbox.Position(
+                          _userPosition!.longitude,
+                          _userPosition!.latitude,
+                        ),
+                      ),
+                      zoom: 15.0,
+                    ),
+                  );
+                }
+              },
               cameraOptions: mapbox.CameraOptions(
                 center: mapbox.Point(
                   coordinates: mapbox.Position(31.2357, 30.0444),
@@ -791,8 +1158,91 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
           else
             _buildInteractiveMapFallback(places),
 
+          if (_mapLoading || _mapError != null || _demoMap ||
+              (_livePlaces?.isEmpty == true && !_demoMap))
+            Positioned(
+              left: 16, right: 16, bottom: 20,
+              child: SafeArea(child: Card(
+                color: isDark ? const Color(0xFF1B202B) : Colors.white,
+                elevation: isDark ? 4 : 2,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                  side: BorderSide(
+                    color: isDark ? const Color(0xFF2C3242) : const Color(0xFFE5E7EB),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    children: [
+                      if (_mapLoading)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 16.r,
+                              height: 16.r,
+                              child: const CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  AppColors.roadikYellow,
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                            Icon(
+                              Icons.map_rounded,
+                              color: AppColors.roadikYellow,
+                              size: 16.sp,
+                            ),
+                            SizedBox(width: 6.w),
+                            Text(
+                              AppStrings.loadingBranches.tr(context),
+                              style: TextStyle(
+                                color: isDark ? Colors.white : const Color(0xFF111827),
+                                fontSize: 11.5.sp,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        )
+                      else if (_mapError != null) ...[
+                        Text(
+                          _mapError!,
+                          style: TextStyle(
+                            color: isDark ? Colors.white : const Color(0xFF111827),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _loadBranches,
+                          child: Text(AppStrings.retry.tr(context)),
+                        ),
+                        TextButton(
+                          onPressed: () => setState(() => _demoMap = true),
+                          child: Text(AppStrings.previewDemoMap.tr(context)),
+                        ),
+                      ] else if (_demoMap)
+                        TextButton(
+                          onPressed: _loadBranches,
+                          child: Text(AppStrings.liveMapResults.tr(context)),
+                        )
+                      else
+                        Text(
+                          AppStrings.noMatchingResults.tr(context),
+                          style: TextStyle(
+                            color: isDark ? Colors.white : const Color(0xFF111827),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              )),
+            ),
+
           // 2. Top Header Container:
-          // Search Row + Tool Icon Row directly at top (Brand Logo removed as requested)
           SafeArea(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
@@ -800,87 +1250,90 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Search Field Row
-                  Row(
-                    children: [
-                      // Red Square Search Button (on the left in RTL)
-                      GestureDetector(
-                        onTap: () => setState(() {}),
-                        child: Container(
-                          width: 44.r,
-                          height: 44.r,
-                          decoration: BoxDecoration(
-                            color: AppColors.roadikRed,
-                            borderRadius: BorderRadius.circular(12.r),
-                          ),
-                          child: Center(
-                            child: FaIcon(
-                              FontAwesomeIcons.magnifyingGlass,
-                              color: Colors.white,
-                              size: 18.sp,
+                  // Search Field Container (Full width, auto-filters dynamically)
+                  Container(
+                    height: 44.h,
+                    padding: EdgeInsets.symmetric(horizontal: 12.w),
+                    decoration: BoxDecoration(
+                      color: c.surface,
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(
+                        color: c.border,
+                        width: 1.0,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: c.shadow,
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        FaIcon(
+                          FontAwesomeIcons.magnifyingGlass,
+                          color: isDark ? Colors.grey : const Color(0xFF6B7280),
+                          size: 14.sp,
+                        ),
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: TextField(
+                            controller: _searchController,
+                            focusNode: _searchFocusNode,
+                            onChanged: (_) => setState(() {}),
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF111827),
+                            ),
+                            textAlign: TextAlign.start,
+                            decoration: InputDecoration(
+                              hintText: AppStrings.searchOnMapHint.tr(context),
+                              hintStyle: TextStyle(
+                                fontSize: 12.sp,
+                                color: isDark
+                                    ? Colors.grey
+                                    : const Color(0xFF9CA3AF),
+                              ),
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
                             ),
                           ),
                         ),
-                      ),
-                      SizedBox(width: 8.w),
-
-                      // Main Search Input Container
-                      Expanded(
-                        child: Container(
-                          height: 44.h,
-                          padding: EdgeInsets.symmetric(horizontal: 12.w),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF14171E),
-                            borderRadius: BorderRadius.circular(12.r),
-                            border: Border.all(
-                              color: const Color(0xFF262C3A),
-                              width: 1.0,
+                        if (_searchController.text.isNotEmpty)
+                          GestureDetector(
+                            onTap: () {
+                              _searchController.clear();
+                              setState(() {});
+                            },
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 16.sp,
+                              color: isDark
+                                  ? Colors.grey
+                                  : const Color(0xFF6B7280),
                             ),
                           ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: _searchController,
-                                  onChanged: (_) => setState(() {}),
-                                  style: TextStyle(
-                                    fontSize: 12.5.sp,
-                                    color: Colors.white,
-                                  ),
-                                  decoration: InputDecoration(
-                                    hintText: 'البحث على الخريطة',
-                                    hintStyle: TextStyle(
-                                      fontSize: 12.sp,
-                                      color: Colors.grey,
-                                    ),
-                                    border: InputBorder.none,
-                                    isDense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                  ),
-                                ),
-                              ),
-                              FaIcon(
-                                FontAwesomeIcons.magnifyingGlass,
-                                color: Colors.grey,
-                                size: 14.sp,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   SizedBox(height: 8.h),
 
-                  // Row of 6 Dark Tool Buttons (Funnel, GPS, Fuel, 'A', Bell, Add)
+                  // Focused Map Utility Tools (Filter Sliders, GPS, Quick Gas Station, Clear Active Filter)
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      // 1. Map Filters
                       _buildTopToolSquare(
                         faIcon: FontAwesomeIcons.sliders,
-                        tooltip: 'فلاتر الخريطة',
+                        tooltip: AppStrings.mapFilters.tr(context),
+                        isActive: _selectedCategory != 'الكل' ||
+                            _selectedGovernorate != null ||
+                            _onlyNear,
                         onTap: () {
-                          setState(() => _showNotificationsCard = false);
+                          _searchFocusNode.unfocus();
                           MapFilterSheet.show(
                             context: context,
                             initialCategory: _selectedCategory,
@@ -905,54 +1358,86 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                           );
                         },
                       ),
+                      SizedBox(width: 8.w),
+
+                      // 2. Locate User GPS
                       _buildTopToolSquare(
                         faIcon: FontAwesomeIcons.locationCrosshairs,
-                        tooltip: 'الموقع الجغرافي',
+                        tooltip: AppStrings.myCurrentLocationTooltip.tr(context),
                         isLoading: _isLoadingLocation,
-                        onTap: _locateUser,
+                        isActive: _userPosition != null,
+                        onTap: () {
+                          _searchFocusNode.unfocus();
+                          _locateUser();
+                        },
                       ),
+                      SizedBox(width: 8.w),
+
+                      // 3. Nearest Gas Station / Emergency
                       _buildTopToolSquare(
                         faIcon: FontAwesomeIcons.gasPump,
-                        tooltip: 'أقرب محطة وقود',
-                        isActive: _selectedCategory == 'توصيل وقود',
+                        tooltip: AppStrings.nearestGasStation.tr(context),
+                        isActive: false,
                         onTap: () {
-                          if (_selectedCategory == 'توصيل وقود') {
-                            setState(() => _selectedCategory = 'الكل');
-                          } else {
-                            _findNearestGasStation();
-                          }
+                          _searchFocusNode.unfocus();
+                          _findNearestGasStation();
                         },
                       ),
-                      _buildTopToolSquare(
-                        customChild: Text(
-                          'A',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14.sp,
+
+                      // 4. Active Filter Indicator / Clear Chip (if filter is active)
+                      if (_selectedCategory != 'الكل') ...[
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              _searchFocusNode.unfocus();
+                              setState(() => _selectedCategory = 'الكل');
+                            },
+                            child: Container(
+                              height: 40.r,
+                              padding: EdgeInsets.symmetric(horizontal: 10.w),
+                              decoration: BoxDecoration(
+                                color: c.surface,
+                                borderRadius: BorderRadius.circular(10.r),
+                                border: Border.all(
+                                  color: (c.isDark
+                                          ? AppColors.roadikYellow
+                                          : AppColors.roadikRed)
+                                      .withValues(alpha: 0.6),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      _selectedCategory,
+                                      style: TextStyle(
+                                        color: c.isDark
+                                            ? AppColors.roadikYellow
+                                            : AppColors.roadikRed,
+                                        fontSize: 11.sp,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  SizedBox(width: 4.w),
+                                  Icon(
+                                    Icons.close_rounded,
+                                    size: 14.sp,
+                                    color: c.isDark
+                                        ? AppColors.roadikYellow
+                                        : AppColors.roadikRed,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                        tooltip: 'الحساب والملف الشخصي',
-                        onTap: () => RoadikTopHeader.showAccountMenu(context),
-                      ),
-                      _buildTopToolSquare(
-                        faIcon: FontAwesomeIcons.bell,
-                        tooltip: 'الإشعارات',
-                        isActive: _showNotificationsCard,
-                        onTap: () {
-                          setState(() {
-                            _showNotificationsCard = !_showNotificationsCard;
-                            _isLegendMenuOpen = false;
-                          });
-                        },
-                      ),
-                      _buildTopToolSquare(
-                        faIcon: FontAwesomeIcons.plus,
-                        tooltip: 'نشر ريل جديد',
-                        onTap: () {
-                          Navigator.pushNamed(context, AppRoutes.reelPublish);
-                        },
-                      ),
+                      ],
                     ],
                   ),
                 ],
@@ -960,138 +1445,115 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
             ),
           ),
 
-          // 3. Notifications Popover Card with Background Tap-to-Dismiss Barrier
-          if (_showNotificationsCard) ...[
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => _showNotificationsCard = false),
-                child: Container(color: Colors.transparent),
-              ),
-            ),
-            Positioned(
-              top: 112.h,
-              left: 16.w,
-              right: 16.w,
-              child: _buildNotificationsPopover(),
-            ),
-          ],
-
-          // 4. Expanded Vertical Legend Menu (Screenshot 1)
-          if (_isLegendMenuOpen)
+          // 4. Expanded Vertical Legend Menu (Hidden when typing to prevent collision)
+          if (_isLegendMenuOpen && MediaQuery.viewInsetsOf(context).bottom == 0)
             Positioned(
               bottom: 110.h,
               right: 16.w,
               child: _buildExpandedLegendMenu(),
             ),
 
-          // 5. Floating "المفتاح +10" Pill Button (Screenshot 1 & 2)
-          Positioned(
-            bottom: 74.h,
-            right: 16.w,
-            child: GestureDetector(
-              onTap: () {
-                setState(() {
-                  _isLegendMenuOpen = !_isLegendMenuOpen;
-                  _showNotificationsCard = false;
-                });
-              },
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF14171E),
-                  borderRadius: BorderRadius.circular(22.r),
-                  border: Border.all(color: Colors.white24, width: 1.0),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.5),
-                      blurRadius: 10,
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      _isLegendMenuOpen
-                          ? Icons.keyboard_arrow_up_rounded
-                          : Icons.keyboard_arrow_down_rounded,
-                      color: Colors.white,
-                      size: 18.sp,
-                    ),
-                    SizedBox(width: 4.w),
-                    Text(
-                      '+10',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(width: 6.w),
-                    Text(
-                      'المفتاح',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11.5.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(width: 8.w),
-                    // 4 Mini colored circular badges matching categories (Screenshot 3 & 4)
-                    _buildMiniLegendIcon(
-                      Icons.directions_car_filled_rounded,
-                      const Color(0xFF14B8A6),
-                    ),
-                    _buildMiniLegendIcon(
-                      Icons.car_rental_rounded,
-                      const Color(0xFFF43F5E),
-                    ),
-                    _buildMiniLegendIcon(
-                      Icons.build_rounded,
-                      const Color(0xFF10B981),
-                    ),
-                    _buildMiniLegendIcon(
-                      Icons.electric_bolt_rounded,
-                      const Color(0xFFA855F7),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // 6. Floating "21 قائمة" Red Pill Button (Screenshot 1, 2, 4)
-          Positioned(
-            bottom: 16.h,
-            left: 0,
-            right: 0,
-            child: Center(
+          // 5. Floating "المفتاح +10" Pill Button (Hidden when typing to prevent collision)
+          if (MediaQuery.viewInsetsOf(context).bottom == 0)
+            Positioned(
+              bottom: 74.h,
+              right: 16.w,
               child: GestureDetector(
-                onTap: _openPlacesSheet,
+                onTap: () {
+                  _searchFocusNode.unfocus();
+                  setState(() {
+                    _isLegendMenuOpen = !_isLegendMenuOpen;
+                  });
+                },
                 child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 18.w,
-                    vertical: 8.h,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
                   decoration: BoxDecoration(
-                    color: AppColors.roadikRed,
-                    borderRadius: BorderRadius.circular(16.r),
-                    border: Border.all(color: Colors.black45, width: 1.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.roadikRed.withValues(alpha: 0.4),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(22.r),
+                    border: Border.all(
+                      color: c.border,
+                      width: 1.0,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _isLegendMenuOpen
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
+                        color: c.textPrimary,
+                        size: 18.sp,
+                      ),
+                      SizedBox(width: 4.w),
+                      Text(
+                        '+10',
+                        style: TextStyle(
+                          color: c.textPrimary,
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(width: 6.w),
+                      Text(
+                        AppStrings.keyLegend.tr(context),
+                        style: TextStyle(
+                          color: c.textPrimary,
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(width: 8.w),
+                      // 4 Mini colored circular badges matching categories (Screenshot 3 & 4)
+                      _buildMiniLegendIcon(
+                        Icons.directions_car_filled_rounded,
+                        const Color(0xFF14B8A6),
+                      ),
+                      _buildMiniLegendIcon(
+                        Icons.car_rental_rounded,
+                        const Color(0xFFF43F5E),
+                      ),
+                      _buildMiniLegendIcon(
+                        Icons.build_rounded,
+                        const Color(0xFF10B981),
+                      ),
+                      _buildMiniLegendIcon(
+                        Icons.electric_bolt_rounded,
+                        const Color(0xFFA855F7),
                       ),
                     ],
                   ),
+                ),
+              ),
+            ),
+
+          // 6. Floating AppStrings.list.tr(context) Red Pill Button (Safe clearance above Bottom Navigation Bar)
+          if (MediaQuery.viewInsetsOf(context).bottom == 0)
+            Positioned(
+              bottom: MediaQuery.paddingOf(context).bottom + 76.h,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: GestureDetector(
+                  onTap: () {
+                    _searchFocusNode.unfocus();
+                    _openPlacesSheet();
+                  },
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 18.w,
+                      vertical: 8.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.roadikRed,
+                      borderRadius: BorderRadius.circular(20.r),
+                    ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
                         padding: EdgeInsets.symmetric(
-                          horizontal: 9.w,
+                          horizontal: 8.w,
                           vertical: 2.h,
                         ),
                         decoration: BoxDecoration(
@@ -1102,17 +1564,23 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                           '${places.length}',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 12.sp,
+                            fontSize: 11.5.sp,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                       ),
                       SizedBox(width: 8.w),
+                      Icon(
+                        Icons.list_alt_rounded,
+                        color: Colors.white,
+                        size: 16.sp,
+                      ),
+                      SizedBox(width: 4.w),
                       Text(
-                        'قائمة',
+                        AppStrings.viewList.tr(context),
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 13.sp,
+                          fontSize: 12.5.sp,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -1124,8 +1592,10 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
           ),
         ],
       ),
-    );
-  }
+    ),
+  ),
+);
+}
 
   Widget _buildTopToolSquare({
     IconData? icon,
@@ -1136,18 +1606,26 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
     bool isActive = false,
     required VoidCallback onTap,
   }) {
+    final c = AppColors.of(context);
     return GestureDetector(
       onTap: onTap,
       child: Container(
         width: 44.r,
         height: 44.r,
         decoration: BoxDecoration(
-          color: isActive ? AppColors.roadikRed : const Color(0xFF14171E),
+          color: isActive ? AppColors.roadikRed : c.surface,
           borderRadius: BorderRadius.circular(12.r),
           border: Border.all(
-            color: isActive ? AppColors.roadikRed : Colors.white12,
+            color: isActive ? AppColors.roadikRed : c.border,
             width: 1.0,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: c.shadow,
+              blurRadius: 6,
+              offset: const Offset(0, 1),
+            ),
+          ],
         ),
         child: Center(
           child: isLoading
@@ -1163,12 +1641,12 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                     (faIcon != null
                         ? FaIcon(
                             faIcon,
-                            color: isActive ? Colors.white : Colors.white70,
+                            color: isActive ? Colors.white : c.iconPrimary,
                             size: 17.sp,
                           )
                         : Icon(
                             icon,
-                            color: isActive ? Colors.white : Colors.white70,
+                            color: isActive ? Colors.white : c.iconPrimary,
                             size: 20.sp,
                           ))),
         ),
@@ -1194,15 +1672,16 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
 
   // Expanded Legend Menu (Screenshot 1)
   Widget _buildExpandedLegendMenu() {
+    final c = AppColors.of(context);
     return Container(
       width: 170.w,
       padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 10.w),
       decoration: BoxDecoration(
-        color: const Color(0xFF14171E).withValues(alpha: 0.96),
+        color: c.surface,
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: Colors.white24),
+        border: Border.all(color: c.border),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.6), blurRadius: 16),
+          BoxShadow(color: c.shadow, blurRadius: 16),
         ],
       ),
       child: Column(
@@ -1229,7 +1708,7 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                       fontWeight: isSelected
                           ? FontWeight.bold
                           : FontWeight.w500,
-                      color: isSelected ? AppColors.roadikYellow : Colors.white,
+                      color: isSelected ? AppColors.roadikYellow : c.textPrimary,
                     ),
                   ),
                   Container(
@@ -1251,209 +1730,90 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
     );
   }
 
-  // Notifications Popover Card (Screenshot 4)
-  Widget _buildNotificationsPopover() {
-    return Container(
-      padding: EdgeInsets.all(16.r),
-      decoration: BoxDecoration(
-        color: const Color(0xFF161922),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: Colors.white24),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.6), blurRadius: 18),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Header
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                icon: Icon(
-                  Icons.close_rounded,
-                  color: Colors.white70,
-                  size: 20.sp,
-                ),
-                onPressed: () => setState(() => _showNotificationsCard = false),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('تم تحديد كافة الإشعارات كمقروءة'),
-                        ),
-                      );
-                    },
-                    child: Text(
-                      'تحديد الكل كمقروء',
-                      style: TextStyle(fontSize: 11.sp, color: Colors.grey),
-                    ),
-                  ),
-                  SizedBox(width: 12.w),
-                  Text(
-                    'الإشعارات',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const Divider(color: Colors.white12, height: 16),
-
-          // Notification Tile
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 7.r,
-                height: 7.r,
-                margin: EdgeInsets.only(top: 6.h),
-                decoration: const BoxDecoration(
-                  color: AppColors.roadikRed,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Rate القاهرة لمستلزمات السيارات',
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      'كيف كانت تجربتك مع القاهرة لمستلزمات السيارات؟ تقييم قصير يساعد الآخرين على الاختيار بثقة.',
-                      style: TextStyle(
-                        fontSize: 10.5.sp,
-                        color: Colors.grey,
-                        height: 1.35,
-                      ),
-                    ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      'منذ شهر',
-                      style: TextStyle(fontSize: 9.sp, color: Colors.white38),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const Divider(color: Colors.white12, height: 16),
-
-          // Action
-          Center(
-            child: GestureDetector(
-              onTap: () => setState(() => _showNotificationsCard = false),
-              child: Text(
-                'عرض كل الإشعارات',
-                style: TextStyle(
-                  fontSize: 11.5.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // Interactive Map Fallback with authentic Cairo/Alexandria coordinates
   Widget _buildInteractiveMapFallback(List<Map<String, dynamic>> places) {
     return Container(
       color: const Color(0xFFE8ECEF),
-      child: Stack(
-        children: [
-          // Simulated Cairo Map Roads & Nile River Canvas
-          CustomPaint(size: Size.infinite, painter: _CairoMapPainter()),
+      child: InteractiveViewer(
+        minScale: 0.6,
+        maxScale: 3.5,
+        boundaryMargin: const EdgeInsets.all(300),
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => _searchFocusNode.unfocus(),
+          child: Stack(
+            children: [
+              // Simulated Cairo Map Roads & Nile River Canvas
+              CustomPaint(size: Size.infinite, painter: _CairoMapPainter()),
 
-          // User Location Marker
-          Positioned(
-            top: 360.h,
-            left: 175.w,
-            child: Column(
-              children: [
-                Container(
-                  padding: EdgeInsets.all(4.r),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2563EB).withValues(alpha: 0.2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Container(
-                    width: 16.r,
-                    height: 16.r,
+            // User Location Marker
+            Positioned(
+              top: 360.h,
+              left: 175.w,
+              child: Column(
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(4.r),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF2563EB),
+                      color: const Color(0xFF2563EB).withValues(alpha: 0.2),
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF2563EB).withValues(alpha: 0.5),
-                          blurRadius: 8,
-                        ),
-                      ],
+                    ),
+                    child: Container(
+                      width: 16.r,
+                      height: 16.r,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2563EB),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2.5),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF2563EB).withValues(alpha: 0.5),
+                            blurRadius: 8,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  _userPosition != null ? 'موقعك بدقة' : 'أنت',
-                  style: TextStyle(
-                    fontSize: 10.sp,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF1E3A8A),
+                  Text(
+                    _userPosition != null ? 'موقعك بدقة' : 'أنت',
+                    style: TextStyle(
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF1E3A8A),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
 
-          // Place Markers Distributed Accurately
-          ...places.asMap().entries.map((entry) {
-            final idx = entry.key;
-            final place = entry.value;
+            // Place Markers Distributed Accurately
+            ...places.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final place = entry.value;
 
-            // Compute spread on screen based on index
-            final left = 40.w + ((idx * 67) % 290).w;
-            final top = 220.h + ((idx * 53) % 400).h;
-            final isSelected = _activePlaceId == place['id'];
+              // Compute spread on screen based on index
+              final left = 40.w + ((idx * 67) % 290).w;
+              final top = 220.h + ((idx * 53) % 400).h;
+              final isSelected = _activePlaceId == place['id'];
 
-            return Positioned(
-              left: left,
-              top: top,
-              child: GestureDetector(
-                onTap: () {
-                  setState(() => _activePlaceId = place['id']);
-                  MapPlacePopup.show(
-                    context,
-                    place,
-                    onOpenChat: widget.onSwitchToChat,
-                  );
-                },
+              return Positioned(
+                left: left,
+                top: top,
+                child: GestureDetector(
+                  onTap: () {
+                    _searchFocusNode.unfocus();
+                    setState(() => _activePlaceId = place['id']);
+                    MapPlacePopup.show(
+                      context,
+                      place,
+                      onOpenChat: widget.onSwitchToChat,
+                    );
+                  },
                 child: Column(
                   children: [
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
-                      padding: EdgeInsets.all(isSelected ? 6.r : 5.r),
+                      padding: EdgeInsets.all(isSelected ? 9.r : 7.r),
                       decoration: BoxDecoration(
                         color: place['color'],
                         shape: BoxShape.circle,
@@ -1473,7 +1833,7 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                       child: Icon(
                         place['icon'],
                         color: Colors.white,
-                        size: isSelected ? 16.sp : 13.sp,
+                        size: isSelected ? 22.sp : 18.sp,
                       ),
                     ),
                   ],
@@ -1483,8 +1843,10 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
           }),
         ],
       ),
-    );
-  }
+    ),
+  ),
+);
+}
 }
 
 // Background Map Canvas Painter (Roads & Nile River)

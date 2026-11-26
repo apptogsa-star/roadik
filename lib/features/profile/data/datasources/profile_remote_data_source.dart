@@ -13,6 +13,7 @@ abstract class ProfileRemoteDataSource {
     String? name,
     String? email,
     String? phone,
+    Map<String, dynamic>? preferences,
   });
   Future<UserModel> uploadAvatar(File imageFile);
 }
@@ -30,7 +31,9 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       return ApiResponseParser.requireData(
         response,
         parser: (data) => UserModel.fromJson(
-          data is Map<String, dynamic> ? data : Map<String, dynamic>.from(data as Map),
+          data is Map<String, dynamic>
+              ? data
+              : Map<String, dynamic>.from(data as Map),
         ),
         fallbackMessage: 'Failed to load profile',
       );
@@ -55,6 +58,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     String? name,
     String? email,
     String? phone,
+    Map<String, dynamic>? preferences,
   }) async {
     try {
       final response = await apiClient.put(
@@ -63,13 +67,16 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
           if (name != null) 'name': name,
           if (email != null) 'email': email,
           if (phone != null) 'phone': phone,
+          if (preferences != null) 'preferences': preferences,
         },
       );
 
       return ApiResponseParser.requireData(
         response,
         parser: (data) => UserModel.fromJson(
-          data is Map<String, dynamic> ? data : Map<String, dynamic>.from(data as Map),
+          data is Map<String, dynamic>
+              ? data
+              : Map<String, dynamic>.from(data as Map),
         ),
         fallbackMessage: 'Failed to update profile',
       );
@@ -93,9 +100,9 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   Future<UserModel> uploadAvatar(File imageFile) async {
     try {
       final formData = FormData.fromMap({
-        'image': await MultipartFile.fromFile(
+        'avatar': await MultipartFile.fromFile(
           imageFile.path,
-          filename: imageFile.path.split('/').last,
+          filename: imageFile.path.split(RegExp(r'[\\/]')).last,
         ),
       });
 
@@ -107,7 +114,9 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       return ApiResponseParser.requireData(
         response,
         parser: (data) => UserModel.fromJson(
-          data is Map<String, dynamic> ? data : Map<String, dynamic>.from(data as Map),
+          data is Map<String, dynamic>
+              ? data
+              : Map<String, dynamic>.from(data as Map),
         ),
         fallbackMessage: 'Failed to upload avatar',
       );

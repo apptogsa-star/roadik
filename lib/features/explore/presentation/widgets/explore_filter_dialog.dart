@@ -1,3 +1,5 @@
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/utils/app_colors.dart';
@@ -60,16 +62,16 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final c = AppColors.of(context);
 
     return Container(
       height: 0.78.sh,
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: c.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
+            color: c.shadow,
             blurRadius: 20,
             offset: const Offset(0, -5),
           ),
@@ -107,7 +109,7 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                     ),
                     SizedBox(width: 10.w),
                     Text(
-                      'تصفية نتائج البحث',
+                      AppStrings.filterSearchResults.tr(context),
                       style: context.text.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -124,7 +126,7 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                     });
                   },
                   child: Text(
-                    'إعادة ضبط',
+                    AppStrings.reset.tr(context),
                     style: TextStyle(
                       color: AppColors.roadikYellow,
                       fontSize: 13.sp,
@@ -141,50 +143,8 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
             child: ListView(
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
               children: [
-                // Near Me Switch
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.roadikDark : Colors.grey.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(16.r),
-                    border: Border.all(
-                      color: _nearMeOnly ? AppColors.roadikRed : Colors.transparent,
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.near_me_rounded,
-                            color: _nearMeOnly ? AppColors.roadikRed : Colors.grey,
-                            size: 22.sp,
-                          ),
-                          SizedBox(width: 10.w),
-                          Text(
-                            'الأقرب لموقعي الحالي فقط',
-                            style: context.text.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Switch(
-                        value: _nearMeOnly,
-                        activeThumbColor: AppColors.roadikRed,
-                        onChanged: (val) {
-                          setState(() => _nearMeOnly = val);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 18.h),
-
                 // Category Section
-                _buildSectionHeader('القسم / التصنيف'),
+                _buildSectionHeader(AppStrings.sectionCategory.tr(context)),
                 SizedBox(height: 8.h),
                 Wrap(
                   spacing: 8.w,
@@ -195,9 +155,9 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                       label: Text(cat),
                       selected: isSelected,
                       selectedColor: AppColors.roadikRed,
-                      backgroundColor: isDark ? AppColors.roadikDark : Colors.grey.withValues(alpha: 0.1),
+                      backgroundColor: c.chipBg,
                       labelStyle: TextStyle(
-                        color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+                        color: isSelected ? Colors.white : c.textSecondary,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                         fontSize: 12.sp,
                       ),
@@ -216,7 +176,7 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                 SizedBox(height: 18.h),
 
                 // Vehicle Brand Section
-                _buildSectionHeader('ماركة السيارة (استكشف عربيتك)'),
+                _buildSectionHeader(AppStrings.carBrandExploreYourCar.tr(context)),
                 SizedBox(height: 8.h),
                 Wrap(
                   spacing: 8.w,
@@ -227,9 +187,9 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                       label: Text(b),
                       selected: isSelected,
                       selectedColor: AppColors.roadikYellow,
-                      backgroundColor: isDark ? AppColors.roadikDark : Colors.grey.withValues(alpha: 0.1),
+                      backgroundColor: c.chipBg,
                       labelStyle: TextStyle(
-                        color: isSelected ? Colors.black : (isDark ? Colors.white70 : Colors.black87),
+                        color: isSelected ? Colors.black : c.textSecondary,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                         fontSize: 12.sp,
                       ),
@@ -248,7 +208,7 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                 SizedBox(height: 18.h),
 
                 // City / Region Section
-                _buildSectionHeader('المدينة أو المحافظة'),
+                _buildSectionHeader(AppStrings.cityOrGovernorate.tr(context)),
                 SizedBox(height: 8.h),
                 Wrap(
                   spacing: 8.w,
@@ -259,9 +219,9 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                       label: Text(city),
                       selected: isSelected,
                       selectedColor: AppColors.roadikRed,
-                      backgroundColor: isDark ? AppColors.roadikDark : Colors.grey.withValues(alpha: 0.1),
+                      backgroundColor: c.chipBg,
                       labelStyle: TextStyle(
-                        color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+                        color: isSelected ? Colors.white : c.textSecondary,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                         fontSize: 12.sp,
                       ),
@@ -305,7 +265,7 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                   Navigator.pop(context);
                 },
                 child: Text(
-                  'تطبيق الفلاتر',
+                  AppStrings.applyFilters.tr(context),
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.bold,
@@ -325,7 +285,7 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
       style: TextStyle(
         fontSize: 13.sp,
         fontWeight: FontWeight.bold,
-        color: Colors.grey,
+        color: AppColors.of(context).textSecondary,
       ),
     );
   }

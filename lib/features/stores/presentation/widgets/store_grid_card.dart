@@ -1,12 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/widgets/user_avatar.dart';
 import 'package:roadik/core/widgets/custom_container.dart';
 import 'package:roadik/features/stores/data/models/store_model.dart';
-import 'package:roadik/features/home/presentation/cubit/home_cubit.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/widgets/custom_network_image.dart';

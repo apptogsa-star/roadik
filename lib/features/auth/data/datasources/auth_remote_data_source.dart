@@ -236,7 +236,19 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     final statusCode = exception.statusCode;
     if (statusCode == 503 ||
         (statusCode != null && statusCode >= 400 && statusCode < 500)) {
-      return AuthFailure(message, statusCode: statusCode);
+      final retryHeader = error.response?.headers.value('retry-after');
+      final payload = error.response?.data;
+      final retryBody = payload is Map ? payload['retry_after'] : null;
+      final retrySeconds = int.tryParse(
+        retryHeader ?? retryBody?.toString() ?? '',
+      );
+      return AuthFailure(
+        message,
+        statusCode: statusCode,
+        retryAfterSeconds: statusCode == 429
+            ? (retrySeconds == null || retrySeconds < 1 ? 60 : retrySeconds)
+            : null,
+      );
     }
     return ServerFailure(message);
   }

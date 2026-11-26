@@ -1,3 +1,5 @@
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/app_config/app_bootstrap_service.dart';
@@ -17,11 +19,11 @@ class AboutUsScreen extends StatelessWidget {
     final dynamicAbout = raw['about_us']?.toString() ?? raw['about']?.toString();
     final aboutContent = (dynamicAbout != null && dynamicAbout.trim().isNotEmpty)
         ? dynamicAbout
-        : 'منصة رقمية تجمع عالم السيارات في مكان واحد، لتمنحك طريقة أسهل لاكتشاف السيارات، المعارض، الورش، الخدمات، المنتجات والمساعدة على الطريق... اكتشف ما تبحث عنه وشاهد الخدمات والأعمال من خلال الريلز والفيديوهات والتعرف على تقييمات العملاء واستكشاف الخدمات القريبة منك عبر خريطة Roadik، كل ذلك لمساعدتك في الوصول لما تحتاجه واتخاذ قرارك بثقة أينما كنت.';
+        : AppStrings.aboutUsPlatformIntro.tr(context);
 
     return Scaffold(
-      appBar: const MainAppbar(
-        title: 'عن المنصة (Roadik)',
+      appBar: MainAppbar(
+        title: AppStrings.aboutUsTitle.tr(context),
         backBtn: true,
       ),
       body: SingleChildScrollView(
@@ -56,7 +58,7 @@ class AboutUsScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 14.h),
                   Text(
-                    'Roadik - روديك',
+                    AppStrings.appName.tr(context),
                     style: TextStyle(
                       fontSize: 18.sp,
                       fontWeight: FontWeight.bold,
@@ -66,7 +68,7 @@ class AboutUsScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 4.h),
                   Text(
-                    'طريقك لعالم السيارات ... يبدأ من هنا',
+                    AppStrings.roadToCarWorldStartsHere.tr(context),
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.bold,
@@ -90,7 +92,7 @@ class AboutUsScreen extends StatelessWidget {
 
             // Feature Highlights (Matching Homepage)
             Text(
-              'أهم مميزات المنصة',
+              AppStrings.topPlatformFeatures.tr(context),
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.bold,
@@ -103,8 +105,8 @@ class AboutUsScreen extends StatelessWidget {
               context,
               icon: Icons.map_rounded,
               color: const Color(0xFF0284C7),
-              title: 'خريطة روديك الذكية',
-              desc: 'اكتشف أقرب الورش، معارض السيارات، مراكز الصيانة، ومحطات الوقود مع إمكانية الملاحة المباشرة بلمسة واحدة.',
+              title: AppStrings.roadikSmartMap.tr(context),
+              desc: AppStrings.aboutUsFeature1Desc.tr(context),
               isDark: isDark,
             ),
             SizedBox(height: 10.h),
@@ -113,8 +115,8 @@ class AboutUsScreen extends StatelessWidget {
               context,
               icon: Icons.video_collection_rounded,
               color: AppColors.roadikRed,
-              title: 'ريلز عالم السيارات',
-              desc: 'شاهد أحدث الفيديوهات والأعمال الواقعية ومراجعات السيارات والورش قبل اتخاذ أي قرار.',
+              title: AppStrings.carWorldReels.tr(context),
+              desc: AppStrings.aboutUsFeature2Desc.tr(context),
               isDark: isDark,
             ),
             SizedBox(height: 10.h),
@@ -123,8 +125,8 @@ class AboutUsScreen extends StatelessWidget {
               context,
               icon: Icons.support_agent_rounded,
               color: const Color(0xFFF97316),
-              title: 'المساعدة الفورية على الطريق (24/7)',
-              desc: 'أقرب ونش إنقاذ، شحن بطارية، توصيل وقود، وتصليح إطارات في أي وقت وأينما كنت داخل جمهورية مصر العربية.',
+              title: AppStrings.instantRoadsideAssistance247.tr(context),
+              desc: AppStrings.aboutUsFeature3Desc.tr(context),
               isDark: isDark,
             ),
             SizedBox(height: 10.h),
@@ -133,8 +135,8 @@ class AboutUsScreen extends StatelessWidget {
               context,
               icon: Icons.verified_user_rounded,
               color: const Color(0xFF16A34A),
-              title: 'أنشطة تجارية موثوقة ومضمونة',
-              desc: 'تجار ومراكز معتمدة بتقييمات حقيقية من العملاء لضمان راحة بالك وجودة ما يدخل سيارتك.',
+              title: AppStrings.verifiedTrustedBusinesses.tr(context),
+              desc: AppStrings.verifiedBusinessesDesc.tr(context),
               isDark: isDark,
             ),
             SizedBox(height: 24.h),
@@ -170,7 +172,7 @@ class AboutUsScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'شركاؤنا في الجودة',
+                            AppStrings.ourPartnersInQuality.tr(context),
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 13.sp,
@@ -179,7 +181,7 @@ class AboutUsScreen extends StatelessWidget {
                           ),
                           SizedBox(height: 2.h),
                           Text(
-                            '3M، بوش، ميشلان، كاسترول، موبيل 1، وفارتا',
+                            AppStrings.majorQualityBrands.tr(context),
                             style: TextStyle(
                               color: Colors.white70,
                               fontSize: 10.sp,
@@ -198,7 +200,7 @@ class AboutUsScreen extends StatelessWidget {
             // Footer copyright
             Center(
               child: Text(
-                '© 2026 Roadik - روديك. جميع الحقوق محفوظة.',
+                AppStrings.copyrightNotice.tr(context),
                 style: TextStyle(
                   fontSize: 10.5.sp,
                   color: Colors.grey,

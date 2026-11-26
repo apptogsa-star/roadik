@@ -1,6 +1,23 @@
 class AppAssets {
   static const String appLogo = 'assets/images/logo_red.svg';
   static const String appLogoPng = 'assets/images/app_logo.png';
+  static const String roadikEmblemWhite = 'assets/images/branding/roadik_emblem_white.png';
+  static const String roadikEmblemRed = 'assets/images/branding/roadik_emblem_red.png';
+  static const String roadikEmblemBlack = 'assets/images/branding/roadik_emblem_black.png';
+  static const String roadikWordmarkArWhite = 'assets/images/branding/roadik_wordmark_ar_white.png';
+  static const String roadikWordmarkEnWhite = 'assets/images/branding/roadik_wordmark_en_white.png';
+  static const String roadikBilingualTextWhite = 'assets/images/branding/roadik_bilingual_text_white.png';
+  static const String roadikStackedLogoWhite = 'assets/images/branding/roadik_stacked_logo_white.png';
+  static const String roadikHorizontalLogoWhite = 'assets/images/branding/roadik_horizontal_lockup_white.png';
+
+  // Reels Web SVG Action Icons (Matching goroadik.com/feed exact Web SVGs)
+  static const String reelLikeOutline = 'assets/images/reel_like_outline.svg';
+  static const String reelLikeFilled = 'assets/images/reel_like_filled.svg';
+  static const String reelComment = 'assets/images/reel_comment.svg';
+  static const String reelShare = 'assets/images/reel_share.svg';
+  static const String reelSaveOutline = 'assets/images/reel_save_outline.svg';
+  static const String reelSaveFilled = 'assets/images/reel_save_filled.svg';
+  static const String reelReport = 'assets/images/reel_report.svg';
 
   static const String appIconSvg = 'assets/images/app_icon.svg';
   static const String applePay = 'assets/images/apple_pay.svg';

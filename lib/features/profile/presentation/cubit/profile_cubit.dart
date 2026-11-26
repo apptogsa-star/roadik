@@ -24,6 +24,7 @@ class ProfileCubit extends Cubit<ProfileState> {
         phone: prefs.phone ?? '',
         image: prefs.image,
         role: prefs.role,
+        hasBusinessProfile: prefs.hasBusinessProfile,
       );
       emit(ProfileLoaded(user: cachedUser));
     } else {
@@ -48,6 +49,7 @@ class ProfileCubit extends Cubit<ProfileState> {
           phone: user.phone,
           image: user.image,
           role: user.role,
+          hasBusinessProfile: user.hasBusinessProfile,
         );
         
         emit(ProfileLoaded(user: user));
@@ -55,13 +57,13 @@ class ProfileCubit extends Cubit<ProfileState> {
     );
   }
 
-  // Update Profile on API (Fields only)
+  // Update Profile on API (Fields and Preferences)
   Future<void> updateProfile({
     String? name,
     String? email,
     String? phone,
-  }) async
-  {
+    Map<String, dynamic>? preferences,
+  }) async {
     if (state is! ProfileLoaded) return;
     final currentState = state as ProfileLoaded;
 
@@ -71,6 +73,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       name: name,
       email: email,
       phone: phone,
+      preferences: preferences,
     );
 
     result.fold(

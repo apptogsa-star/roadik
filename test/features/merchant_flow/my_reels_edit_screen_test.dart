@@ -24,6 +24,7 @@ void main() {
         designSize: const Size(375, 812),
         builder: (_, _) => MaterialApp(
           locale: const Locale('en'),
+          theme: ThemeData(splashFactory: NoSplash.splashFactory),
           supportedLocales: const [Locale('en'), Locale('ar')],
           localizationsDelegates: const [
             AppLocalizations.delegate,

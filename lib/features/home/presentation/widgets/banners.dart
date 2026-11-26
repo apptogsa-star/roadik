@@ -5,23 +5,25 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
+import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/widgets/custom_network_image.dart';
 import 'package:roadik/features/home/data/models/banners_model.dart';
 import 'package:roadik/features/home/presentation/utils/home_navigation.dart';
 
 class _CuratedBannerItem {
-  final String title;
-  final String subtitle;
-  final String badgeText;
+  final String titleKey;
+  final String subtitleKey;
+  final String badgeTextKey;
   final Color badgeColor;
   final String assetPath;
   final String categoryId;
   final String categoryName;
 
   const _CuratedBannerItem({
-    required this.title,
-    required this.subtitle,
-    required this.badgeText,
+    required this.titleKey,
+    required this.subtitleKey,
+    required this.badgeTextKey,
     required this.badgeColor,
     required this.assetPath,
     required this.categoryId,
@@ -47,50 +49,49 @@ class _HomePageBannersState extends State<HomePageBanners> {
 
   static const List<_CuratedBannerItem> _curatedBanners = [
     _CuratedBannerItem(
-      title: 'المساعدة على الطريق والإنقاذ السريع 24/7',
-      subtitle:
-          'ونش سطحة، بطارية متنقلة، بنشر، ووقود طوارئ يصلك فوراً في أي مكان',
-      badgeText: 'طوارئ وإنقاذ',
+      titleKey: AppStrings.curatedBanner1Title,
+      subtitleKey: AppStrings.curatedBanner1Subtitle,
+      badgeTextKey: AppStrings.curatedBanner1Badge,
       badgeColor: AppColors.roadikRed,
       assetPath: 'assets/images/categories/cat_roadside.webp',
       categoryId: 'roadside-assistance',
-      categoryName: 'المساعدة على الطريق',
+      categoryName: AppStrings.roadsideAssistance,
     ),
     _CuratedBannerItem(
-      title: 'ورش صيانة وفحص شامل معتمد للسيارات',
-      subtitle: 'ميكانيكا، كهرباء، تكييف وعفشة بأعلى معايير الدقة والضمان',
-      badgeText: 'صيانة وإصلاح',
+      titleKey: AppStrings.curatedBanner2Title,
+      subtitleKey: AppStrings.curatedBanner2Subtitle,
+      badgeTextKey: AppStrings.curatedBanner2Badge,
       badgeColor: AppColors.roadikYellow,
       assetPath: 'assets/images/categories/cat_maintenance.webp',
       categoryId: 'maintenance-repair',
-      categoryName: 'الصيانة والإصلاح',
+      categoryName: AppStrings.maintenanceAndRepair,
     ),
     _CuratedBannerItem(
-      title: 'بطاريات وإطارات أصلية مع توصيل وتركيب',
-      subtitle: 'فارتا، بوش، ميشلان، بريدجستون مع تفعيل الضمان عند باب بيتك',
-      badgeText: 'إطارات وبطاريات',
+      titleKey: AppStrings.curatedBanner3Title,
+      subtitleKey: AppStrings.curatedBanner3Subtitle,
+      badgeTextKey: AppStrings.curatedBanner3Badge,
       badgeColor: Color(0xFFFF9800),
       assetPath: 'assets/images/categories/cat_tires_batteries.webp',
       categoryId: 'tires-batteries',
-      categoryName: 'إطارات وبطاريات',
+      categoryName: AppStrings.tiresAndBatteries,
     ),
     _CuratedBannerItem(
-      title: 'أفلام حماية ونانو سيراميك وعناية فائقة',
-      subtitle: 'غسيل، تلميع وتظليل احترافي لحماية سيارتك بأفضل الخامات',
-      badgeText: 'العناية والتجميل',
+      titleKey: AppStrings.curatedBanner4Title,
+      subtitleKey: AppStrings.curatedBanner4Subtitle,
+      badgeTextKey: AppStrings.curatedBanner4Badge,
       badgeColor: Color(0xFF00BCD4),
       assetPath: 'assets/images/categories/cat_detailing.webp',
       categoryId: 'detailing-protection',
-      categoryName: 'العناية والتجميل',
+      categoryName: AppStrings.careAndDetailing,
     ),
     _CuratedBannerItem(
-      title: 'أقوى عروض مراكز ووكلاء السيارات في مصر',
-      subtitle: 'تصفح أحدث الموديلات ومراكز الصيانة المعتمدة وخدمات التأجير',
-      badgeText: 'معارض وتوكيلات',
+      titleKey: AppStrings.curatedBanner5Title,
+      subtitleKey: AppStrings.curatedBanner5Subtitle,
+      badgeTextKey: AppStrings.curatedBanner5Badge,
       badgeColor: AppColors.roadikYellow,
       assetPath: 'assets/images/categories/cat_vehicles.webp',
       categoryId: 'vehicles',
-      categoryName: 'معارض وسيارات',
+      categoryName: AppStrings.showroomsAndCars,
     ),
   ];
 
@@ -127,7 +128,15 @@ class _HomePageBannersState extends State<HomePageBanners> {
   }
 
   void _handleCuratedTap(_CuratedBannerItem item) {
-    Navigator.pushNamed(context, AppRoutes.categoryScreen);
+    Navigator.pushNamed(
+      context,
+      AppRoutes.categoryScreen,
+      arguments: {
+        'category_slug': item.categoryId,
+        'category': item.categoryName,
+        'initialExploreFocus': 'businesses',
+      },
+    );
   }
 
   @override
@@ -150,7 +159,7 @@ class _HomePageBannersState extends State<HomePageBanners> {
     return Column(
       children: [
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.0.w, vertical: 8.h),
+          padding: EdgeInsets.symmetric(horizontal: 16.0.w, vertical: 3.h),
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16.r),
@@ -226,7 +235,7 @@ class _HomePageBannersState extends State<HomePageBanners> {
                                         ),
                                       ),
                                       child: Text(
-                                        curated.badgeText,
+                                        curated.badgeTextKey.tr(context),
                                         style: TextStyle(
                                           color: Colors.black,
                                           fontSize: 10.sp,
@@ -237,7 +246,7 @@ class _HomePageBannersState extends State<HomePageBanners> {
                                     SizedBox(height: 6.h),
                                     // Title
                                     Text(
-                                      curated.title,
+                                      curated.titleKey.tr(context),
                                       style: TextStyle(
                                         color: Colors.white,
                                         fontSize: 14.sp,
@@ -255,7 +264,7 @@ class _HomePageBannersState extends State<HomePageBanners> {
                                     SizedBox(height: 2.h),
                                     // Subtitle
                                     Text(
-                                      curated.subtitle,
+                                      curated.subtitleKey.tr(context),
                                       style: TextStyle(
                                         color: Colors.white70,
                                         fontSize: 11.sp,

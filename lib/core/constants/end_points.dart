@@ -10,6 +10,13 @@ class AppEndPoints {
   static const String meEndPoint = 'auth/me';
   static const String pushStatusEndPoint = 'push/status';
   static const String pushTokensEndPoint = 'push/tokens';
+  static const String notificationsEndPoint = 'notifications';
+  static const String notificationUnreadCountEndPoint =
+      'notifications/unread-count';
+  static const String notificationPreferencesEndPoint =
+      'notification-preferences';
+  static const String supportCategoriesEndPoint = 'support/categories';
+  static const String supportTicketsEndPoint = 'support/tickets';
 
   static const String profileEndPoint = 'profile';
   static const String profileAvatarEndPoint = 'profile/avatar';
@@ -27,6 +34,12 @@ class AppEndPoints {
   static const String businessesEndPoint = 'businesses';
   static const String roadsideEndPoint = 'roadside-assistance';
   static const String vehiclesEndPoint = 'vehicles';
+  static const String vehicleMakesEndPoint = 'vehicle/makes';
+  static const String vehicleModelsEndPoint = 'vehicle/models';
+  static const String vehicleGenerationsEndPoint = 'vehicle/generations';
+  static const String vehicleTrimsEndPoint = 'vehicle/trims';
+  static const String vehicleYearsEndPoint = 'vehicle/years';
+  static const String vehicleMileageBandsEndPoint = 'vehicle/mileage-bands';
   static const String chatsEndPoint = 'chats';
 
   static const String cartEndPoint = 'cart';
@@ -44,4 +57,7 @@ class AppEndPoints {
 
   static const String brandsEndPoint = 'brands';
   static const String updateTokenEndPoint = 'update-fcm-token';
+
+  static const String reportReasonsEndPoint = 'report-reasons';
+  static const String sellersEndPoint = 'sellers';
 }

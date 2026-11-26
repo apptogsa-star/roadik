@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
 import '../widgets/roadik_top_header.dart';
 
 class BusinessVerificationScreen extends StatefulWidget {
@@ -11,8 +12,8 @@ class BusinessVerificationScreen extends StatefulWidget {
 
   const BusinessVerificationScreen({
     super.key,
-    this.businessType = 'مركز تلميع وبوليش',
-    this.businessName = 'مركز النخبة',
+    this.businessType = '',
+    this.businessName = '',
   });
 
   @override
@@ -43,15 +44,17 @@ class _BusinessVerificationScreenState
       _uploadedCount = (_idFrontUploaded ? 1 : 0) + (_idBackUploaded ? 1 : 0);
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppStrings.demoDocumentSelected.tr(context))),
+    AppToast.showSuccess(
+      context,
+      AppStrings.demoDocumentSelected.tr(context),
     );
   }
 
   void _onSubmitAll() {
     if (!_idFrontUploaded || !_idBackUploaded) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppStrings.documentSidesRequired.tr(context))),
+      AppToast.showWarning(
+        context,
+        AppStrings.documentSidesRequired.tr(context),
       );
       return;
     }
@@ -90,7 +93,7 @@ class _BusinessVerificationScreenState
             ),
             SizedBox(height: 8.h),
             Text(
-              'فريق العمل يراجع المستندات لتفعيل شارة النشاط الموثّق والظهور في الخريطة وشبكة روديك خلال 24 ساعة.',
+              AppStrings.businessVerificationNotice.tr(context),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white70,
@@ -147,7 +150,7 @@ class _BusinessVerificationScreenState
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'النشاط التجاري',
+                          AppStrings.business.tr(context),
                           style: TextStyle(color: Colors.grey, fontSize: 12.sp),
                         ),
                         Padding(
@@ -159,7 +162,7 @@ class _BusinessVerificationScreenState
                           ),
                         ),
                         Text(
-                          'التوثيق',
+                          AppStrings.verification.tr(context),
                           style: TextStyle(
                             color: Colors.white70,
                             fontSize: 12.sp,
@@ -176,7 +179,7 @@ class _BusinessVerificationScreenState
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'مستندات التوثيق',
+                        AppStrings.verificationDocuments.tr(context),
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 22.sp,
@@ -235,7 +238,7 @@ class _BusinessVerificationScreenState
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'قائمة التحقق من المستندات',
+                              AppStrings.documentsChecklist.tr(context),
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 13.5.sp,
@@ -287,14 +290,14 @@ class _BusinessVerificationScreenState
 
                   // Card 2: بطاقة الهوية – الوجه (Screenshot 3 & 4)
                   _buildDocumentCard(
-                    title: 'بطاقة الهوية – الوجه',
-                    badge: 'مطلوب',
+                    title: AppStrings.idCardFront.tr(context),
+                    badge: AppStrings.required.tr(context),
                     isBadgeRequired: true,
                     description:
-                        'صورة واضحة للوجه الأمامي لبطاقة المالك أو المفوّض.',
-                    aspectRatioText: '3:2 • أفلت أو انقر',
+                        AppStrings.idCardFrontDesc.tr(context),
+                    aspectRatioText: AppStrings.ratio32DropOrClick.tr(context),
                     specsText:
-                        'نسبة ثابتة 3:2 • الحد الأدنى 600×400 • المفضل 1200 × 800 • الحد الأقصى 8 ميغابايت',
+                        AppStrings.ratio32SpecsDesc.tr(context),
                     isUploaded: _idFrontUploaded,
                     onUpload: () => _onUploadDoc(1),
                   ),
@@ -302,13 +305,13 @@ class _BusinessVerificationScreenState
 
                   // Card 3: بطاقة الهوية – الظهر (Screenshot 4)
                   _buildDocumentCard(
-                    title: 'بطاقة الهوية – الظهر',
-                    badge: 'مطلوب',
+                    title: AppStrings.idCardBack.tr(context),
+                    badge: AppStrings.required.tr(context),
                     isBadgeRequired: true,
-                    description: 'صورة واضحة للوجه الخلفي تظهر رقم الهوية.',
-                    aspectRatioText: '3:2 • أفلت أو انقر',
+                    description: AppStrings.idCardBackDesc.tr(context),
+                    aspectRatioText: AppStrings.ratio32DropOrClick.tr(context),
                     specsText:
-                        'نسبة ثابتة 3:2 • الحد الأدنى 600×400 • المفضل 1200 × 800 • الحد الأقصى 8 ميغابايت',
+                        AppStrings.ratio32SpecsDesc.tr(context),
                     isUploaded: _idBackUploaded,
                     onUpload: () => _onUploadDoc(2),
                   ),
@@ -316,13 +319,13 @@ class _BusinessVerificationScreenState
 
                   // Card 4: السجل التجاري (Screenshot 1)
                   _buildDocumentCard(
-                    title: 'السجل التجاري',
-                    badge: 'اختياري',
+                    title: AppStrings.commercialRegister.tr(context),
+                    badge: AppStrings.optional.tr(context),
                     isBadgeRequired: false,
-                    description: 'شهادة السجل التجاري الساري للنشاط.',
-                    aspectRatioText: '3:4 • أفلت أو انقر',
+                    description: AppStrings.commercialRegisterDesc.tr(context),
+                    aspectRatioText: AppStrings.ratio34DropOrClick.tr(context),
                     specsText:
-                        'نسبة ثابتة 3:4 • الحد الأدنى 450×600 • المفضل 900 × 1200 • الحد الأقصى 8 ميغابايت',
+                        AppStrings.ratio34SpecsDesc.tr(context),
                     isUploaded: _commercialRegUploaded,
                     onUpload: () => _onUploadDoc(3),
                   ),
@@ -330,14 +333,14 @@ class _BusinessVerificationScreenState
 
                   // Card 5: البطاقة الضريبية (Screenshot 1 & 2)
                   _buildDocumentCard(
-                    title: 'البطاقة الضريبية',
-                    badge: 'اختياري',
+                    title: AppStrings.taxCard.tr(context),
+                    badge: AppStrings.optional.tr(context),
                     isBadgeRequired: false,
                     description:
-                        'البطاقة الضريبية أو مستند التسجيل الضريبي عند توفره.',
-                    aspectRatioText: '3:4 • أفلت أو انقر',
+                        AppStrings.taxCardDesc.tr(context),
+                    aspectRatioText: AppStrings.ratio34DropOrClick.tr(context),
                     specsText:
-                        'نسبة ثابتة 3:4 • الحد الأدنى 450×600 • المفضل 900 × 1200 • الحد الأقصى 8 ميغابايت',
+                        AppStrings.ratio34SpecsDesc.tr(context),
                     isUploaded: _taxCardUploaded,
                     onUpload: () => _onUploadDoc(4),
                   ),
@@ -447,7 +450,7 @@ class _BusinessVerificationScreenState
           SizedBox(height: 14.h),
 
           Text(
-            'صورة المستند',
+            AppStrings.documentImage.tr(context),
             style: TextStyle(
               color: Colors.grey,
               fontSize: 11.sp,
@@ -542,10 +545,9 @@ class _BusinessVerificationScreenState
                   elevation: 0,
                 ),
                 onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(AppStrings.demoDataNotice.tr(context)),
-                    ),
+                  AppToast.showInfo(
+                    context,
+                    AppStrings.demoDataNotice.tr(context),
                   );
                 },
                 child: Text(

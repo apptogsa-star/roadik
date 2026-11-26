@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/widgets/custom_dropdown.dart';
 
 class MapFilterResult {
   final String searchQuery;
@@ -104,35 +105,37 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
     'السويس',
   ];
 
-  final Map<String, List<String>> _areasByGov = {
-    'القاهرة': [
-      'كل المناطق',
-      'التجمع الخامس',
-      'المعادي',
-      'مدينة نصر',
-      'مصر الجديدة',
-      'وسط البلد',
-      'الشروق',
-      'الرحاب',
-    ],
-    'الجيزة': [
-      'كل المناطق',
-      'الشيخ زايد',
-      '6 أكتوبر',
-      'الدقي',
-      'المهندسين',
-      'الهرم',
-      'فيصل',
-    ],
-    'الإسكندرية': [
-      'كل المناطق',
-      'سموحة',
-      'ستانلي',
-      'ميامي',
-      'المنشية',
-      'العجمي',
-    ],
-  };
+  List<String> _getAreasForGov(BuildContext context, String? gov) {
+    final allLabel = AppStrings.allDistricts.tr(context);
+    final areas = switch (gov) {
+      'القاهرة' => [
+        'التجمع الخامس',
+        'المعادي',
+        'مدينة نصر',
+        'مصر الجديدة',
+        'وسط البلد',
+        'الشروق',
+        'الرحاب',
+      ],
+      'الجيزة' => [
+        'الشيخ زايد',
+        '6 أكتوبر',
+        'الدقي',
+        'المهندسين',
+        'الهرم',
+        'فيصل',
+      ],
+      'الإسكندرية' => [
+        'سموحة',
+        'ستانلي',
+        'ميامي',
+        'المنشية',
+        'العجمي',
+      ],
+      _ => <String>[],
+    };
+    return [allLabel, ...areas];
+  }
 
   final List<Map<String, dynamic>> _popularFilters = [
     {
@@ -161,12 +164,31 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
     },
   ];
 
+  static const Map<String, String> _popularToServiceMap = {
+    'معرض سيارات': 'معارض وسيارات',
+    'ورشة ميكانيكا': 'الصيانة والإصلاح',
+    'ونش': 'المساعدة على الطريق',
+    'مركز تلميع وبوليش': 'العناية والتجميل',
+  };
+
+  static const Map<String, String> _serviceToPopularMap = {
+    'معارض وسيارات': 'معرض سيارات',
+    'الصيانة والإصلاح': 'ورشة ميكانيكا',
+    'المساعدة على الطريق': 'ونش',
+    'العناية والتجميل': 'مركز تلميع وبوليش',
+  };
+
   final List<Map<String, dynamic>> _services = [
     {'name': 'الكل', 'image': null, 'icon': Icons.grid_view_rounded},
     {
       'name': 'الصيانة والإصلاح',
       'image': 'assets/images/categories/cat_maintenance.webp',
       'icon': Icons.build_rounded,
+    },
+    {
+      'name': 'معارض وسيارات',
+      'image': 'assets/images/categories/cat_vehicles.webp',
+      'icon': Icons.directions_car_filled_rounded,
     },
     {
       'name': 'المساعدة على الطريق',
@@ -205,12 +227,20 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final cardBg = c.surface;
+    final borderCol = c.border;
+    final fieldBg = c.inputBg;
+    final textCol = c.textPrimary;
+    final textSubCol = c.textSecondary;
+    final isDark = c.isDark;
+
     return Container(
       height: MediaQuery.of(context).size.height * 0.90,
       decoration: BoxDecoration(
-        color: const Color(0xFF11141A),
+        color: cardBg,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-        border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
+        border: Border.all(color: borderCol, width: 1.0),
       ),
       child: Column(
         children: [
@@ -221,19 +251,27 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
               width: 38.w,
               height: 4.h,
               decoration: BoxDecoration(
-                color: Colors.white24,
+                color: c.borderLight,
                 borderRadius: BorderRadius.circular(4.r),
               ),
             ),
           ),
           SizedBox(height: 8.h),
 
-          // Header Row: 'x' Close button on left, 'فلاتر الخريطة' on right (Screenshot 1)
+          // Header Row: Title on start (right in AR), 'x' Close button on end (left in AR)
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
+                Text(
+                  AppStrings.mapFilters.tr(context),
+                  style: TextStyle(
+                    fontSize: 16.5.sp,
+                    fontWeight: FontWeight.bold,
+                    color: textCol,
+                  ),
+                ),
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
                   child: Container(
@@ -242,22 +280,14 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                     child: Icon(
                       Icons.close_rounded,
                       size: 20.sp,
-                      color: Colors.white70,
+                      color: textSubCol,
                     ),
-                  ),
-                ),
-                Text(
-                  'فلاتر الخريطة',
-                  style: TextStyle(
-                    fontSize: 16.5.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
                   ),
                 ),
               ],
             ),
           ),
-          const Divider(color: Color(0xFF202430), height: 16),
+          Divider(color: borderCol, height: 16),
 
           // Scrollable Body
           Expanded(
@@ -267,20 +297,21 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                 TextField(
                   controller: _searchController,
                   textInputAction: TextInputAction.search,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: textCol),
+                  textAlign: TextAlign.start,
                   decoration: InputDecoration(
                     hintText: _t(AppStrings.searchMapPlaces),
-                    hintStyle: const TextStyle(color: Colors.white54),
-                    prefixIcon: const Icon(
+                    hintStyle: TextStyle(color: c.textMuted),
+                    prefixIcon: Icon(
                       Icons.search_rounded,
-                      color: Colors.white60,
+                      color: c.textMuted,
                     ),
                     filled: true,
-                    fillColor: const Color(0xFF161922),
-                    contentPadding: EdgeInsets.symmetric(vertical: 10.h),
+                    fillColor: fieldBg,
+                    contentPadding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 12.w),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10.r),
-                      borderSide: const BorderSide(color: Color(0xFF2C3242)),
+                      borderSide: BorderSide(color: borderCol),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10.r),
@@ -289,161 +320,83 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                   ),
                 ),
                 SizedBox(height: 14.h),
-                // 1. المحافظة (Screenshot 1)
+                // 1. المحافظة
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    'المحافظة',
+                    AppStrings.governorate.tr(context),
                     style: TextStyle(
                       fontSize: 12.5.sp,
-                      color: Colors.white70,
+                      color: textSubCol,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
                 SizedBox(height: 6.h),
-                Container(
-                  height: 46.h,
-                  padding: EdgeInsets.symmetric(horizontal: 14.w),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF161922),
-                    borderRadius: BorderRadius.circular(8.r),
-                    border: Border.all(
-                      color: const Color(0xFF2C3242),
-                      width: 1.0,
-                    ),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      isExpanded: true,
-                      value: _selectedGovernorate,
-                      dropdownColor: const Color(0xFF1A1E29),
-                      hint: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: Colors.white70,
-                            size: 20.sp,
-                          ),
-                          Text(
-                            'اختر المحافظة',
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              color: Colors.white70,
-                            ),
-                          ),
-                        ],
-                      ),
-                      icon: const SizedBox.shrink(),
-                      items: _governorates
-                          .map(
-                            (gov) => DropdownMenuItem(
-                              value: gov,
-                              alignment: Alignment.centerRight,
-                              child: Text(
-                                gov,
-                                style: TextStyle(
-                                  fontSize: 13.sp,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (val) {
-                        setState(() {
-                          _selectedGovernorate = val;
-                          _selectedArea = null;
-                        });
-                      },
-                    ),
-                  ),
+                CustomDropdown<String>(
+                  value: _selectedGovernorate,
+                  hint: AppStrings.selectGovernorate.tr(context),
+                  fillColor: fieldBg,
+                  borderColor: borderCol,
+                  borderRadius: BorderRadius.circular(8.r),
+                  contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
+                  isSearchable: true,
+                  searchHint: 'ابحث عن محافظة...',
+                  sheetTitle: AppStrings.selectGovernorate.tr(context),
+                  roadikItems: _governorates
+                      .map((gov) => RoadikDropdownItem<String>(value: gov, label: gov))
+                      .toList(),
+                  onChanged: (val) {
+                    setState(() {
+                      _selectedGovernorate = val;
+                      _selectedArea = null;
+                    });
+                  },
                 ),
                 SizedBox(height: 14.h),
 
-                // 2. المنطقة (Screenshot 1)
+                // 2. المنطقة
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    'المنطقة',
+                    AppStrings.districtOrArea.tr(context),
                     style: TextStyle(
                       fontSize: 12.5.sp,
-                      color: Colors.white70,
+                      color: textSubCol,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
                 SizedBox(height: 6.h),
-                Container(
-                  height: 46.h,
-                  padding: EdgeInsets.symmetric(horizontal: 14.w),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF161922),
-                    borderRadius: BorderRadius.circular(8.r),
-                    border: Border.all(
-                      color: const Color(0xFF2C3242),
-                      width: 1.0,
-                    ),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      isExpanded: true,
-                      value: _selectedArea,
-                      dropdownColor: const Color(0xFF1A1E29),
-                      hint: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: Colors.white70,
-                            size: 20.sp,
-                          ),
-                          Text(
-                            'كل المناطق',
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              color: Colors.white70,
-                            ),
-                          ),
-                        ],
-                      ),
-                      icon: const SizedBox.shrink(),
-                      items:
-                          (_areasByGov[_selectedGovernorate] ?? ['كل المناطق'])
-                              .map(
-                                (area) => DropdownMenuItem(
-                                  value: area,
-                                  alignment: Alignment.centerRight,
-                                  child: Text(
-                                    area,
-                                    style: TextStyle(
-                                      fontSize: 13.sp,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                      onChanged: _selectedGovernorate == null
-                          ? null
-                          : (val) {
-                              setState(() => _selectedArea = val);
-                            },
-                    ),
-                  ),
+                CustomDropdown<String>(
+                  value: _selectedArea,
+                  hint: AppStrings.allDistricts.tr(context),
+                  enabled: _selectedGovernorate != null,
+                  fillColor: fieldBg,
+                  borderColor: borderCol,
+                  borderRadius: BorderRadius.circular(8.r),
+                  contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
+                  isSearchable: true,
+                  searchHint: 'ابحث عن منطقة أو حي...',
+                  sheetTitle: AppStrings.districtOrArea.tr(context),
+                  roadikItems: _getAreasForGov(context, _selectedGovernorate)
+                      .map((area) => RoadikDropdownItem<String>(value: area, label: area))
+                      .toList(),
+                  onChanged: (val) {
+                    setState(() => _selectedArea = val);
+                  },
                 ),
                 SizedBox(height: 18.h),
 
-                // 3. الأكثر شيوعًا (Screenshot 1)
+                // 3. الأكثر شيوعًا
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    'الأكثر شيوعًا',
+                    AppStrings.mostPopular.tr(context),
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: textCol,
                     ),
                   ),
                 ),
@@ -456,16 +409,21 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                     separatorBuilder: (_, __) => SizedBox(width: 10.w),
                     itemBuilder: (context, index) {
                       final item = _popularFilters[index];
-                      final isSelected = _selectedPopular == item['title'];
+                      final isSelected = _selectedPopular == item['title'] ||
+                          (_serviceToPopularMap[_selectedCategory] ==
+                              item['title']);
 
                       return GestureDetector(
                         onTap: () {
                           setState(() {
                             if (isSelected) {
                               _selectedPopular = null;
+                              _selectedCategory = 'الكل';
                             } else {
                               _selectedPopular = item['title'];
-                              _selectedCategory = item['category'];
+                              _selectedCategory =
+                                  _popularToServiceMap[item['title']] ??
+                                  item['category'];
                             }
                           });
                         },
@@ -473,12 +431,12 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                           duration: const Duration(milliseconds: 200),
                           width: 106.w,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF161922),
+                            color: fieldBg,
                             borderRadius: BorderRadius.circular(10.r),
                             border: Border.all(
                               color: isSelected
                                   ? AppColors.roadikYellow
-                                  : const Color(0xFF2C3242),
+                                  : borderCol,
                               width: isSelected ? 2.0 : 1.0,
                             ),
                           ),
@@ -493,10 +451,10 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                                     item['image'],
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, __, ___) => Container(
-                                      color: const Color(0xFF202636),
+                                      color: c.surfaceSecondary,
                                       child: Icon(
                                         item['icon'],
-                                        color: Colors.white54,
+                                        color: c.textMuted,
                                         size: 28.sp,
                                       ),
                                     ),
@@ -505,7 +463,7 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                                 // Text Lower Half
                                 Container(
                                   height: 38.h,
-                                  color: const Color(0xFF161922),
+                                  color: fieldBg,
                                   alignment: Alignment.center,
                                   padding: EdgeInsets.symmetric(
                                     horizontal: 4.w,
@@ -516,7 +474,7 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                                     style: TextStyle(
                                       color: isSelected
                                           ? AppColors.roadikYellow
-                                          : Colors.white,
+                                          : textCol,
                                       fontSize: 11.sp,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -534,13 +492,13 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
 
                 // 4. الخدمات (Screenshot 1)
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    'الخدمات',
+                    AppStrings.businessServices.tr(context),
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: textCol,
                     ),
                   ),
                 ),
@@ -553,25 +511,27 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                     separatorBuilder: (_, __) => SizedBox(width: 10.w),
                     itemBuilder: (context, index) {
                       final s = _services[index];
-                      final isSelected = _selectedCategory == s['name'];
+                      final isSelected = _selectedCategory == s['name'] ||
+                          (_popularToServiceMap[_selectedPopular] == s['name']);
 
                       return GestureDetector(
                         onTap: () {
                           setState(() {
                             _selectedCategory = s['name'];
-                            _selectedPopular = null;
+                            _selectedPopular =
+                                _serviceToPopularMap[s['name']];
                           });
                         },
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
                           width: 86.w,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF161922),
+                            color: fieldBg,
                             borderRadius: BorderRadius.circular(10.r),
                             border: Border.all(
                               color: isSelected
                                   ? AppColors.roadikYellow
-                                  : const Color(0xFF2C3242),
+                                  : borderCol,
                               width: isSelected ? 2.0 : 1.0,
                             ),
                           ),
@@ -587,22 +547,22 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                                           fit: BoxFit.cover,
                                           errorBuilder: (_, __, ___) =>
                                               Container(
-                                                color: const Color(0xFF202636),
+                                                color: c.surfaceSecondary,
                                                 child: Icon(
                                                   s['icon'],
-                                                  color: Colors.white54,
+                                                  color: c.textMuted,
                                                   size: 26.sp,
                                                 ),
                                               ),
                                         )
                                       : Container(
-                                          color: const Color(0xFF1C202C),
+                                          color: c.surfaceSecondary,
                                           child: Center(
                                             child: Icon(
                                               s['icon'],
                                               color: isSelected
                                                   ? AppColors.roadikYellow
-                                                  : Colors.white70,
+                                                  : (isDark ? Colors.white70 : Colors.grey.shade700),
                                               size: 32.sp,
                                             ),
                                           ),
@@ -610,7 +570,7 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                                 ),
                                 Container(
                                   height: 38.h,
-                                  color: const Color(0xFF161922),
+                                  color: fieldBg,
                                   alignment: Alignment.center,
                                   padding: EdgeInsets.symmetric(
                                     horizontal: 4.w,
@@ -622,7 +582,7 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                                     style: TextStyle(
                                       color: isSelected
                                           ? AppColors.roadikYellow
-                                          : Colors.white,
+                                          : textCol,
                                       fontSize: 10.5.sp,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -649,24 +609,24 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                       vertical: 14.h,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF161922),
+                      color: fieldBg,
                       borderRadius: BorderRadius.circular(10.r),
                       border: Border.all(
-                        color: const Color(0xFF2C3242),
+                        color: borderCol,
                         width: 1.0,
                       ),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        // Checkbox on left
+                        // Checkbox
                         Container(
                           width: 20.r,
                           height: 20.r,
                           decoration: BoxDecoration(
                             color: _onlyNear
                                 ? AppColors.roadikYellow
-                                : Colors.white,
+                                : (isDark ? Colors.transparent : Colors.white),
                             borderRadius: BorderRadius.circular(4.r),
                             border: Border.all(
                               color: _onlyNear
@@ -684,28 +644,28 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                               : null,
                         ),
                         SizedBox(width: 12.w),
-                        // Text on right
+                        // Text on start
                         Expanded(
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'القريبة فقط',
+                                AppStrings.nearbyOnly.tr(context),
                                 style: TextStyle(
                                   fontSize: 13.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: textCol,
                                 ),
                               ),
                               SizedBox(height: 3.h),
                               Text(
                                 widget.hasUserLocation
                                     ? 'إخفاء الأماكن الأبعد من ${_nearbyRadiusKm.round()} كم من موقعك.'
-                                    : 'حدّد موقعك أولًا لتفعيل فلتر القرب.',
-                                textAlign: TextAlign.right,
+                                    : AppStrings.determineLocationFirstForProximity.tr(context),
+                                textAlign: TextAlign.start,
                                 style: TextStyle(
                                   fontSize: 10.5.sp,
-                                  color: Colors.grey.shade400,
+                                  color: textSubCol,
                                 ),
                               ),
                             ],
@@ -741,37 +701,44 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
               child: SizedBox(
                 width: double.infinity,
                 height: 48.h,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.roadikYellow,
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10.r),
-                    ),
-                    elevation: 0,
-                  ),
-                  onPressed: () {
-                    widget.onApply(
-                      MapFilterResult(
-                        governorate: _selectedGovernorate,
-                        area: _selectedArea,
-                        selectedCategory: _selectedCategory,
-                        popularType: _selectedPopular,
-                        onlyNear: _onlyNear,
-                        nearbyRadiusKm: _nearbyRadiusKm,
-                        searchQuery: _searchController.text.trim(),
+                child: Builder(
+                  builder: (context) {
+                    final isDark = Theme.of(context).brightness == Brightness.dark;
+                    final btnBg = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+                    final btnFg = isDark ? Colors.black : Colors.white;
+                    return ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: btnBg,
+                        foregroundColor: btnFg,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10.r),
+                        ),
+                        elevation: 0,
+                      ),
+                      onPressed: () {
+                        widget.onApply(
+                          MapFilterResult(
+                            governorate: _selectedGovernorate,
+                            area: _selectedArea,
+                            selectedCategory: _selectedCategory,
+                            popularType: _selectedPopular,
+                            onlyNear: _onlyNear,
+                            nearbyRadiusKm: _nearbyRadiusKm,
+                            searchQuery: _searchController.text.trim(),
+                          ),
+                        );
+                        Navigator.pop(context);
+                      },
+                      child: Text(
+                        AppStrings.applyFilters.tr(context),
+                        style: TextStyle(
+                          fontSize: 14.5.sp,
+                          fontWeight: FontWeight.w900,
+                          color: btnFg,
+                        ),
                       ),
                     );
-                    Navigator.pop(context);
                   },
-                  child: Text(
-                    'تطبيق الفلاتر',
-                    style: TextStyle(
-                      fontSize: 14.5.sp,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.black,
-                    ),
-                  ),
                 ),
               ),
             ),

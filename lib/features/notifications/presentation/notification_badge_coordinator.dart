@@ -1,0 +1,49 @@
+import 'package:flutter/foundation.dart';
+import 'package:roadik/config/shared_preference/shared_preference.dart';
+import 'package:roadik/features/notifications/data/notification_api.dart';
+import 'package:roadik/injection_container.dart';
+
+class NotificationBadgeCoordinator {
+  NotificationBadgeCoordinator._();
+  static final NotificationBadgeCoordinator instance =
+      NotificationBadgeCoordinator._();
+
+  final ValueNotifier<int> unreadCount = ValueNotifier<int>(0);
+
+  bool get hasUnread => unreadCount.value > 0;
+
+  void updateCount(int count) {
+    final sanitized = count < 0 ? 0 : count;
+    if (unreadCount.value != sanitized) {
+      unreadCount.value = sanitized;
+    }
+  }
+
+  void markAllRead() {
+    unreadCount.value = 0;
+  }
+
+  void decrement() {
+    if (unreadCount.value > 0) {
+      unreadCount.value--;
+    }
+  }
+
+  Future<void> refresh() async {
+    if (!AppPreferences().isLoggedIn) {
+      unreadCount.value = 0;
+      return;
+    }
+    try {
+      if (sl.isRegistered<NotificationApi>()) {
+        final api = sl<NotificationApi>();
+        final res = await api.getUnreadCount();
+        if (res.available) {
+          updateCount(res.count);
+        }
+      }
+    } catch (_) {
+      // Ignored if offline or endpoint unavailable.
+    }
+  }
+}

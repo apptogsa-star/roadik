@@ -1,8 +1,13 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/core/network/fcm_service.dart';
+import 'package:roadik/core/widgets/main_appbar.dart';
+import 'package:roadik/core/widgets/custom_shimmer.dart';
 import 'package:roadik/features/chat/data/lead_chat_api.dart';
 import 'package:roadik/injection_container.dart';
 import 'dart:async';
@@ -81,7 +86,8 @@ class _ChatScreenState extends State<ChatScreen> {
           lastActivityAt: now,
           lastMessage: initialMessage,
           contextLabel: widget.demoContextLabel ?? '',
-          counterpartyName: widget.demoCounterpartyName ?? 'مقدم الخدمة',
+          counterpartyName:
+              widget.demoCounterpartyName ?? AppStrings.serviceProvider.tr(context),
           counterpartyAvatar: null,
           terminalActions: const [],
           broadcastChannel: null,
@@ -113,7 +119,10 @@ class _ChatScreenState extends State<ChatScreen> {
         );
         bundle = LeadChatBundle(chat: bundle.chat, messages: messages);
       }
-      if (bundle.chat == null) throw StateError('لم يتم العثور على المحادثة.');
+      if (bundle.chat == null) {
+        if (!mounted) return;
+        throw StateError(AppStrings.chatNotFound.tr(context));
+      }
       if (!mounted) return;
       setState(() {
         _chat = bundle.chat;
@@ -163,7 +172,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final text = _messageController.text.trim();
     if (text.isEmpty || _sending || !(_chat?.isOpen ?? false)) return;
     if (text.length > 2000) {
-      _showMessage('الحد الأقصى للرسالة 2000 حرف.');
+      _showMessage(AppStrings.maxMessageLengthNotice.tr(context));
       return;
     }
     if (widget.isDemo) {
@@ -211,17 +220,17 @@ class _ChatScreenState extends State<ChatScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(_statusActionTitle(status)),
-        content: const Text(
-          'سيُغلق هذا الـ lead ولن يمكن إرسال رسائل أخرى فيه.',
+        content: Text(
+          AppStrings.closeLeadConfirmNotice.tr(context),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('رجوع'),
+            child: Text(AppStrings.back.tr(context)),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('تأكيد'),
+            child: Text(AppStrings.confirm.tr(context)),
           ),
         ],
       ),
@@ -299,23 +308,21 @@ class _ChatScreenState extends State<ChatScreen> {
       }
       final code = error.response?.statusCode;
       if (code == 403) {
-        return 'لا تملك صلاحية فتح هذه المحادثة.';
+        return AppStrings.noChatPermission.tr(context);
       }
       if (code == 404) {
-        return 'المحادثة غير متاحة حاليًا.';
+        return AppStrings.chatUnavailableCurrently.tr(context);
       }
       if (code == 429) {
-        return 'أرسلت رسائل كثيرة. انتظر قليلًا ثم حاول مرة أخرى.';
+        return AppStrings.tooManyMessagesSent.tr(context);
       }
-      return 'تعذر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.';
+      return AppStrings.connectionErrorCheckInternet.tr(context);
     }
     return error.toString().replaceFirst('Bad state: ', '');
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppToast.showInfo(context, message);
   }
 
   void _scrollToLatest() {
@@ -330,20 +337,20 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   String _statusLabel(String status) => switch (status) {
-    'new' => 'أُرسلت',
-    'contacted' => 'تم التواصل',
-    'negotiating' => 'قيد النقاش',
-    'won' => 'مكتمل',
-    'lost' => 'مغلق',
-    'spam' => 'مغلق',
+    'new' => AppStrings.leadStatusSent.tr(context),
+    'contacted' => AppStrings.leadStatusContacted.tr(context),
+    'negotiating' => AppStrings.leadStatusNegotiating.tr(context),
+    'won' => AppStrings.completed.tr(context),
+    'lost' => AppStrings.leadStatusLost.tr(context),
+    'spam' => AppStrings.leadStatusLost.tr(context),
     _ => status,
   };
 
   String _statusActionTitle(String status) => switch (status) {
-    'won' => 'تسجيل كصفقة مكتملة',
-    'lost' => 'إغلاق كفرصة غير مكتملة',
-    'spam' => 'الإبلاغ عن الرسائل المزعجة',
-    _ => 'إغلاق المحادثة',
+    'won' => AppStrings.leadActionWon.tr(context),
+    'lost' => AppStrings.leadActionLost.tr(context),
+    'spam' => AppStrings.leadActionSpam.tr(context),
+    _ => AppStrings.closeChatAction.tr(context),
   };
 
   String _timeLabel(DateTime? dateTime) {
@@ -353,36 +360,85 @@ class _ChatScreenState extends State<ChatScreen> {
     return '$hour:$minute ${dateTime.hour >= 12 ? 'م' : 'ص'}';
   }
 
+  Widget _buildChatShimmer(bool isDark) {
+    return ListView.builder(
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: 8,
+      itemBuilder: (context, index) {
+        final isRight = index % 2 == 0;
+        return Align(
+          alignment: isRight ? Alignment.centerRight : Alignment.centerLeft,
+          child: Container(
+            margin: EdgeInsets.only(bottom: 12.h),
+            child: CustomShimmer.rectangular(
+              height: index % 3 == 0 ? 54.h : 38.h,
+              width: index % 3 == 0 ? 0.65.sw : 0.45.sw,
+              shapeBorder: RoundedRectangleBorder(
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(16.r),
+                  topRight: Radius.circular(16.r),
+                  bottomLeft: Radius.circular(isRight ? 16.r : 4.r),
+                  bottomRight: Radius.circular(isRight ? 4.r : 16.r),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = AppColors.of(context);
+    final isDark = colors.isDark;
+
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        backgroundColor: colors.bg,
+        appBar: MainAppbar(
+          title: AppStrings.chatTitle.tr(context),
+          showBottomBorder: true,
+          backBtn: true,
+        ),
+        body: _buildChatShimmer(isDark),
+      );
     }
+
     if (_error != null || _chat == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('المحادثة')),
+        backgroundColor: colors.bg,
+        appBar: MainAppbar(
+          title: AppStrings.chatTitle.tr(context),
+          showBottomBorder: true,
+          backBtn: true,
+        ),
         body: Center(
           child: Padding(
             padding: EdgeInsets.all(24.r),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.chat_bubble_outline_rounded,
-                  size: 42,
-                  color: Colors.grey,
+                  size: 42.sp,
+                  color: colors.textMuted,
                 ),
                 SizedBox(height: 14.h),
                 Text(
-                  _error ?? 'المحادثة غير متاحة.',
+                  _error ?? AppStrings.chatUnavailable.tr(context),
                   textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    color: colors.textSecondary,
+                  ),
                 ),
                 SizedBox(height: 14.h),
                 OutlinedButton.icon(
                   onPressed: _loadChat,
                   icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('إعادة المحاولة'),
+                  label: Text(AppStrings.retry.tr(context)),
                 ),
               ],
             ),
@@ -392,49 +448,81 @@ class _ChatScreenState extends State<ChatScreen> {
     }
 
     final chat = _chat!;
+    final initial = chat.counterpartyName.trim().isNotEmpty
+        ? chat.counterpartyName.trim().characters.first.toUpperCase()
+        : '؟';
+
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF0B141A)
-          : const Color(0xFFEFEAE2),
-      appBar: AppBar(
-        backgroundColor: isDark
-            ? const Color(0xFF14171F)
-            : const Color(0xFF008069),
-        foregroundColor: Colors.white,
-        titleSpacing: 0,
-        title: Row(
+      backgroundColor: colors.bg,
+      appBar: MainAppbar(
+        showBottomBorder: true,
+        backBtn: true,
+        mainWidget: Row(
           children: [
             CircleAvatar(
-              radius: 18.r,
-              backgroundColor: AppColors.roadikYellow.withValues(alpha: 0.2),
-              backgroundImage: chat.counterpartyAvatar?.isNotEmpty == true
-                  ? NetworkImage(chat.counterpartyAvatar!)
+              radius: 19.r,
+              backgroundColor: isDark
+                  ? const Color(0xFF262C3A)
+                  : const Color(0xFFEFF1F5),
+              backgroundImage:
+                  (chat.counterpartyAvatar != null &&
+                          chat.counterpartyAvatar!.isNotEmpty)
+                      ? NetworkImage(chat.counterpartyAvatar!)
+                      : null,
+              child: (chat.counterpartyAvatar == null ||
+                      chat.counterpartyAvatar!.isEmpty)
+                  ? Center(
+                      child: Text(
+                        initial,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? AppColors.roadikYellow
+                              : AppColors.roadikRed,
+                        ),
+                      ),
+                    )
                   : null,
-              child: chat.counterpartyAvatar?.isNotEmpty == true
-                  ? null
-                  : const Icon(
-                      Icons.storefront_rounded,
-                      color: AppColors.roadikYellow,
-                      size: 20,
-                    ),
             ),
             SizedBox(width: 10.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     chat.counterpartyName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14.sp,
+                      fontSize: 14.5.sp,
                       fontWeight: FontWeight.bold,
+                      color: colors.textPrimary,
                     ),
                   ),
-                  Text(
-                    _statusLabel(chat.status),
-                    style: TextStyle(fontSize: 10.5.sp, color: Colors.white70),
+                  SizedBox(height: 2.h),
+                  Row(
+                    children: [
+                      Container(
+                        width: 7.r,
+                        height: 7.r,
+                        decoration: BoxDecoration(
+                          color: chat.isOpen
+                              ? const Color(0xFF10B981)
+                              : Colors.grey,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      SizedBox(width: 5.w),
+                      Text(
+                        _statusLabel(chat.status),
+                        style: TextStyle(
+                          fontSize: 10.5.sp,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -442,15 +530,13 @@ class _ChatScreenState extends State<ChatScreen> {
           ],
         ),
         actions: [
-          if (!widget.isDemo)
-            IconButton(
-              tooltip: 'تحديث الرسائل',
-              onPressed: _loadLatestMessages,
-              icon: const Icon(Icons.refresh_rounded),
-            ),
           if (_availableActions.isNotEmpty)
             PopupMenuButton<String>(
-              tooltip: 'إدارة المحادثة',
+              tooltip: AppStrings.manageChat.tr(context),
+              icon: Icon(
+                Icons.more_vert_rounded,
+                color: colors.textPrimary,
+              ),
               onSelected: _updateStatus,
               itemBuilder: (_) => _availableActions
                   .map(
@@ -465,38 +551,75 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       body: Column(
         children: [
-          if (chat.contextLabel.isNotEmpty)
+          if (chat.contextLabel.isNotEmpty &&
+              chat.contextLabel.trim().toLowerCase() != 'ريل' &&
+              chat.contextLabel.trim().toLowerCase() != 'reel')
             Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-              color: isDark ? const Color(0xFF14171F) : Colors.white,
-              child: Text(
-                chat.contextLabel,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600),
+              margin: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF161922)
+                    : const Color(0xFFF4F5F7),
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF262C3A)
+                      : const Color(0xFFE5E7EB),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 15.sp,
+                    color: isDark
+                        ? AppColors.roadikYellow
+                        : AppColors.roadikRed,
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      chat.contextLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w500,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           Expanded(
-            child: _messages.isEmpty
-                ? Center(
-                    child: Text(
-                      'ابدأ المحادثة برسالتك الأولى.',
-                      style: TextStyle(
-                        color: isDark ? Colors.white60 : Colors.black54,
+            child: RefreshIndicator(
+              onRefresh: _loadLatestMessages,
+              child: _messages.isEmpty
+                  ? Center(
+                      child: Text(
+                        AppStrings.startChatWithFirstMessage.tr(context),
+                        style: TextStyle(
+                          color: colors.textSecondary,
+                          fontSize: 13.sp,
+                        ),
                       ),
+                    )
+                  : ListView.builder(
+                      controller: _scrollController,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 14.w,
+                        vertical: 12.h,
+                      ),
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      itemCount: _messages.length,
+                      itemBuilder: (context, index) =>
+                          _buildMessageBubble(_messages[index], chat, isDark),
                     ),
-                  )
-                : ListView.builder(
-                    controller: _scrollController,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 14.w,
-                      vertical: 12.h,
-                    ),
-                    itemCount: _messages.length,
-                    itemBuilder: (context, index) =>
-                        _buildMessageBubble(_messages[index], chat, isDark),
-                  ),
+            ),
           ),
           if (chat.isOpen)
             _buildComposer(isDark)
@@ -504,13 +627,13 @@ class _ChatScreenState extends State<ChatScreen> {
             Container(
               width: double.infinity,
               padding: EdgeInsets.all(14.r),
-              color: isDark ? const Color(0xFF14171F) : Colors.white,
+              color: colors.surface,
               child: Text(
-                'أُغلقت هذه المحادثة. لبدء تواصل جديد، ارجع إلى الإعلان أو ملف النشاط.',
+                AppStrings.chatClosedReturnNotice.tr(context),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12.sp,
-                  color: isDark ? Colors.white70 : Colors.black54,
+                  color: colors.textSecondary,
                 ),
               ),
             ),
@@ -524,44 +647,74 @@ class _ChatScreenState extends State<ChatScreen> {
     LeadChatSession chat,
     bool isDark,
   ) {
+    final colors = AppColors.of(context);
     final isMine = chat.role == 'buyer'
         ? message.sender == 'buyer'
         : message.sender == 'owner';
     final isSystem = message.sender == 'system';
+
     if (isSystem) {
       return Container(
         margin: EdgeInsets.symmetric(vertical: 7.h, horizontal: 24.w),
-        padding: EdgeInsets.all(10.r),
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
         decoration: BoxDecoration(
-          color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
+          color: isDark
+              ? const Color(0xFF161922)
+              : Colors.black.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(
+            color: isDark ? const Color(0xFF262C3A) : Colors.black12,
+          ),
         ),
         child: Text(
           message.message,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 11.sp,
-            color: isDark ? Colors.white60 : Colors.black54,
+            color: colors.textSecondary,
           ),
         ),
       );
     }
+
+    final bubbleBg = isMine
+        ? (isDark ? const Color(0xFF27272A) : AppColors.roadikRed)
+        : (isDark ? const Color(0xFF18181B) : Colors.white);
+
+    final bubbleText = isMine
+        ? Colors.white
+        : (isDark ? Colors.white : const Color(0xFF18181B));
+
+    final timeColor = isMine
+        ? Colors.white70
+        : (isDark ? Colors.white54 : Colors.black45);
+
+    final bubbleBorder = isMine
+        ? (isDark ? const Color(0xFF3F3F46) : Colors.transparent)
+        : (isDark ? const Color(0xFF27272A) : const Color(0xFFE4E4E7));
+
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        constraints: BoxConstraints(maxWidth: 0.82.sw),
-        margin: EdgeInsets.symmetric(vertical: 3.h),
-        padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 6.h),
+        constraints: BoxConstraints(maxWidth: 0.80.sw),
+        margin: EdgeInsets.symmetric(vertical: 4.h),
+        padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 8.h),
         decoration: BoxDecoration(
-          color: isMine
-              ? (isDark ? const Color(0xFF005C4B) : const Color(0xFFD9FDD3))
-              : (isDark ? const Color(0xFF202C33) : Colors.white),
+          color: bubbleBg,
           borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(12.r),
-            topRight: Radius.circular(12.r),
-            bottomLeft: Radius.circular(isMine ? 12.r : 2.r),
-            bottomRight: Radius.circular(isMine ? 2.r : 12.r),
+            topLeft: Radius.circular(16.r),
+            topRight: Radius.circular(16.r),
+            bottomLeft: Radius.circular(isMine ? 16.r : 4.r),
+            bottomRight: Radius.circular(isMine ? 4.r : 16.r),
           ),
+          border: Border.all(color: bubbleBorder, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+              blurRadius: 4,
+              offset: const Offset(0, 1),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -569,19 +722,19 @@ class _ChatScreenState extends State<ChatScreen> {
             Text(
               message.message,
               style: TextStyle(
-                fontSize: 13.sp,
-                height: 1.35,
-                color: isDark ? Colors.white : Colors.black87,
+                fontSize: 13.5.sp,
+                height: 1.4,
+                color: bubbleText,
               ),
             ),
-            SizedBox(height: 3.h),
+            SizedBox(height: 4.h),
             Align(
               alignment: AlignmentDirectional.bottomEnd,
               child: Text(
                 _timeLabel(message.createdAt),
                 style: TextStyle(
-                  fontSize: 9.sp,
-                  color: isDark ? Colors.white54 : Colors.black45,
+                  fontSize: 9.5.sp,
+                  color: timeColor,
                 ),
               ),
             ),
@@ -592,63 +745,96 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildComposer(bool isDark) {
+    final colors = AppColors.of(context);
     final canSend = !_sending && _messageController.text.trim().isNotEmpty;
     return Container(
-      padding: EdgeInsets.fromLTRB(10.w, 8.h, 10.w, 8.h),
-      color: isDark ? const Color(0xFF14171F) : const Color(0xFFF0F2F5),
+      padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 8.h),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(
+          top: BorderSide(
+            color: colors.border.withValues(alpha: 0.6),
+            width: 1,
+          ),
+        ),
+      ),
       child: SafeArea(
         top: false,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              child: TextField(
-                controller: _messageController,
-                maxLength: 2000,
-                minLines: 1,
-                maxLines: 5,
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _sendMessage(),
-                decoration: InputDecoration(
-                  hintText: 'اكتب رسالة للبائع…',
-                  counterText: '',
-                  filled: true,
-                  fillColor: isDark ? const Color(0xFF20242E) : Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(22.r),
-                    borderSide: BorderSide.none,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF161922)
+                      : const Color(0xFFF4F5F7),
+                  borderRadius: BorderRadius.circular(22.r),
+                  border: Border.all(
+                    color: isDark
+                        ? const Color(0xFF262C3A)
+                        : const Color(0xFFE5E7EB),
+                    width: 1,
                   ),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 16.w,
-                    vertical: 11.h,
+                ),
+                child: TextField(
+                  controller: _messageController,
+                  maxLength: 2000,
+                  minLines: 1,
+                  maxLines: 5,
+                  onChanged: (_) => setState(() {}),
+                  onSubmitted: (_) => _sendMessage(),
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color: colors.textPrimary,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: AppStrings.typeSellerMessageHint.tr(context),
+                    hintStyle: TextStyle(
+                      fontSize: 13.sp,
+                      color: colors.textMuted,
+                    ),
+                    counterText: '',
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 16.w,
+                      vertical: 10.h,
+                    ),
                   ),
                 ),
               ),
             ),
             SizedBox(width: 8.w),
             SizedBox(
-              height: 46.r,
-              width: 46.r,
+              height: 44.r,
+              width: 44.r,
               child: FilledButton(
                 onPressed: canSend ? _sendMessage : null,
                 style: FilledButton.styleFrom(
                   padding: EdgeInsets.zero,
-                  backgroundColor: AppColors.roadikRed,
+                  backgroundColor: canSend
+                      ? (isDark ? AppColors.roadikYellow : AppColors.roadikRed)
+                      : (isDark ? const Color(0xFF27272A) : const Color(0xFFE4E4E7)),
+                  foregroundColor: isDark ? const Color(0xFF18181B) : Colors.white,
                   shape: const CircleBorder(),
+                  elevation: 0,
                 ),
                 child: _sending
                     ? SizedBox(
                         width: 18.r,
                         height: 18.r,
-                        child: const CircularProgressIndicator(
+                        child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: isDark ? Colors.black : Colors.white,
                         ),
                       )
-                    : const Icon(
+                    : Icon(
                         Icons.send_rounded,
-                        color: Colors.white,
-                        size: 19,
+                        color: canSend
+                            ? (isDark ? const Color(0xFF18181B) : Colors.white)
+                            : Colors.grey,
+                        size: 19.sp,
                       ),
               ),
             ),

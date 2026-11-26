@@ -5,6 +5,7 @@ import '../../../../core/utils/app_strings.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/custom_container.dart';
+import '../../../../core/widgets/main_appbar.dart';
 import '../cubit/faq_cubit.dart';
 
 class FAQScreen extends StatefulWidget {
@@ -24,9 +25,9 @@ class _FAQScreenState extends State<FAQScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(AppStrings.faqs.tr(context)),
-        centerTitle: true,
+      appBar: MainAppbar(
+        title: AppStrings.faqs.tr(context),
+        backBtn: true,
       ),
       body: BlocBuilder<FAQCubit, FAQState>(
         builder: (context, state) {
@@ -36,7 +37,7 @@ class _FAQScreenState extends State<FAQScreen> {
             return Center(child: Text(state.message));
           } else if (state is FAQLoaded) {
             if (state.faqs.isEmpty) {
-              return const Center(child: Text('No FAQs available at the moment.'));
+              return Center(child: Text(AppStrings.noFaqsAvailable.tr(context)));
             }
             return ListView.builder(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),

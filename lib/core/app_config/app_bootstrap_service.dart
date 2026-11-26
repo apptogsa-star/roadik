@@ -22,6 +22,9 @@ class AppBootstrapService {
     allowGuest: true,
     featureFlags: {},
     raw: {},
+    integrations: IntegrationsSettings(
+      mapbox: MapboxIntegrationSettings(),
+    ),
   );
   List<AppLanguage> languages = const [];
   HomePayload? homePayload;
@@ -29,11 +32,8 @@ class AppBootstrapService {
   Future<void> load() async {
     await _loadCachedValues();
 
-    if (_hasCachedBootstrap) {
-      unawaited(_refreshFromApi());
-    } else {
-      await _refreshFromApi();
-    }
+    // Refresh remote bootstrap asynchronously in background so SplashScreen displays immediately
+    unawaited(_refreshFromApi());
 
     if (AppPreferences().getString('locale_code') == null) {
       final fallbackCode = defaultLanguageCode;
@@ -49,7 +49,9 @@ class AppBootstrapService {
 
     if (cachedSettings != null && cachedSettings.isNotEmpty) {
       try {
-        settings = AppSettings.fromJson(jsonDecode(cachedSettings) as Map<String, dynamic>);
+        settings = AppSettings.fromJson(
+          jsonDecode(cachedSettings) as Map<String, dynamic>,
+        );
       } catch (_) {}
     }
 
@@ -58,7 +60,11 @@ class AppBootstrapService {
         final raw = jsonDecode(cachedLanguages);
         if (raw is List) {
           languages = raw
-              .map((item) => AppLanguage.fromJson(Map<String, dynamic>.from(item as Map)))
+              .map(
+                (item) => AppLanguage.fromJson(
+                  Map<String, dynamic>.from(item as Map),
+                ),
+              )
               .toList();
         }
       } catch (_) {}
@@ -66,13 +72,12 @@ class AppBootstrapService {
 
     if (cachedHome != null && cachedHome.isNotEmpty) {
       try {
-        homePayload = HomePayload.fromJson(jsonDecode(cachedHome) as Map<String, dynamic>);
+        homePayload = HomePayload.fromJson(
+          jsonDecode(cachedHome) as Map<String, dynamic>,
+        );
       } catch (_) {}
     }
   }
-
-  bool get _hasCachedBootstrap =>
-      settings.raw.isNotEmpty || languages.isNotEmpty || homePayload != null;
 
   Future<void> _refreshFromApi() async {
     try {
@@ -83,16 +88,24 @@ class AppBootstrapService {
             'Accept': 'application/json',
             'Content-Type': 'application/json',
           },
-          connectTimeout: const Duration(seconds: 30),
-          receiveTimeout: const Duration(seconds: 30),
+          connectTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 8),
         ),
       );
 
       final localeCode = preferredLocaleCode;
       final results = await Future.wait([
         _safeGet(dio, AppEndPoints.languagesEndPoint),
-        _safeGet(dio, AppEndPoints.settingsEndPoint, queryParameters: {'locale': localeCode}),
-        _safeGet(dio, AppEndPoints.homeEndPoint, queryParameters: {'locale': localeCode}),
+        _safeGet(
+          dio,
+          AppEndPoints.settingsEndPoint,
+          queryParameters: {'locale': localeCode},
+        ),
+        _safeGet(
+          dio,
+          AppEndPoints.homeEndPoint,
+          queryParameters: {'locale': localeCode},
+        ),
       ]);
 
       final languagesResponse = results[0];
@@ -101,12 +114,9 @@ class AppBootstrapService {
       final prefs = AppPreferences();
 
       if (languagesResponse is Map<String, dynamic>) {
-        final data = languagesResponse['data'];
-        final rawLanguages = data is Map<String, dynamic> ? data['languages'] : null;
-        if (rawLanguages is List) {
-          languages = rawLanguages
-              .map((item) => AppLanguage.fromJson(Map<String, dynamic>.from(item as Map)))
-              .toList();
+        final parsedLanguages = parseLanguages(languagesResponse);
+        if (parsedLanguages != null) {
+          languages = parsedLanguages;
           await prefs.setString(
             _cachedLanguagesKey,
             jsonEncode(languages.map((language) => language.toJson()).toList()),
@@ -126,6 +136,20 @@ class AppBootstrapService {
     } catch (_) {
       // Keep cached values if refresh fails.
     }
+  }
+
+  static List<AppLanguage>? parseLanguages(Map<String, dynamic> response) {
+    final data = response['data'];
+    final rawLanguages = data is List
+        ? data
+        : data is Map
+        ? data['languages']
+        : null;
+    if (rawLanguages is! List) return null;
+    return rawLanguages
+        .whereType<Map>()
+        .map((item) => AppLanguage.fromJson(Map<String, dynamic>.from(item)))
+        .toList(growable: false);
   }
 
   Future<dynamic> _safeGet(
@@ -150,10 +174,10 @@ class AppBootstrapService {
   }
 
   String get defaultLanguageCode {
-    final defaultLanguage = languages.where((language) => language.isDefault).cast<AppLanguage?>().firstWhere(
-          (language) => language != null,
-          orElse: () => null,
-        );
+    final defaultLanguage = languages
+        .where((language) => language.isDefault)
+        .cast<AppLanguage?>()
+        .firstWhere((language) => language != null, orElse: () => null);
     return defaultLanguage?.code ?? 'ar';
   }
 }

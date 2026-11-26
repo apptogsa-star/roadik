@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 import '../../../explore/presentation/pages/explore_screen.dart';
 
 class CarBrandItem {
@@ -160,15 +162,16 @@ class ExploreCarBrandsSection extends StatelessWidget {
                           TextSpan(
                             children: [
                               TextSpan(
-                                text: 'استكشف ',
+                                text: AppStrings.explore.tr(context),
                                 style: TextStyle(
                                   color: isDark
                                       ? Colors.white
                                       : AppColors.textPrimaryLight,
                                 ),
                               ),
+                              const TextSpan(text: ' '),
                               TextSpan(
-                                text: 'عربيتك',
+                                text: AppStrings.yourCar.tr(context),
                                 style: TextStyle(
                                   color: isDark
                                       ? brandDiscColor
@@ -193,7 +196,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
                 // Chic Capsule Button: توسيع
                 Semantics(
                   button: true,
-                  label: 'عرض كل الماركات',
+                  label: AppStrings.viewAllBrands.tr(context),
                   child: GestureDetector(
                     onTap: () {
                       Navigator.push(
@@ -223,7 +226,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'عرض الكل',
+                              AppStrings.seeAll.tr(context),
                               style: TextStyle(
                                 fontSize: 11.5.sp,
                                 fontWeight: FontWeight.bold,
@@ -334,9 +337,9 @@ class ExploreCarBrandsSection extends StatelessWidget {
               ),
             ),
             SizedBox(height: 7.h),
-            // English Brand Label
+            // Localized Brand Label
             Text(
-              brand.nameEn,
+              Localizations.localeOf(context).languageCode == 'ar' ? brand.nameAr : brand.nameEn,
               style: TextStyle(
                 color: isDark ? Colors.white : AppColors.textPrimaryLight,
                 fontSize: 11.5.sp,

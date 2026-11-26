@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:roadik/core/theme/theme_cubit.dart';
 import 'package:roadik/core/localization/localization_cubit.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
@@ -11,117 +13,127 @@ import 'package:roadik/core/widgets/user_avatar.dart';
 import 'package:roadik/features/profile/presentation/cubit/profile_cubit.dart';
 import 'package:roadik/features/profile/presentation/cubit/profile_state.dart';
 import 'package:roadik/features/reels/presentation/pages/merchant_main_shell.dart';
+import 'package:roadik/features/main_screen/pages/main_screen.dart';
 
 class RoadikDrawer extends StatelessWidget {
   const RoadikDrawer({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final c = AppColors.of(context);
+    final isDark = c.isDark;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
 
     return Drawer(
-      backgroundColor: isDark ? const Color(0xFF101217) : Colors.white,
+      backgroundColor: c.bg,
       child: SafeArea(
         child: Column(
           children: [
-            // 1. Luxury Roadik Brand & User Profile Header
+            // 1. Compact Header: Avatar + Name/Status + Logo badge
             BlocBuilder<ProfileCubit, ProfileState>(
               builder: (context, state) {
                 final prefs = AppPreferences();
                 final isLoggedIn = prefs.isLoggedIn;
-                String name = prefs.name ?? 'ضيف روديك';
+                bool hasBusiness = prefs.hasBusinessProfile || prefs.role == 'merchant' || prefs.role == 'seller' || prefs.isProvider;
+                String name = isLoggedIn
+                    ? (prefs.name ?? AppStrings.roadikGuest.tr(context))
+                    : AppStrings.guestMode.tr(context);
                 String? imageUrl = prefs.image;
 
                 if (state is ProfileLoaded) {
                   name = state.user.name;
                   imageUrl = state.user.image;
+                  if (state.user.hasBusinessProfile) hasBusiness = true;
                 }
 
                 return Container(
-                  padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 14.h),
+                  padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 14.h),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF161920)
-                        : const Color(0xFFF7F8FA),
+                    color: c.surfaceSecondary,
                     border: Border(
-                      bottom: BorderSide(
-                        color: isDark
-                            ? const Color(0xFF262A34)
-                            : Colors.grey.withValues(alpha: 0.15),
-                        width: 1.0,
-                      ),
+                      bottom: BorderSide(color: c.border, width: 1.0),
                     ),
                   ),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Top Row: Roadik Official Emblem + ROADIK + Red Badge "روديك" + Account Status Pill
+                      // Top Row: Official Roadik Yellow Brand Logo + Red Badge "روديك" + Account Status Pill
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          // Official Roadik Yellow Brand Logo (Yellow R Emblem + Bilingual Roadik / روديك)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // Official Yellow R Emblem
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(7.r),
-                                child: Image.asset(
-                                  'assets/images/roadik_official_logo.png',
-                                  width: 32.r,
-                                  height: 32.r,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                              SizedBox(width: 9.w),
-
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'روديك',
-                                    style: TextStyle(
-                                      color: AppColors.roadikYellow,
-                                      fontSize: 11.sp,
-                                      fontWeight: FontWeight.bold,
-                                      height: 1.1,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Roadik',
-                                    style: TextStyle(
-                                      color: AppColors.roadikYellow,
-                                      fontSize: 16.sp,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 0.5,
-                                      height: 1.1,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(7.r),
+                            child: Image.asset(
+                              'assets/images/roadik_official_logo.png',
+                              width: 26.r,
+                              height: 26.r,
+                              fit: BoxFit.cover,
+                            ),
                           ),
-
-                          // Account Status Badge
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'روديك',
+                                  style: TextStyle(
+                                    color: AppColors.roadikYellow,
+                                    fontSize: 10.sp,
+                                    fontWeight: FontWeight.bold,
+                                    height: 1.1,
+                                  ),
+                                ),
+                                Text(
+                                  'Roadik',
+                                  style: TextStyle(
+                                    color: AppColors.roadikYellow,
+                                    fontSize: 13.sp,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.5,
+                                    height: 1.1,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                           Container(
                             padding: EdgeInsets.symmetric(
-                              horizontal: 8.w,
-                              vertical: 3.h,
+                              horizontal: 7.w,
+                              vertical: 2.5.h,
                             ),
                             decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF242833)
-                                  : Colors.grey.shade200,
+                              color: isLoggedIn
+                                  ? (hasBusiness
+                                      ? const Color(0xFF10B981).withValues(alpha: 0.15)
+                                      : (isDark
+                                          ? const Color(0xFF242833)
+                                          : Colors.grey.shade200))
+                                  : (isDark
+                                      ? const Color(0xFF242833)
+                                      : Colors.grey.shade200),
                               borderRadius: BorderRadius.circular(10.r),
+                              border: Border.all(
+                                color: isLoggedIn
+                                    ? (hasBusiness
+                                        ? const Color(0xFF10B981).withValues(alpha: 0.5)
+                                        : AppColors.roadikYellow.withValues(alpha: 0.4))
+                                    : Colors.white12,
+                                width: 0.8,
+                              ),
                             ),
                             child: Text(
-                              isLoggedIn ? 'حساب موثق' : 'وضع الزائر',
+                              isLoggedIn
+                                  ? (hasBusiness
+                                      ? 'نشاط تجاري موثق'
+                                      : AppStrings.verifiedAccount.tr(context))
+                                  : AppStrings.guestMode.tr(context),
                               style: TextStyle(
-                                fontSize: 9.5.sp,
+                                fontSize: 9.sp,
                                 color: isLoggedIn
-                                    ? AppColors.roadikYellow
+                                    ? (hasBusiness
+                                        ? const Color(0xFF10B981)
+                                        : AppColors.roadikYellow)
                                     : Colors.grey,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -129,38 +141,28 @@ class RoadikDrawer extends StatelessWidget {
                           ),
                         ],
                       ),
-                      SizedBox(height: 14.h),
+                      SizedBox(height: 12.h),
 
-                      // User Profile Quick Card (Opens Profile / Merchant Shell)
+                      // User profile clickable card
                       InkWell(
                         onTap: () {
                           Navigator.pop(context);
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  const MerchantMainShell(initialIndex: 0),
-                            ),
-                          );
+                          if (isLoggedIn) {
+                            Navigator.pushNamed(context, AppRoutes.profile);
+                          } else {
+                            Navigator.pushNamed(context, AppRoutes.login);
+                          }
                         },
                         borderRadius: BorderRadius.circular(12.r),
                         child: Container(
-                          padding: EdgeInsets.all(10.r),
+                          padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
                           decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF1E222C)
-                                : Colors.white,
+                            color: c.surface,
                             borderRadius: BorderRadius.circular(12.r),
-                            border: Border.all(
-                              color: isDark
-                                  ? const Color(0xFF2B313F)
-                                  : Colors.grey.withValues(alpha: 0.2),
-                              width: 1.0,
-                            ),
+                            border: Border.all(color: c.border, width: 0.8),
                           ),
                           child: Row(
                             children: [
-                              // Avatar with Golden Ring
                               Container(
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
@@ -169,50 +171,42 @@ class RoadikDrawer extends StatelessWidget {
                                     width: 1.5,
                                   ),
                                 ),
-                                child: UserAvatar(
-                                  imageUrl: imageUrl,
-                                  radius: 22.r,
-                                ),
+                                child: UserAvatar(imageUrl: imageUrl, radius: 18.r),
                               ),
                               SizedBox(width: 10.w),
-
-                              // Name & Profile Action
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
                                       name,
                                       style: TextStyle(
-                                        fontSize: 13.5.sp,
+                                        fontSize: 13.sp,
                                         fontWeight: FontWeight.bold,
-                                        color: isDark
-                                            ? Colors.white
-                                            : Colors.black87,
+                                        color: c.textPrimary,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                    SizedBox(height: 2.h),
+                                    SizedBox(height: 1.h),
                                     Text(
-                                      'الملف الشخصي وإدارة الحساب',
+                                      isLoggedIn
+                                          ? AppStrings.profileAndAccountManagement.tr(context)
+                                          : AppStrings.login.tr(context),
                                       style: TextStyle(
-                                        fontSize: 10.5.sp,
-                                        color: AppColors.roadikYellow,
-                                        fontWeight: FontWeight.w600,
+                                        fontSize: 10.sp,
+                                        color: isLoggedIn ? AppColors.roadikYellow : Colors.grey,
+                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-
-                              // Forward Chevron (pointing LEFT in Arabic)
                               Icon(
-                                isRtl
-                                    ? Icons.chevron_left_rounded
-                                    : Icons.chevron_right_rounded,
-                                color: AppColors.roadikYellow,
-                                size: 18.sp,
+                                isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                                size: 16.sp,
+                                color: c.textMuted,
                               ),
                             ],
                           ),
@@ -231,26 +225,60 @@ class RoadikDrawer extends StatelessWidget {
                 children: [
                   _buildDrawerItem(
                     context,
-                    faIcon: FontAwesomeIcons.clockRotateLeft,
-                    iconColor: Colors.cyanAccent,
-                    discBgColor: Colors.cyan.withValues(alpha: 0.14),
-                    title: 'طلباتي ومعاملاتي',
+                    faIcon: FontAwesomeIcons.chartLine,
+                    iconColor: AppColors.roadikYellow,
+                    discBgColor: AppColors.roadikYellow.withValues(alpha: 0.14),
+                    title: AppStrings.dashboard.tr(context),
                     isDark: isDark,
                     isRtl: isRtl,
                     onTap: () {
                       Navigator.pop(context);
-                      Navigator.pushNamed(context, AppRoutes.myOrders);
+                      if (AppPreferences().isLoggedIn) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const MerchantMainShell(initialIndex: 0),
+                          ),
+                        );
+                      } else {
+                        Navigator.pushNamed(context, AppRoutes.login);
+                      }
+                    },
+                  ),
+                  _buildDrawerItem(
+                    context,
+                    faIcon: FontAwesomeIcons.truckPickup,
+                    iconColor: isDark ? AppColors.roadikYellow : const Color(0xFFE52E2E),
+                    discBgColor: (isDark ? AppColors.roadikYellow : const Color(0xFFE52E2E)).withValues(alpha: 0.14),
+                    title: AppStrings.roadsideAssistance.tr(context),
+                    trailingText: '24/7',
+                    isDark: isDark,
+                    isRtl: isRtl,
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const MainScreen(
+                            initialIndex: 1,
+                            initialExploreFocus: 'businesses',
+                            initialExploreCategory: 'roadside-assistance',
+                          ),
+                        ),
+                        (route) => false,
+                      );
                     },
                   ),
 
                   SizedBox(height: 8.h),
-                  _buildSectionHeader('عن المنصة والشراكات', isDark),
+                  _buildSectionHeader(AppStrings.aboutPlatformAndPartners.tr(context), isDark),
                   _buildDrawerItem(
                     context,
                     faIcon: FontAwesomeIcons.crown,
                     iconColor: Colors.amber,
                     discBgColor: Colors.amber.withValues(alpha: 0.14),
-                    title: 'شركاؤنا في الجودة',
+                    title: AppStrings.ourPartnersInQuality.tr(context),
                     isDark: isDark,
                     isRtl: isRtl,
                     onTap: () {
@@ -263,7 +291,7 @@ class RoadikDrawer extends StatelessWidget {
                     faIcon: FontAwesomeIcons.circleInfo,
                     iconColor: Colors.purpleAccent,
                     discBgColor: Colors.purple.withValues(alpha: 0.14),
-                    title: 'عن روديك',
+                    title: AppStrings.aboutRoadik.tr(context),
                     isDark: isDark,
                     isRtl: isRtl,
                     onTap: () {
@@ -276,7 +304,20 @@ class RoadikDrawer extends StatelessWidget {
                     faIcon: FontAwesomeIcons.headset,
                     iconColor: Colors.tealAccent,
                     discBgColor: Colors.teal.withValues(alpha: 0.14),
-                    title: 'تواصل معنا والدعم',
+                    title: AppStrings.supportCenterTitle.tr(context),
+                    isDark: isDark,
+                    isRtl: isRtl,
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.pushNamed(context, AppRoutes.supportCenter);
+                    },
+                  ),
+                  _buildDrawerItem(
+                    context,
+                    faIcon: FontAwesomeIcons.phoneVolume,
+                    iconColor: Colors.greenAccent,
+                    discBgColor: Colors.green.withValues(alpha: 0.14),
+                    title: AppStrings.contactUs.tr(context),
                     isDark: isDark,
                     isRtl: isRtl,
                     onTap: () {
@@ -289,7 +330,7 @@ class RoadikDrawer extends StatelessWidget {
                     faIcon: FontAwesomeIcons.shieldHalved,
                     iconColor: Colors.lightBlueAccent,
                     discBgColor: Colors.blue.withValues(alpha: 0.14),
-                    title: 'سياسة الخصوصية والشروط',
+                    title: AppStrings.privacyPolicyAndTerms.tr(context),
                     isDark: isDark,
                     isRtl: isRtl,
                     onTap: () {
@@ -299,14 +340,14 @@ class RoadikDrawer extends StatelessWidget {
                   ),
 
                   SizedBox(height: 8.h),
-                  _buildSectionHeader('التفضيلات والتطبيق', isDark),
+                  _buildSectionHeader(AppStrings.preferencesAndApp.tr(context), isDark),
 
                   // Dark Mode Switch
                   _buildSwitchTile(
                     faIcon: FontAwesomeIcons.moon,
                     iconColor: Colors.orangeAccent,
                     discBgColor: Colors.orange.withValues(alpha: 0.14),
-                    title: 'الوضع الليلي',
+                    title: AppStrings.darkMode.tr(context),
                     value: isDark,
                     activeColor: AppColors.roadikRed,
                     isDark: isDark,
@@ -319,9 +360,9 @@ class RoadikDrawer extends StatelessWidget {
                   _buildDrawerItem(
                     context,
                     faIcon: FontAwesomeIcons.globe,
-                    iconColor: AppColors.roadikYellow,
-                    discBgColor: AppColors.roadikYellow.withValues(alpha: 0.14),
-                    title: 'اللغة',
+                    iconColor: isDark ? AppColors.roadikYellow : const Color(0xFF2563EB),
+                    discBgColor: (isDark ? AppColors.roadikYellow : const Color(0xFF2563EB)).withValues(alpha: 0.14),
+                    title: AppStrings.language.tr(context),
                     trailingText:
                         Localizations.localeOf(context).languageCode == 'ar'
                         ? 'العربية'
@@ -347,9 +388,7 @@ class RoadikDrawer extends StatelessWidget {
               decoration: BoxDecoration(
                 border: Border(
                   top: BorderSide(
-                    color: isDark
-                        ? const Color(0xFF262A34)
-                        : Colors.grey.withValues(alpha: 0.15),
+                    color: c.border,
                     width: 1.0,
                   ),
                 ),
@@ -358,16 +397,63 @@ class RoadikDrawer extends StatelessWidget {
                 children: [
                   Expanded(
                     child: InkWell(
-                      onTap: () {
+                      onTap: () async {
                         Navigator.pop(context);
                         if (AppPreferences().isLoggedIn) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  const MerchantMainShell(initialIndex: 0),
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              backgroundColor: c.surface,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16.r),
+                              ),
+                              title: Text(
+                                AppStrings.logout.tr(context),
+                                style: TextStyle(
+                                  color: c.textPrimary,
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              content: Text(
+                                AppStrings.confirmLogout.tr(context),
+                                style: TextStyle(
+                                  color: c.textSecondary,
+                                  fontSize: 13.sp,
+                                ),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: Text(
+                                    AppStrings.cancel.tr(context),
+                                    style: TextStyle(color: c.textSecondary),
+                                  ),
+                                ),
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.roadikRed,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8.r),
+                                    ),
+                                  ),
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  child: Text(AppStrings.logout.tr(context)),
+                                ),
+                              ],
                             ),
                           );
+                          if (confirmed == true && context.mounted) {
+                            await AppPreferences().clearAuthSession();
+                            if (context.mounted) {
+                              Navigator.pushNamedAndRemoveUntil(
+                                context,
+                                AppRoutes.main,
+                                (route) => false,
+                              );
+                            }
+                          }
                         } else {
                           Navigator.pushNamed(context, AppRoutes.login);
                         }
@@ -376,9 +462,7 @@ class RoadikDrawer extends StatelessWidget {
                       child: Container(
                         padding: EdgeInsets.symmetric(vertical: 10.h),
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0xFF1C1F27)
-                              : const Color(0xFFF1F3F5),
+                          color: c.surfaceSecondary,
                           borderRadius: BorderRadius.circular(12.r),
                           border: Border.all(
                             color: AppColors.roadikRed.withValues(alpha: 0.3),
@@ -387,6 +471,7 @@ class RoadikDrawer extends StatelessWidget {
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             FaIcon(
                               AppPreferences().isLoggedIn
@@ -396,14 +481,18 @@ class RoadikDrawer extends StatelessWidget {
                               size: 15.r,
                             ),
                             SizedBox(width: 8.w),
-                            Text(
-                              AppPreferences().isLoggedIn
-                                  ? 'الملف الشخصي'
-                                  : 'تسجيل الدخول',
-                              style: TextStyle(
-                                color: AppColors.roadikRed,
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.bold,
+                            Flexible(
+                              child: Text(
+                                AppPreferences().isLoggedIn
+                                    ? AppStrings.logout.tr(context)
+                                    : AppStrings.login.tr(context),
+                                style: TextStyle(
+                                  color: AppColors.roadikRed,
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
@@ -455,8 +544,8 @@ class RoadikDrawer extends StatelessWidget {
           children: [
             // Soft-colored Icon Disc
             Container(
-              width: 34.r,
-              height: 34.r,
+              width: 32.r,
+              height: 32.r,
               decoration: BoxDecoration(
                 color: discBgColor,
                 borderRadius: BorderRadius.circular(9.r),
@@ -466,40 +555,48 @@ class RoadikDrawer extends StatelessWidget {
                 ),
               ),
               child: Center(
-                child: FaIcon(faIcon, color: iconColor, size: 15.r),
+                child: FaIcon(faIcon, color: iconColor, size: 14.r),
               ),
             ),
-            SizedBox(width: 12.w),
+            SizedBox(width: 8.w),
 
             // Item Title
             Expanded(
               child: Text(
                 title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w500,
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.9)
-                      : Colors.black87,
+                  fontSize: (title.length > 15 || (trailingText != null && title.length > 12))
+                      ? 11.5.sp
+                      : 12.5.sp,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.of(context).textPrimary,
                 ),
               ),
             ),
 
             if (trailingText != null)
               Container(
-                margin: EdgeInsets.only(left: 4.w, right: 4.w),
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                margin: EdgeInsets.symmetric(horizontal: 4.w),
+                padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
                 decoration: BoxDecoration(
                   color: isDark
                       ? const Color(0xFF242833)
-                      : Colors.grey.shade200,
+                      : AppColors.roadikRed.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(6.r),
+                  border: Border.all(
+                    color: isDark
+                        ? AppColors.roadikYellow.withValues(alpha: 0.3)
+                        : AppColors.roadikRed.withValues(alpha: 0.25),
+                    width: 0.8,
+                  ),
                 ),
                 child: Text(
                   trailingText,
                   style: TextStyle(
                     fontSize: 10.sp,
-                    color: AppColors.roadikYellow,
+                    color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -509,7 +606,7 @@ class RoadikDrawer extends StatelessWidget {
             Icon(
               isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
               size: 16.sp,
-              color: isDark ? Colors.white24 : Colors.grey.shade400,
+              color: AppColors.of(context).textMuted,
             ),
           ],
         ),
@@ -553,9 +650,7 @@ class RoadikDrawer extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w500,
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.9)
-                    : Colors.black87,
+                color: isDark ? Colors.white : const Color(0xFF111827),
               ),
             ),
           ),

@@ -15,7 +15,6 @@ class CategoryProductsGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     if (products.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
 
-    final theme = Theme.of(context);
     final double width = MediaQuery.of(context).size.width;
     int crossAxisCount = 2;
     if (width >= 900) {

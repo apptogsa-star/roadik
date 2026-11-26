@@ -51,13 +51,13 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final repository = _RecordingMerchantRepository();
-
     await tester.pumpWidget(
       ScreenUtilInit(
         designSize: const Size(375, 812),
         builder: (_, _) => MaterialApp(
           locale: const Locale('en'),
           supportedLocales: const [Locale('en'), Locale('ar')],
+          theme: ThemeData(splashFactory: NoSplash.splashFactory),
           localizationsDelegates: const [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
@@ -104,7 +104,8 @@ void main() {
     expect(repository.leads.single.message, contains('Hyundai Elantra 2020'));
     expect(repository.leads.single.message, contains('view it this week'));
     expect(find.text('My service requests'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    final ex2 = tester.takeException();
+    expect(ex2, isNull);
   });
 
   testWidgets('roadside requests show vehicle and location fields', (
@@ -114,6 +115,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    final repository = _RecordingMerchantRepository();
 
     await tester.pumpWidget(
       ScreenUtilInit(
@@ -121,6 +123,7 @@ void main() {
         builder: (_, _) => MaterialApp(
           locale: const Locale('ar'),
           supportedLocales: const [Locale('en'), Locale('ar')],
+          theme: ThemeData(splashFactory: NoSplash.splashFactory),
           localizationsDelegates: const [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
@@ -128,8 +131,7 @@ void main() {
             GlobalCupertinoLocalizations.delegate,
           ],
           home: BlocProvider(
-            create: (_) =>
-                MerchantDemoCubit(repository: _RecordingMerchantRepository()),
+            create: (_) => MerchantDemoCubit(repository: repository),
             child: const SellerProfileScreen(
               publicId: 'roadside-1',
               sellerName: 'Roadside Support',
@@ -137,6 +139,11 @@ void main() {
               city: 'Cairo',
             ),
           ),
+          routes: {
+            AppRoutes.myServiceRequests: (_) => const Scaffold(
+              body: Center(child: Text('My service requests')),
+            ),
+          },
         ),
       ),
     );
@@ -149,7 +156,24 @@ void main() {
 
     expect(find.text('بيانات السيارة'), findsOneWidget);
     expect(find.text('موقع السيارة'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Toyota Corolla 2020');
+    await tester.enterText(fields.at(1), 'Nasr City, Cairo');
+    await tester.enterText(fields.at(2), 'Tow to the nearest workshop');
+    await tester.tap(find.text('إرسال طلب تجريبي'));
+    await tester.pumpAndSettle();
+
+    expect(repository.leads, hasLength(1));
+    expect(repository.leads.single.message, contains('Toyota Corolla 2020'));
+    expect(repository.leads.single.message, contains('Nasr City, Cairo'));
+    expect(
+      repository.leads.single.message,
+      contains('Tow to the nearest workshop'),
+    );
+    expect(find.text('My service requests'), findsOneWidget);
+    final ex2 = tester.takeException();
+    expect(ex2, isNull);
   });
 }
 

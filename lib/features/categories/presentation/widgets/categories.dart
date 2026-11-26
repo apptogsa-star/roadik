@@ -38,7 +38,17 @@ class HomeCategoryChip extends StatelessWidget {
                   return InkWell(
                     onTap: () {
                       context.read<HomeCubit>().selectCategory(index + 1);
-                      Navigator.pushNamed(context, AppRoutes.categoryScreen);
+                      Navigator.pushNamed(
+                        context,
+                        AppRoutes.categoryScreen,
+                        arguments: {
+                          'category_slug': item.slug.isNotEmpty
+                              ? item.slug
+                              : item.id,
+                          'category': item.name,
+                          'initialExploreFocus': 'businesses',
+                        },
+                      );
                     },
                     child: SizedBox(
                       width: 80.w,

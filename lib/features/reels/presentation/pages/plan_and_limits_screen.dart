@@ -4,6 +4,8 @@ import 'package:roadik/core/utils/app_colors.dart';
 import '../widgets/roadik_top_header.dart';
 import 'payment_history_screen.dart';
 import 'plans_and_pricing_screen.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 
 class PlanAndLimitsScreen extends StatelessWidget {
   final bool isBusiness;
@@ -29,7 +31,7 @@ class PlanAndLimitsScreen extends StatelessWidget {
                 children: [
                   // Screen Title & Subtitle (Screenshots 1, 2, 3)
                   Text(
-                    'الخطة والحدود',
+                    AppStrings.planAndLimits.tr(context),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 22.sp,
@@ -39,8 +41,8 @@ class PlanAndLimitsScreen extends StatelessWidget {
                   SizedBox(height: 4.h),
                   Text(
                     isBusiness
-                        ? 'باقات اشتراك لإعلانات الخدمات وظهور النشاط التجاري.'
-                        : 'رقّ حدود الإعلانات والظهور والترويج لمركباتك الخاصة.',
+                        ? AppStrings.businessSubscriptionPlansDesc.tr(context)
+                        : AppStrings.upgradeVehicleLimitsDesc.tr(context),
                     style: TextStyle(color: Colors.white70, fontSize: 12.sp),
                   ),
                   SizedBox(height: 12.h),
@@ -48,8 +50,8 @@ class PlanAndLimitsScreen extends StatelessWidget {
                   // User Identifier Row (Screenshots 1, 2)
                   Text(
                     isBusiness
-                        ? 'Aboud Yasser • توثيق النشاط التجاري'
-                        : 'aboyasser0102381 aboyasser0102381 • حساب شخصي',
+                        ? AppStrings.businessVerificationSubtitle.tr(context)
+                        : AppStrings.personalAccountSubtitle.tr(context),
                     style: TextStyle(
                       color: Colors.grey,
                       fontSize: 12.sp,
@@ -73,7 +75,7 @@ class PlanAndLimitsScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'مساحات التعزيز',
+                              AppStrings.boostSpaces.tr(context),
                               style: TextStyle(
                                 color: Colors.grey,
                                 fontSize: 12.sp,
@@ -90,7 +92,7 @@ class PlanAndLimitsScreen extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(8.r),
                                 ),
                                 child: Text(
-                                  'إعلاناتي',
+                                  AppStrings.myAds.tr(context),
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 12.sp,
@@ -103,7 +105,7 @@ class PlanAndLimitsScreen extends StatelessWidget {
                         ),
                         SizedBox(height: 10.h),
                         Text(
-                          '0 من 3 إعلانات مُعزّزة • بقيت 3 مساحة',
+                          AppStrings.boostSpacesCount.tr(context),
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 13.5.sp,
@@ -138,12 +140,12 @@ class PlanAndLimitsScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'باقة مشمولة',
+                          AppStrings.includedPackage.tr(context),
                           style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
                         ),
                         SizedBox(height: 8.h),
                         Text(
-                          isBusiness ? 'باقة الأعمال المضمّنة' : 'إعلان مجاني',
+                          isBusiness ? AppStrings.includedBusinessPlan.tr(context) : AppStrings.freeAd.tr(context),
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 20.sp,
@@ -152,12 +154,12 @@ class PlanAndLimitsScreen extends StatelessWidget {
                         ),
                         SizedBox(height: 2.h),
                         Text(
-                          'مجاني للأبد',
+                          AppStrings.freeForever.tr(context),
                           style: TextStyle(color: Colors.white70, fontSize: 12.sp),
                         ),
                         SizedBox(height: 12.h),
                         Text(
-                          'تأتي هذه الحدود مع حسابك. تاريخ التجديد يعيد فقط ضبط ساعة الدورة — ولا يمنحك فتحات إعلانات جديدة. ألغِ نشر إعلان لتحرير فتحة.',
+                          AppStrings.limitsExplanation.tr(context),
                           style: TextStyle(
                             color: Colors.grey,
                             fontSize: 11.5.sp,
@@ -166,7 +168,7 @@ class PlanAndLimitsScreen extends StatelessWidget {
                         ),
                         SizedBox(height: 12.h),
                         Text(
-                          isBusiness ? 'يتجدد في 02-12-2026' : 'يتجدد في 17-11-2026',
+                          isBusiness ? AppStrings.renewsOnDec2.tr(context) : AppStrings.renewsOnNov17.tr(context),
                           style: TextStyle(
                             color: Colors.white70,
                             fontSize: 12.sp,
@@ -176,17 +178,17 @@ class PlanAndLimitsScreen extends StatelessWidget {
                         const Divider(color: Color(0xFF262C3A), height: 24),
                         // Benefits
                         if (isBusiness) ...[
-                          _buildCheckBenefit('لوحة تحكم متقدمة للأعمال'),
+                          _buildCheckBenefit(AppStrings.advancedBusinessDashboard.tr(context)),
                           SizedBox(height: 8.h),
-                          _buildCheckBenefit('إعلانات نشطة غير محدودة'),
+                          _buildCheckBenefit(AppStrings.unlimitedActiveAds.tr(context)),
                           SizedBox(height: 8.h),
-                          _buildCheckBenefit('حتى 10 صورة لكل إعلان'),
+                          _buildCheckBenefit(AppStrings.upToTenPhotosPerAd.tr(context)),
                           SizedBox(height: 8.h),
-                          _buildCheckBenefit('عرض الإحصاءات على إعلاناتك'),
+                          _buildCheckBenefit(AppStrings.viewAdAnalytics.tr(context)),
                         ] else ...[
-                          _buildCheckBenefit('حتى 1 إعلان نشط'),
+                          _buildCheckBenefit(AppStrings.upToOneActiveAd.tr(context)),
                           SizedBox(height: 8.h),
-                          _buildCheckBenefit('حتى 10 صورة لكل إعلان'),
+                          _buildCheckBenefit(AppStrings.upToTenPhotosPerAd.tr(context)),
                         ],
                       ],
                     ),
@@ -205,11 +207,11 @@ class PlanAndLimitsScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          isBusiness ? 'الإعلانات النشطة إعلانات الخدمات' : 'الإعلانات النشطة إعلانات المركبات',
+                          isBusiness ? AppStrings.activeAdsServices.tr(context) : AppStrings.activeAdsVehicles.tr(context),
                           style: TextStyle(color: Colors.white70, fontSize: 12.5.sp),
                         ),
                         Text(
-                          isBusiness ? '0 / غير محدود' : '0 / 1',
+                          isBusiness ? AppStrings.zeroUnlimited.tr(context) : '0 / 1',
                           style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.bold),
                         ),
                       ],
@@ -232,7 +234,7 @@ class PlanAndLimitsScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'الصور لكل إعلان',
+                              AppStrings.photosPerAd.tr(context),
                               style: TextStyle(color: Colors.white70, fontSize: 12.5.sp),
                             ),
                             Text(
@@ -243,7 +245,7 @@ class PlanAndLimitsScreen extends StatelessWidget {
                         ),
                         SizedBox(height: 6.h),
                         Text(
-                          'الحد الأقصى للصور في كل إعلان منشور ضمن باقتك الحالية.',
+                          AppStrings.photosPerAdLimitDesc.tr(context),
                           style: TextStyle(color: Colors.grey, fontSize: 11.sp),
                         ),
                         if (isBusiness) ...[
@@ -257,7 +259,7 @@ class PlanAndLimitsScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(12.r),
                               ),
                               child: Text(
-                                'لوحة تحكم متقدمة',
+                                AppStrings.advancedDashboard.tr(context),
                                 style: TextStyle(
                                   color: const Color(0xFFC084FC),
                                   fontSize: 10.5.sp,
@@ -277,7 +279,7 @@ class PlanAndLimitsScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'المدفوعات الأخيرة',
+                        AppStrings.recentPayments.tr(context),
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 15.sp,
@@ -299,7 +301,7 @@ class PlanAndLimitsScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(6.r),
                           ),
                           child: Text(
-                            'عرض الكل',
+                            AppStrings.all.tr(context),
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 11.5.sp,
@@ -384,31 +386,10 @@ class PlanAndLimitsScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 24.h),
 
-                  // Bottom 3 Action Buttons (Screenshot 3)
+                  // Bottom 2 Action Buttons
                   Row(
                     children: [
-                      // Red Button 1: ريلاتي
-                      Expanded(
-                        child: SizedBox(
-                          height: 42.h,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.roadikRed,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
-                              elevation: 0,
-                            ),
-                            onPressed: () => Navigator.maybePop(context),
-                            child: Text(
-                              'ريلاتي',
-                              style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 8.w),
-
-                      // Red Button 2: سجل المدفوعات
+                      // Button 1: سجل المدفوعات
                       Expanded(
                         child: SizedBox(
                           height: 42.h,
@@ -426,7 +407,7 @@ class PlanAndLimitsScreen extends StatelessWidget {
                               );
                             },
                             child: Text(
-                              'سجل المدفوعات',
+                              AppStrings.paymentHistory.tr(context),
                               style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.bold),
                             ),
                           ),
@@ -434,7 +415,7 @@ class PlanAndLimitsScreen extends StatelessWidget {
                       ),
                       SizedBox(width: 8.w),
 
-                      // Yellow Button 3: عرض الخطط
+                      // Button 2: عرض الخطط
                       Expanded(
                         child: SizedBox(
                           height: 42.h,
@@ -452,7 +433,7 @@ class PlanAndLimitsScreen extends StatelessWidget {
                               );
                             },
                             child: Text(
-                              'عرض الخطط',
+                              AppStrings.viewPlans.tr(context),
                               style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold),
                             ),
                           ),

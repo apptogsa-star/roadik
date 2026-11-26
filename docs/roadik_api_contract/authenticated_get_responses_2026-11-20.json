@@ -1,0 +1,663 @@
+{
+  "captured_at": "2026-11-20",
+  "source": "Authenticated GET responses from Swagger session",
+  "redaction": "API access token, email, direct contact values, personal names, private chat references and contents, personal avatar links, branch addresses/coordinates, and signed media query parameters were redacted or replaced. Read-only responses only.",
+  "responses": {
+    "GET /v1/auth/me (authenticated)": {
+      "request": "GET api/v1/auth/me",
+      "status": 200,
+      "response": {
+        "data": {
+          "avatar": null,
+          "email": null,
+          "has_business_profile": true,
+          "id": 27,
+          "name": "Sample account",
+          "phone": null,
+          "phone_country_iso2": null,
+          "phone_verified_at": null,
+          "preferences": {
+            "city": null,
+            "interests": [],
+            "locale": "ar",
+            "vehicle_make": null,
+            "vehicle_model": null
+          },
+          "public_id": "126090004",
+          "type": "client"
+        },
+        "errors": null,
+        "message": "تم جلب المستخدم الحالي بنجاح.",
+        "meta": null,
+        "status": true
+      }
+    },
+    "GET /v1/chats/{reference} (authenticated)": {
+      "request": "GET /api/v1/chats/{reference}",
+      "status": 200,
+      "response": {
+        "data": {
+          "chat": {
+            "broadcast_channel": null,
+            "channel": "chat",
+            "context_label": "Hyundai إلنترا 2020",
+            "counterparty": {
+              "avatar_url": null,
+              "deep_link": {
+                "params": {
+                  "slug": "maard-akhtbar-roadik-qa-2026"
+                },
+                "screen": "business",
+                "type": "screen"
+              },
+              "id": 28,
+              "name": "Sample user",
+              "slug": "maard-akhtbar-roadik-qa-2026",
+              "type": "business"
+            },
+            "created_at": "2026-11-10T07:49:51+00:00",
+            "deep_link": {
+              "params": {
+                "reference": "CHAT_REFERENCE_REDACTED"
+              },
+              "screen": "chat",
+              "type": "screen"
+            },
+            "is_open": false,
+            "last_activity_at": "2026-11-10T08:33:32+00:00",
+            "last_message": "Sample message",
+            "reel": {
+              "caption": "اختبار QA فقط — لا توجد سيارة حقيقية للبيع. بيانات هيونداي إلنترا 2020 وصورة المنشور تجريبية لاختبار تجربة طلب التواصل من الريل في Roadik.",
+              "deep_link": {
+                "params": {
+                  "reel": "2020-hyundai-alntra-mdyn-nsr"
+                },
+                "screen": "feed",
+                "type": "screen"
+              },
+              "id": 80,
+              "slug": "2020-hyundai-alntra-mdyn-nsr",
+              "thumbnail_url": "https://www.goroadik.com/storage/reel/reel-photos/2026/11/roadik_qa_reel.png"
+            },
+            "reference": "CHAT_REFERENCE_REDACTED",
+            "role": "buyer",
+            "status": "won",
+            "terminal_actions": [],
+            "unread_count": 0
+          },
+          "messages": [
+            {
+              "created_at": "2026-11-10T07:49:51+00:00",
+              "id": 18,
+              "message": "Sample message",
+              "sender": "sample_user",
+              "sender_user_id": 27
+            },
+            {
+              "created_at": "2026-11-10T08:00:11+00:00",
+              "id": 19,
+              "message": "Sample message",
+              "sender": "sample_user",
+              "sender_user_id": 27
+            },
+            {
+              "created_at": "2026-11-10T08:11:58+00:00",
+              "id": 20,
+              "message": "Sample message",
+              "sender": "sample_user",
+              "sender_user_id": 43
+            }
+          ]
+        },
+        "errors": null,
+        "message": "Sample message",
+        "meta": null,
+        "status": true
+      }
+    },
+    "GET /v1/chats/{reference}/messages (authenticated)": {
+      "request": "GET /api/v1/chats/{reference}/messages?page=1&per_page=30",
+      "status": 200,
+      "response": {
+        "data": [
+          {
+            "created_at": "2026-11-10T07:49:51+00:00",
+            "id": 18,
+            "message": "Sample message",
+            "sender": "sample_user",
+            "sender_user_id": 27
+          },
+          {
+            "created_at": "2026-11-10T08:00:11+00:00",
+            "id": 19,
+            "message": "Sample message",
+            "sender": "sample_user",
+            "sender_user_id": 27
+          },
+          {
+            "created_at": "2026-11-10T08:11:58+00:00",
+            "id": 20,
+            "message": "Sample message",
+            "sender": "sample_user",
+            "sender_user_id": 43
+          }
+        ],
+        "errors": null,
+        "message": "Sample message",
+        "meta": {
+          "current_page": 1,
+          "from": 1,
+          "last_page": 1,
+          "per_page": 30,
+          "to": 3,
+          "total": 3
+        },
+        "status": true
+      }
+    },
+    "GET /v1/chats (authenticated)": {
+      "request": "GET api/v1/chats?role=buyer&per_page=20",
+      "status": 200,
+      "response": {
+        "data": [
+          {
+            "broadcast_channel": null,
+            "channel": "chat",
+            "context_label": "Hyundai إلنترا 2020",
+            "counterparty": {
+              "avatar_url": null,
+              "deep_link": {
+                "params": {
+                  "slug": "maard-akhtbar-roadik-qa-2026"
+                },
+                "screen": "business",
+                "type": "screen"
+              },
+              "id": 28,
+              "name": "Sample user",
+              "slug": "maard-akhtbar-roadik-qa-2026",
+              "type": "business"
+            },
+            "created_at": "2026-11-10T07:49:51+00:00",
+            "deep_link": {
+              "params": {
+                "reference": "CHAT_REFERENCE_REDACTED"
+              },
+              "screen": "chat",
+              "type": "screen"
+            },
+            "is_open": false,
+            "last_activity_at": "2026-11-10T08:33:32+00:00",
+            "last_message": "Sample message",
+            "reel": {
+              "caption": "اختبار QA فقط — لا توجد سيارة حقيقية للبيع. بيانات هيونداي إلنترا 2020 وصورة المنشور تجريبية لاختبار تجربة طلب التواصل من الريل في Roadik.",
+              "deep_link": {
+                "params": {
+                  "reel": "2020-hyundai-alntra-mdyn-nsr"
+                },
+                "screen": "feed",
+                "type": "screen"
+              },
+              "id": 80,
+              "slug": "2020-hyundai-alntra-mdyn-nsr",
+              "thumbnail_url": "https://www.goroadik.com/storage/reel/reel-photos/2026/11/roadik_qa_reel.png"
+            },
+            "reference": "CHAT_REFERENCE_REDACTED",
+            "role": "buyer",
+            "status": "won",
+            "terminal_actions": [],
+            "unread_count": 0
+          },
+          {
+            "broadcast_channel": null,
+            "channel": "chat",
+            "context_label": "معرض اختبار Roadik QA 2026",
+            "counterparty": {
+              "avatar_url": null,
+              "deep_link": {
+                "params": {
+                  "slug": "maard-akhtbar-roadik-qa-2026"
+                },
+                "screen": "business",
+                "type": "screen"
+              },
+              "id": 28,
+              "name": "Sample user",
+              "slug": "maard-akhtbar-roadik-qa-2026",
+              "type": "business"
+            },
+            "created_at": "2026-11-10T07:20:56+00:00",
+            "deep_link": {
+              "params": {
+                "reference": "CHAT_REFERENCE_REDACTED"
+              },
+              "screen": "chat",
+              "type": "screen"
+            },
+            "is_open": false,
+            "last_activity_at": "2026-11-10T07:24:38+00:00",
+            "last_message": "Sample message",
+            "reel": null,
+            "reference": "CHAT_REFERENCE_REDACTED",
+            "role": "buyer",
+            "status": "won",
+            "terminal_actions": [],
+            "unread_count": 0
+          }
+        ],
+        "errors": null,
+        "message": "Sample message",
+        "meta": {
+          "current_page": 1,
+          "from": 1,
+          "last_page": 1,
+          "per_page": 20,
+          "to": 2,
+          "total": 2
+        },
+        "status": true
+      }
+    },
+    "GET /v1/following (authenticated)": {
+      "request": "GET api/v1/following?per_page=12&page=1",
+      "status": 200,
+      "response": {
+        "data": [],
+        "errors": null,
+        "message": "تم جلب قائمة المتابَعة بنجاح.",
+        "meta": {
+          "current_page": 1,
+          "from": null,
+          "last_page": 1,
+          "per_page": 12,
+          "to": null,
+          "total": 0
+        },
+        "status": true
+      }
+    },
+    "GET /v1/profile (authenticated)": {
+      "request": "GET api/v1/profile",
+      "status": 200,
+      "response": {
+        "data": {
+          "avatar": null,
+          "email": null,
+          "has_business_profile": true,
+          "id": 27,
+          "name": "Sample account",
+          "phone": null,
+          "phone_country_iso2": null,
+          "phone_verified_at": null,
+          "preferences": {
+            "city": null,
+            "interests": [],
+            "locale": "ar",
+            "vehicle_make": null,
+            "vehicle_model": null
+          },
+          "public_id": "126090004",
+          "type": "client"
+        },
+        "errors": null,
+        "message": "تم جلب الملف الشخصي بنجاح.",
+        "meta": null,
+        "status": true
+      }
+    },
+    "GET /v1/push/status (authenticated)": {
+      "request": "GET api/v1/push/status",
+      "status": 200,
+      "response": {
+        "data": {
+          "fcm_enabled": false,
+          "preference_key": "notify_leads_push"
+        },
+        "errors": null,
+        "message": "تم جلب حالة الإشعارات الفورية.",
+        "meta": null,
+        "status": true
+      }
+    },
+    "GET /v1/reels/{reel}/manage (authenticated)": {
+      "request": "GET api/v1/reels/mrkz-tlmyaa-akhtbar-roadik-qa-2026-tlmyaa-obolysh-kha/manage",
+      "status": 200,
+      "response": {
+        "data": {
+          "reel": {
+            "actions": {
+              "can_delete": true,
+              "can_edit": true,
+              "can_mark_sold": false,
+              "can_publish": false
+            },
+            "caption": "اختبار مسار خدمة فقط",
+            "category_id": 18,
+            "category_name": "تلميع وبوليش",
+            "created_at": "2026-11-10T14:06:36+00:00",
+            "deep_link": {
+              "params": {
+                "slug": "mrkz-tlmyaa-akhtbar-roadik-qa-2026-tlmyaa-obolysh-kha"
+              },
+              "screen": "portal_reel",
+              "type": "screen"
+            },
+            "draft_origin": null,
+            "has_presentable_media": true,
+            "has_video": false,
+            "id": 81,
+            "leads_count": 1,
+            "likes_count": 0,
+            "mileage_band": null,
+            "photos": [
+              "https://www.goroadik.com/storage/reel/reel-photos/2026/11/WhatsApp-Image-2026-11-05-at-00.56.50.jpeg"
+            ],
+            "price": null,
+            "price_formatted": null,
+            "price_input": "",
+            "public_deep_link": {
+              "params": {
+                "reel": "mrkz-tlmyaa-akhtbar-roadik-qa-2026-tlmyaa-obolysh-kha"
+              },
+              "screen": "feed",
+              "type": "screen"
+            },
+            "publish_kind": "service",
+            "published_at": "2026-11-10T14:06:39+00:00",
+            "reference": null,
+            "slug": "mrkz-tlmyaa-akhtbar-roadik-qa-2026-tlmyaa-obolysh-kha",
+            "status": "published",
+            "thumbnail_url": "https://www.goroadik.com/storage/reel/reel-photos/2026/11/WhatsApp-Image-2026-11-05-at-00.56.50.jpeg",
+            "vehicle_generation_id": null,
+            "vehicle_make_id": null,
+            "vehicle_model_id": null,
+            "vehicle_trim_id": null,
+            "video_url": null,
+            "views_count": 20,
+            "year": null
+          }
+        },
+        "errors": null,
+        "message": "Reel loaded for editing.",
+        "meta": null,
+        "status": true
+      }
+    },
+    "GET /v1/saved-reels (authenticated)": {
+      "request": "GET api/v1/saved-reels?per_page=30",
+      "status": 200,
+      "response": {
+        "data": [
+          {
+            "business_slug": "maard-akhtbar-roadik-qa-2026",
+            "campaign_badge": null,
+            "can_follow_provider": false,
+            "caption": "اختبار QA فقط — لا توجد سيارة حقيقية للبيع. بيانات هيونداي إلنترا 2020 وصورة المنشور تجريبية لاختبار تجربة طلب التواصل من الريل في Roadik.",
+            "category": "سيارات مستعملة",
+            "city": "مدينة نصر",
+            "comments_count": 0,
+            "cta_label": "عرض المركبة",
+            "display_badge": null,
+            "feed_url": "https://www.goroadik.com/feed?reel=2020-hyundai-alntra-mdyn-nsr&business=maard-akhtbar-roadik-qa-2026",
+            "generation_name": "AD",
+            "has_contact_options": true,
+            "has_video": false,
+            "intent": "sale",
+            "is_business_listing": true,
+            "is_contactable": true,
+            "is_following_provider": false,
+            "is_general": false,
+            "is_liked": false,
+            "is_own_reel": false,
+            "is_saved": false,
+            "is_sold": false,
+            "lead_prompt_helper": "اختر التفاصيل التي تريد مشاركتها ليتمكن البائع من الرد بشكل أسرع.",
+            "lead_prompts": [
+              {
+                "key": "availability",
+                "label": "هل السيارة ما زالت متاحة؟"
+              },
+              {
+                "key": "inspection",
+                "label": "متى يمكنني معاينتها؟"
+              },
+              {
+                "key": "price_negotiation",
+                "label": "هل السعر قابل للتفاوض؟"
+              }
+            ],
+            "likes_count": 1,
+            "listing_badge": null,
+            "make": "Hyundai",
+            "media_mode": "photos",
+            "media_ratio_compliant": true,
+            "mileage_band": "60k_100k",
+            "mileage_label": "60,000 – 100,000 كم",
+            "model": "إلنترا",
+            "offers_inquiry": true,
+            "overlay_cta_href": null,
+            "overlay_cta_label": "عرض المركبة",
+            "overlay_cta_mode": "detail",
+            "phone": null,
+            "phone_url": null,
+            "photos": [
+              "https://www.goroadik.com/storage/reel/reel-photos/2026/11/roadik_qa_reel.png"
+            ],
+            "price": null,
+            "price_formatted": null,
+            "reference": "RLS-202611-0001",
+            "seller_avatar": null,
+            "seller_campaign_badge": null,
+            "seller_name": "معرض اختبار Roadik QA 2026",
+            "seller_profile_url": "https://www.goroadik.com/businesses/maard-akhtbar-roadik-qa-2026",
+            "seller_public_id": null,
+            "share_url": "https://www.goroadik.com/feed?reel=2020-hyundai-alntra-mdyn-nsr&business=maard-akhtbar-roadik-qa-2026",
+            "show_follow_provider": false,
+            "slug": "2020-hyundai-alntra-mdyn-nsr",
+            "trim_name": null,
+            "vehicle_headline": "Hyundai إلنترا 2020",
+            "vehicle_subtitle": "AD · 60,000 – 100,000 كم",
+            "video_url": null,
+            "views_count": 23,
+            "whatsapp": null,
+            "whatsapp_url": null,
+            "year": 2020
+          },
+          {
+            "business_slug": "cairo-ppf-studio",
+            "campaign_badge": null,
+            "can_follow_provider": false,
+            "caption": "النتيجة بعد التظليل — مظهر أنيق وحماية من الشمس بدون التأثير على الرؤية. اختر درجة التظليل المناسبة لك من عينات حقيقية في المركز.",
+            "category": null,
+            "city": "الزمالك",
+            "comments_count": 0,
+            "cta_label": "عرض المركبة",
+            "display_badge": null,
+            "feed_url": "https://www.goroadik.com/feed?reel=alzmalk-2&business=cairo-ppf-studio",
+            "generation_name": null,
+            "has_contact_options": true,
+            "has_video": false,
+            "intent": "sale",
+            "is_business_listing": true,
+            "is_contactable": true,
+            "is_following_provider": false,
+            "is_general": false,
+            "is_liked": false,
+            "is_own_reel": false,
+            "is_saved": false,
+            "is_sold": false,
+            "lead_prompt_helper": "اختر التفاصيل التي تريد مشاركتها ليتمكن البائع من الرد بشكل أسرع.",
+            "lead_prompts": [
+              {
+                "key": "availability",
+                "label": "هل هذا ما زال متوفرًا؟"
+              },
+              {
+                "key": "inspection",
+                "label": "متى يمكنني فحصها؟"
+              },
+              {
+                "key": "price_negotiation",
+                "label": "هل السعر قابل للتفاوض؟"
+              }
+            ],
+            "likes_count": 84,
+            "listing_badge": null,
+            "make": null,
+            "media_mode": "photos",
+            "media_ratio_compliant": false,
+            "mileage_band": null,
+            "mileage_label": null,
+            "model": null,
+            "offers_inquiry": true,
+            "overlay_cta_href": null,
+            "overlay_cta_label": "عرض المركبة",
+            "overlay_cta_mode": "detail",
+            "phone": null,
+            "phone_url": null,
+            "photos": [
+              "https://www.goroadik.com/storage/reel/reel-photos/2026/08/reel-photo-ppf-wrap-m1.webp"
+            ],
+            "price": null,
+            "price_formatted": null,
+            "reference": "RLD-tinting-S",
+            "seller_avatar": "https://www.goroadik.com/storage/business-profile/logo/2026/08/c/business-logo-cairo-ppf-studio-logo_sm.webp",
+            "seller_campaign_badge": null,
+            "seller_name": "استوديو القاهرة لـ PPF",
+            "seller_profile_url": "https://www.goroadik.com/businesses/cairo-ppf-studio",
+            "seller_public_id": null,
+            "share_url": "https://www.goroadik.com/feed?reel=alzmalk-2&business=cairo-ppf-studio",
+            "show_follow_provider": false,
+            "slug": "alzmalk-2",
+            "trim_name": null,
+            "vehicle_headline": null,
+            "vehicle_subtitle": null,
+            "video_url": null,
+            "views_count": 744,
+            "whatsapp": null,
+            "whatsapp_url": null,
+            "year": null
+          },
+          {
+            "business_slug": "cairo-electrical-auto",
+            "campaign_badge": null,
+            "can_follow_provider": false,
+            "caption": "تركيب كشافات LED أمامية وتعديل مستوى الإضاءة وفق مواصفات الطريق المصري. الصور توضح الفرق في الإضاءة الليلية مع الحفاظ على مظهر السيارة الأصلي.",
+            "category": "كهرباء",
+            "city": "المعادي",
+            "comments_count": 0,
+            "cta_label": "تواصل معنا",
+            "display_badge": null,
+            "feed_url": "https://www.goroadik.com/feed?reel=khrbaaa-alkahr-llsyarat-khrbaaa-almaaady-2&business=cairo-electrical-auto",
+            "generation_name": "W206",
+            "has_contact_options": true,
+            "has_video": false,
+            "intent": "service",
+            "is_business_listing": true,
+            "is_contactable": true,
+            "is_following_provider": false,
+            "is_general": false,
+            "is_liked": false,
+            "is_own_reel": false,
+            "is_saved": false,
+            "is_sold": false,
+            "lead_prompt_helper": "اختر التفاصيل التي تريد مشاركتها ليتمكن مقدم الخدمة من الرد بشكل أسرع.",
+            "lead_prompts": [
+              {
+                "key": "issue_type",
+                "label": "ما مشكلة الكهرباء لديك؟"
+              },
+              {
+                "key": "vehicle_model",
+                "label": "ما نوع وموديل سيارتك؟"
+              },
+              {
+                "key": "location",
+                "label": "أين موقعك؟"
+              },
+              {
+                "key": "preferred_time",
+                "label": "متى يمكنك إحضار السيارة؟"
+              }
+            ],
+            "likes_count": 31,
+            "listing_badge": null,
+            "make": "Mercedes-Benz",
+            "media_mode": "photos",
+            "media_ratio_compliant": false,
+            "mileage_band": null,
+            "mileage_label": null,
+            "model": "C-Class",
+            "offers_inquiry": true,
+            "overlay_cta_href": null,
+            "overlay_cta_label": "تواصل معنا",
+            "overlay_cta_mode": "detail",
+            "phone": null,
+            "phone_url": null,
+            "photos": [
+              "https://www.goroadik.com/storage/reel/reel-photos/2026/08/reel-photo-electrical-m1.webp",
+              "https://www.goroadik.com/storage/reel/reel-photos/2026/08/reel-photo-electrical-m2.webp",
+              "https://www.goroadik.com/storage/reel/reel-photos/2026/08/reel-photo-electrical-m3.webp"
+            ],
+            "price": null,
+            "price_formatted": null,
+            "reference": "RLD-electrical-M",
+            "seller_avatar": "https://www.goroadik.com/storage/business-profile/logo/2026/08/c/business-logo-cairo-electrical-auto-logo_sm.webp",
+            "seller_campaign_badge": null,
+            "seller_name": "كهرباء القاهرة للسيارات",
+            "seller_profile_url": "https://www.goroadik.com/businesses/cairo-electrical-auto",
+            "seller_public_id": null,
+            "share_url": "https://www.goroadik.com/feed?reel=khrbaaa-alkahr-llsyarat-khrbaaa-almaaady-2&business=cairo-electrical-auto",
+            "show_follow_provider": false,
+            "slug": "khrbaaa-alkahr-llsyarat-khrbaaa-almaaady-2",
+            "trim_name": "C180",
+            "vehicle_headline": "Mercedes-Benz C-Class C180",
+            "vehicle_subtitle": "W206 · C180 · 1.5L Turbo · تلقائي",
+            "video_url": null,
+            "views_count": 381,
+            "whatsapp": null,
+            "whatsapp_url": null,
+            "year": null
+          }
+        ],
+        "errors": null,
+        "message": "Saved reels fetched successfully.",
+        "meta": {
+          "current_page": 1,
+          "from": 1,
+          "last_page": 1,
+          "per_page": 30,
+          "to": 3,
+          "total": 3
+        },
+        "status": true
+      }
+    },
+    "GET /v1/sellers/{seller}": {
+      "request": "GET api/v1/sellers/{seller}",
+      "status": 200,
+      "response": {
+        "data": {
+          "redirect": {
+            "deep_link": {
+              "params": {
+                "slug": "roadik-qa-polish-2026"
+              },
+              "screen": "business_profile",
+              "type": "screen"
+            },
+            "slug": "roadik-qa-polish-2026",
+            "type": "business"
+          },
+          "seller": null
+        },
+        "errors": null,
+        "message": "Open the business profile instead.",
+        "meta": {
+          "locale": "ar"
+        },
+        "status": true
+      }
+    }
+  }
+}

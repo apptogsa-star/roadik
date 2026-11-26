@@ -1,0 +1,2153 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Starter Kit Mobile API",
+    "description": "Mobile API for the Laravel starter kit (Flutter integration).",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "API base URL"
+    }
+  ],
+  "paths": {
+    "/v1/auth/request-otp": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Request OTP",
+        "operationId": "f202650310b50339753ad10366d785e7",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "user@example.com"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OTP sent successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAuthRequestOtp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/v1/auth/verify-otp": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Verify OTP and issue token",
+        "operationId": "b9d5d5fa31ce311e5796b3df7c1e3a83",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "email",
+                  "otp"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "user@example.com"
+                  },
+                  "otp": {
+                    "type": "string",
+                    "example": "123456"
+                  },
+                  "device_name": {
+                    "type": "string",
+                    "example": "flutter-android"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authenticated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAuthVerifyOtp"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid OTP"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/v1/auth/google": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Verify Google ID token and issue Sanctum token (mobile)",
+        "operationId": "4c85cbdae48eb260def041276479ba7d",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "id_token"
+                ],
+                "properties": {
+                  "id_token": {
+                    "description": "Google Sign-In ID token (JWT)",
+                    "type": "string"
+                  },
+                  "device_name": {
+                    "type": "string",
+                    "example": "flutter-android"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authenticated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAuthVerifyOtp"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or expired ID token"
+          },
+          "403": {
+            "description": "Google sign-in disabled or account not allowed"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/v1/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Current authenticated user",
+        "operationId": "43b10aadfac909e8840e7bd830e76590",
+        "responses": {
+          "200": {
+            "description": "Current user fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAuthUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Logout current device",
+        "operationId": "5df06d8bf07ab28923f168580a1b2323",
+        "responses": {
+          "200": {
+            "description": "Logged out successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/businesses": {
+      "get": {
+        "tags": [
+          "Businesses"
+        ],
+        "summary": "List publicly visible businesses",
+        "operationId": "e3aec3776e80930ce5321d8603ffcd6f",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "intent",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "near",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-Device-Lat",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "X-Device-Lng",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Businesses fetched"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/v1/businesses/{slug}": {
+      "get": {
+        "tags": [
+          "Businesses"
+        ],
+        "summary": "Get a public business profile",
+        "operationId": "609c9be8ea40d3a709eb644cc2b908ec",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Business fetched"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/v1/businesses/{business}/reviews": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "List published reviews for a business",
+        "operationId": "73aa896a517fd8b653e2819fff0ff891",
+        "parameters": [
+          {
+            "name": "business",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reviews fetched"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Submit a review for a business",
+        "operationId": "e8e35cc0d8d8fb740dbef00831946bbe",
+        "responses": {
+          "201": {
+            "description": "Review created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not eligible"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/categories": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "summary": "List category tree for public discovery",
+        "operationId": "4e3d90d72b18f914836dc0476aa6c60c",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "intent",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "service"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Categories fetched"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/v1/categories/{slug}": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "summary": "Get a category with children",
+        "operationId": "9adf9fae2d758665e8751376f2de1cfa",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Category fetched"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/v1/reels/{reel}/chat": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Open or resume chat from a reel",
+        "operationId": "e1d7a5920b76c242ef4cabced527ea03",
+        "responses": {
+          "200": {
+            "description": "Chat resumed or message appended"
+          },
+          "201": {
+            "description": "Chat started"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/businesses/{business}/chat": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Open or resume chat from a business profile",
+        "operationId": "e3566043a0bbca095bb4fdd6e88dc3a5",
+        "responses": {
+          "200": {
+            "description": "Chat resumed or message appended"
+          },
+          "201": {
+            "description": "Chat started"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/sellers/{seller}/chat": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Open or resume chat from a personal seller profile",
+        "operationId": "b515a5d9e1612b9cfe03ab8ed280286a",
+        "responses": {
+          "200": {
+            "description": "Chat resumed or message appended"
+          },
+          "201": {
+            "description": "Chat started"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/chats": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Chat inbox",
+        "operationId": "efaa423adde848200c2349e16aa82e03",
+        "responses": {
+          "200": {
+            "description": "Chats fetched"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/chats/{reference}": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Chat session detail",
+        "operationId": "884ea42f332b27d50628315d4c637003",
+        "responses": {
+          "200": {
+            "description": "Chat fetched"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/chats/{reference}/messages": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Paginated chat messages",
+        "operationId": "f4409528833816ad5b323e39aee82e77",
+        "responses": {
+          "200": {
+            "description": "Messages fetched"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Send a chat message",
+        "operationId": "27efb49cd5f0d682c3a2699560cb9625",
+        "responses": {
+          "200": {
+            "description": "Message sent"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/chats/{reference}/read": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Mark chat as read for the current viewer",
+        "operationId": "485e0f87be91aa6519ce673b5be07202",
+        "responses": {
+          "200": {
+            "description": "Chat marked as read"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/chats/{reference}/status": {
+      "patch": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Owner terminal status: won|lost|spam",
+        "operationId": "494da2394194eaaae0b842f9cb27a86f",
+        "responses": {
+          "200": {
+            "description": "Chat status updated"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/reels/{reel}/contact": {
+      "post": {
+        "tags": [
+          "Contact"
+        ],
+        "summary": "Record a phone contact from a reel",
+        "operationId": "36433de4e18fea08501434500cc5d3b5",
+        "responses": {
+          "200": {
+            "description": "Contact recorded"
+          },
+          "409": {
+            "description": "Duplicate open contact"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/businesses/{business}/contact": {
+      "post": {
+        "tags": [
+          "Contact"
+        ],
+        "summary": "Record a phone contact from a business profile",
+        "operationId": "baac83ad16b0abb47891ca80f5758db2",
+        "responses": {
+          "200": {
+            "description": "Contact recorded"
+          },
+          "409": {
+            "description": "Duplicate open contact"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/sellers/{seller}/contact": {
+      "post": {
+        "tags": [
+          "Contact"
+        ],
+        "summary": "Record a phone contact from a personal seller profile",
+        "operationId": "120e0564b044fd5c816526bd62bd5cf5",
+        "responses": {
+          "200": {
+            "description": "Contact recorded"
+          },
+          "409": {
+            "description": "Duplicate open contact"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/push/status": {
+      "get": {
+        "tags": [
+          "Push"
+        ],
+        "summary": "Whether FCM delivery is configured",
+        "operationId": "99c978b5793cb7b7c7a880d18aa1a2c8",
+        "responses": {
+          "200": {
+            "description": "Push status fetched"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/push/tokens": {
+      "post": {
+        "tags": [
+          "Push"
+        ],
+        "summary": "Register an FCM device token",
+        "operationId": "8058657e69503079a1b61817b3004191",
+        "responses": {
+          "201": {
+            "description": "Device registered"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Push"
+        ],
+        "summary": "Remove an FCM device token",
+        "operationId": "3b28b18d77e92d8eaa0403a4cc0cd621",
+        "responses": {
+          "200": {
+            "description": "Device push token removed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/feed": {
+      "get": {
+        "tags": [
+          "Feed"
+        ],
+        "summary": "Paginate the ranked reel feed (cursor)",
+        "operationId": "5ac5fb5d577a22e42063d0bd232bb5e2",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tab",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "for_you"
+            }
+          },
+          {
+            "name": "intent",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "near",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cycle",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "reel",
+            "in": "query",
+            "description": "Start at reel slug",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-Device-Lat",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "X-Device-Lng",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Feed page fetched"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/v1/following": {
+      "get": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "List followed businesses",
+        "operationId": "ebd862d10ed47f81dd01f22adf6d007a",
+        "responses": {
+          "200": {
+            "description": "Following list"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/follows": {
+      "post": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Follow a business profile",
+        "operationId": "6fa62ec22e5754b68484f911a3a2b8d6",
+        "responses": {
+          "200": {
+            "description": "Followed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Unfollow a business profile",
+        "operationId": "0a87a0596b6bfc9a3edbb6872f0d733c",
+        "responses": {
+          "200": {
+            "description": "Unfollowed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/home": {
+      "get": {
+        "tags": [
+          "Home"
+        ],
+        "summary": "Get home screen payload",
+        "operationId": "c01aa4728dd40cdbd2ca9ccb8bd0c7d0",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "en"
+            }
+          },
+          {
+            "name": "X-Device-Lat",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "example": 30.0444
+            }
+          },
+          {
+            "name": "X-Device-Lng",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "example": 31.2357
+            }
+          },
+          {
+            "name": "X-Device-Accuracy",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "example": 12.5
+            }
+          },
+          {
+            "name": "X-Device-Location-At",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "X-Device-Location-Source",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "gps",
+                "network",
+                "fused",
+                "unknown"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Home payload fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/v1/languages": {
+      "get": {
+        "tags": [
+          "Languages"
+        ],
+        "summary": "List active storefront languages",
+        "operationId": "dbeed65e23a28f3c229a93294fc91493",
+        "responses": {
+          "200": {
+            "description": "Languages fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/profile": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Get current profile",
+        "operationId": "a4250ed84ad86c58b9be22561e5a8c26",
+        "responses": {
+          "200": {
+            "description": "Profile fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAuthUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Update current profile",
+        "operationId": "56a18c68e1da5330526101b3652aeace",
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAuthUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/profile/avatar": {
+      "post": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Upload/update avatar",
+        "operationId": "64e9340a4f640140e6f5e853b1becb38",
+        "responses": {
+          "200": {
+            "description": "Avatar updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAuthUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Remove avatar",
+        "operationId": "9c8256fd38a88b0ec93a947ec5e70600",
+        "responses": {
+          "200": {
+            "description": "Avatar removed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAuthUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/reels": {
+      "get": {
+        "tags": [
+          "Reels"
+        ],
+        "summary": "List discoverable reels (paginated)",
+        "operationId": "c7a0e9b540b64dd394376e13f89a3ef8",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "intent",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "make",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "near",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-Device-Lat",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "X-Device-Lng",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reels fetched"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Reels"
+        ],
+        "summary": "Create a draft reel",
+        "operationId": "6a072e6a7a1330b11c3f036ed180236c",
+        "responses": {
+          "201": {
+            "description": "Draft created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation or entitlement error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/reels/{reel}": {
+      "get": {
+        "tags": [
+          "Reels"
+        ],
+        "summary": "Get a single reel by id or slug",
+        "operationId": "7396b35547d656ab9aed00066e6f24fe",
+        "parameters": [
+          {
+            "name": "reel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reel fetched"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Reels"
+        ],
+        "summary": "Update an owned reel",
+        "operationId": "df233d2cdf5d3d2dddf685a17352d268",
+        "parameters": [
+          {
+            "name": "reel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reel updated"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation or entitlement error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Reels"
+        ],
+        "summary": "Delete an owned reel",
+        "operationId": "da7bba9891fadebefcb5aa77f16d6837",
+        "parameters": [
+          {
+            "name": "reel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reel deleted"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/reels/{reel}/manage": {
+      "get": {
+        "tags": [
+          "Reels"
+        ],
+        "summary": "Owner edit payload for a reel (includes drafts)",
+        "operationId": "b41c619df6d126ec823c0ede0489743f",
+        "parameters": [
+          {
+            "name": "reel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reel loaded for editing"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/reels/drafts/from-video": {
+      "post": {
+        "tags": [
+          "Reels"
+        ],
+        "summary": "Create or refresh a silent media-upload staging draft",
+        "operationId": "cda7fb531fada69013f6d6e6131af734",
+        "responses": {
+          "200": {
+            "description": "Staging draft saved"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation or entitlement error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/saved-reels": {
+      "get": {
+        "tags": [
+          "Reel engagement"
+        ],
+        "summary": "List reels saved by the current user",
+        "operationId": "94f9212c72f5cb709961eac457b40233",
+        "parameters": [
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved reels fetched"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/reels/{reel}/like": {
+      "post": {
+        "tags": [
+          "Reel engagement"
+        ],
+        "summary": "Toggle like on a reel",
+        "operationId": "80846c8d3930becbe3f3973facd12151",
+        "parameters": [
+          {
+            "name": "reel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Like toggled"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/reels/{reel}/save": {
+      "post": {
+        "tags": [
+          "Reel engagement"
+        ],
+        "summary": "Toggle save on a reel",
+        "operationId": "430d5c30d5f863a829090eff7d516511",
+        "parameters": [
+          {
+            "name": "reel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Save toggled"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/reels/media/upload-chunk": {
+      "post": {
+        "tags": [
+          "Reel media"
+        ],
+        "summary": "Upload a media chunk or a single small file",
+        "operationId": "4d24eb1dc640b4b9a711fe37ce773fcd",
+        "responses": {
+          "200": {
+            "description": "Chunk or file uploaded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/reels/media/merge": {
+      "post": {
+        "tags": [
+          "Reel media"
+        ],
+        "summary": "Merge uploaded chunks into a media token",
+        "operationId": "6894491c6dcdef8264d5f0127fce91c6",
+        "responses": {
+          "200": {
+            "description": "Chunks merged"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/reels/media": {
+      "delete": {
+        "tags": [
+          "Reel media"
+        ],
+        "summary": "Delete a pending media token or chunk session",
+        "operationId": "1cb590241edc26353828f1e3f0dd4821",
+        "responses": {
+          "200": {
+            "description": "Pending media removed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/sellers/{seller}": {
+      "get": {
+        "tags": [
+          "Sellers"
+        ],
+        "summary": "Get a public personal seller profile",
+        "operationId": "29c34820138d50f3d4cdc76385bfb41e",
+        "parameters": [
+          {
+            "name": "seller",
+            "in": "path",
+            "description": "User public_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Seller fetched or redirected to business"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/v1/vehicle/makes": {
+      "get": {
+        "tags": [
+          "Vehicle catalog"
+        ],
+        "summary": "List active vehicle makes",
+        "operationId": "4dbe91fbe413b6d2810f109c7fa9dfb4",
+        "responses": {
+          "200": {
+            "description": "Makes fetched"
+          }
+        }
+      }
+    },
+    "/v1/vehicle/models": {
+      "get": {
+        "tags": [
+          "Vehicle catalog"
+        ],
+        "summary": "List models for a make",
+        "operationId": "e412d4c15788f0fdf43cd41b74e270bf",
+        "parameters": [
+          {
+            "name": "make",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "make_id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Models fetched"
+          }
+        }
+      }
+    },
+    "/v1/vehicle/generations": {
+      "get": {
+        "tags": [
+          "Vehicle catalog"
+        ],
+        "summary": "List generations for a model",
+        "operationId": "191947b6c6576e3a6001684d5b20f46c",
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Generations fetched"
+          }
+        }
+      }
+    },
+    "/v1/vehicle/trims": {
+      "get": {
+        "tags": [
+          "Vehicle catalog"
+        ],
+        "summary": "List trims for a generation",
+        "operationId": "f3edb1a186e2a91065b6e4afd97def3f",
+        "parameters": [
+          {
+            "name": "generation_id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trims fetched"
+          }
+        }
+      }
+    },
+    "/v1/vehicle/years": {
+      "get": {
+        "tags": [
+          "Vehicle catalog"
+        ],
+        "summary": "List year options",
+        "operationId": "ca7945d23c985960bcb3213f1d684652",
+        "parameters": [
+          {
+            "name": "generation_id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "model_id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Years fetched"
+          }
+        }
+      }
+    },
+    "/v1/vehicle/mileage-bands": {
+      "get": {
+        "tags": [
+          "Vehicle catalog"
+        ],
+        "summary": "List mileage bands",
+        "operationId": "7919e72603b85c207702e409269354fa",
+        "responses": {
+          "200": {
+            "description": "Mileage bands fetched"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiResponse": {
+        "properties": {
+          "status": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "Success"
+          },
+          "data": {
+            "type": "object",
+            "nullable": true
+          },
+          "errors": {
+            "type": "object",
+            "nullable": true
+          },
+          "meta": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "type": "object"
+      },
+      "PaginationMeta": {
+        "properties": {
+          "current_page": {
+            "type": "integer",
+            "example": 1
+          },
+          "per_page": {
+            "type": "integer",
+            "example": 24
+          },
+          "total": {
+            "type": "integer",
+            "example": 240
+          },
+          "last_page": {
+            "type": "integer",
+            "example": 10
+          },
+          "from": {
+            "type": "integer",
+            "example": 1,
+            "nullable": true
+          },
+          "to": {
+            "type": "integer",
+            "example": 24,
+            "nullable": true
+          },
+          "has_more_pages": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "type": "object"
+      },
+      "AuthUser": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 12
+          },
+          "public_id": {
+            "type": "string",
+            "example": "126040001"
+          },
+          "name": {
+            "type": "string",
+            "example": "John"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "john@example.com"
+          },
+          "type": {
+            "type": "string",
+            "example": "client"
+          },
+          "avatar": {
+            "type": "string",
+            "example": "https://cdn.example.com/avatar.jpg",
+            "nullable": true
+          }
+        },
+        "type": "object"
+      },
+      "AuthRequestOtpData": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "user@example.com"
+          },
+          "otp_sent": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "type": "object"
+      },
+      "AuthVerifyOtpData": {
+        "properties": {
+          "token_type": {
+            "type": "string",
+            "example": "Bearer"
+          },
+          "access_token": {
+            "type": "string",
+            "example": "1|long-sanctum-token"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthUser"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseAuthRequestOtp": {
+        "properties": {
+          "status": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "OTP sent successfully."
+          },
+          "data": {
+            "$ref": "#/components/schemas/AuthRequestOtpData"
+          },
+          "errors": {
+            "type": "object",
+            "nullable": true
+          },
+          "meta": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseAuthVerifyOtp": {
+        "properties": {
+          "status": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "Authenticated successfully."
+          },
+          "data": {
+            "$ref": "#/components/schemas/AuthVerifyOtpData"
+          },
+          "errors": {
+            "type": "object",
+            "nullable": true
+          },
+          "meta": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseAuthUser": {
+        "properties": {
+          "status": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "Current user fetched successfully."
+          },
+          "data": {
+            "$ref": "#/components/schemas/AuthUser"
+          },
+          "errors": {
+            "type": "object",
+            "nullable": true
+          },
+          "meta": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "bearerFormat": "Sanctum",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Authentication endpoints for mobile app"
+    },
+    {
+      "name": "Businesses",
+      "description": "Public business discovery for mobile"
+    },
+    {
+      "name": "Reviews",
+      "description": "Business reviews for mobile"
+    },
+    {
+      "name": "Categories",
+      "description": "Public category discovery for mobile"
+    },
+    {
+      "name": "Chat",
+      "description": "Flutter lead chat (channel=chat)"
+    },
+    {
+      "name": "Contact",
+      "description": "Phone contact capture for mobile (Chat is M4)"
+    },
+    {
+      "name": "Push",
+      "description": "FCM device token registration for Flutter"
+    },
+    {
+      "name": "Feed",
+      "description": "Immersive reel feed for mobile"
+    },
+    {
+      "name": "Follows",
+      "description": "Follow business profiles from mobile"
+    },
+    {
+      "name": "Home",
+      "description": "Home screen aggregated payload for mobile app"
+    },
+    {
+      "name": "Languages",
+      "description": "Storefront locales available to the mobile app"
+    },
+    {
+      "name": "Profile",
+      "description": "Authenticated profile endpoints for mobile app"
+    },
+    {
+      "name": "Reels",
+      "description": "Public reel discovery and owner authoring for mobile"
+    },
+    {
+      "name": "Reel engagement",
+      "description": "Like / save reels from mobile"
+    },
+    {
+      "name": "Reel media",
+      "description": "Chunked / single media upload tokens for reel authoring"
+    },
+    {
+      "name": "Sellers",
+      "description": "Public personal seller profiles for mobile"
+    },
+    {
+      "name": "Vehicle catalog",
+      "description": "Vehicle picker data for reel authoring"
+    }
+  ]
+}

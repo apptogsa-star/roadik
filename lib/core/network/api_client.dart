@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/constants/end_points.dart';
@@ -16,9 +15,13 @@ class ApiClient {
     dio.options.connectTimeout = const Duration(seconds: 120);
     dio.options.receiveTimeout = const Duration(seconds: 120);
     dio.options.sendTimeout = const Duration(seconds: 120);
+    final initialLang = AppPreferences().getString('locale_code') ?? 'ar';
     dio.options.headers = {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
+      'Accept-Language': initialLang,
+      'X-Locale': initialLang,
+      'X-Language': initialLang,
     };
 
     dio.interceptors.add(
@@ -38,26 +41,21 @@ class ApiClient {
         },
       ),
     );
-
-    dio.interceptors.add(
-      LogInterceptor(
-        request: true,
-        requestBody: true,
-        responseBody: true,
-        error: true,
-      ),
-    );
   }
 
   Future<void> _applyIdentityHeaders(RequestOptions options) async {
     final preferences = AppPreferences();
-    options.headers['Accept-Language'] =
-        preferences.getString('locale_code') ?? 'ar';
+    final lang = preferences.getString('locale_code') ?? 'ar';
+    options.headers['Accept-Language'] = lang;
+    options.headers['X-Locale'] = lang;
+    options.headers['X-Language'] = lang;
     final token = preferences.token;
     final guestToken = preferences.guestToken;
     final expiredGuestToken = preferences.expiredGuestToken;
     final isAuthenticated =
-        preferences.isLoggedIn && token != null && token.isNotEmpty;
+        token != null &&
+        token.isNotEmpty &&
+        (preferences.isLoggedIn || _isCurrentUserCheck(options.path));
     final isAuthLoginRequest = _isPostLoginMergeCandidate(options.path);
 
     options.headers.remove('Authorization');
@@ -74,16 +72,12 @@ class ApiClient {
           : expiredGuestToken;
       if (preferences.isValidGuestToken(guestIdentityToken)) {
         options.headers['X-Guest-Token'] = guestIdentityToken;
-        debugPrint(
-          '--- API Header: X-Guest-Token Sent For Auth: $guestIdentityToken',
-        );
       }
       return;
     }
 
     if (preferences.isValidGuestToken(guestToken)) {
       options.headers['X-Guest-Token'] = guestToken;
-      debugPrint('--- API Header: X-Guest-Token Sent: $guestToken');
     }
   }
 
@@ -131,6 +125,9 @@ class ApiClient {
       message:
           payload['message']?.toString() ?? error.message ?? 'Request failed',
       errors: payload['errors'],
+      meta: payload['meta'] is Map
+          ? Map<String, dynamic>.from(payload['meta'] as Map)
+          : null,
     );
 
     if (exception.statusCode == 401) {
@@ -212,16 +209,6 @@ class ApiClient {
     Options? options,
     ProgressCallback? onSendProgress,
   }) async {
-    if (data is FormData) {
-      debugPrint('--- FormData Debug: $path ---');
-      for (var field in data.fields) {
-        debugPrint('Field: ${field.key} = ${field.value}');
-      }
-      for (var file in data.files) {
-        debugPrint('File: ${file.key} = ${file.value.filename}');
-      }
-      debugPrint('----------------------');
-    }
     return dio.post(
       path,
       data: data,

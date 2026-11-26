@@ -1,0 +1,49 @@
+{
+  "captured_at": "2026-11-20",
+  "source": "Authenticated same-origin Swagger browser session; values redacted",
+  "profile_update": {
+    "name_only_status": 422,
+    "name_and_email_status": 200,
+    "restored_status": 200,
+    "original_profile_restored": true
+  },
+  "profile_avatar": {
+    "request_content_type": "multipart/form-data",
+    "file_field": "avatar",
+    "upload_status": 200,
+    "profile_read_status": 200,
+    "avatar_present": true,
+    "response_data_keys": [
+      "id",
+      "public_id",
+      "name",
+      "email",
+      "phone",
+      "phone_country_iso2",
+      "phone_verified_at",
+      "type",
+      "avatar",
+      "has_business_profile",
+      "preferences"
+    ]
+  },
+  "general_photo_reel": {
+    "media_upload_path": "/api/v1/reels/media/upload-chunk",
+    "media_upload_succeeded": true,
+    "create_status": 201,
+    "media_type": "photos",
+    "publish_kind": "general",
+    "can_publish": true,
+    "publish_status": 200,
+    "manage_read_status": 200,
+    "final_status": "published",
+    "owner_list_status": 200,
+    "owner_list_found_reel": true,
+    "owner_action_keys": [
+      "can_publish",
+      "can_mark_sold",
+      "can_delete",
+      "can_edit"
+    ]
+  }
+}

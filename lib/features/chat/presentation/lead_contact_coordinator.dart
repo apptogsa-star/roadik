@@ -1,5 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/navigation/app_navigator.dart';
@@ -74,7 +77,10 @@ class LeadContactCoordinator {
       return;
     }
     if (!isDemo && (targetReference == null || targetReference.isEmpty)) {
-      _showMessage(context, 'بيانات التواصل غير متاحة لهذا الريل حاليًا.');
+      _showMessage(
+        context,
+        AppStrings.contactInfoUnavailableForReel.tr(context),
+      );
       return;
     }
     await _showComposer(
@@ -185,7 +191,7 @@ class LeadContactCoordinator {
     }
     final reference = result.bundle?.chat?.reference;
     if (reference == null || reference.isEmpty) {
-      _showMessage(context, 'لم يرجع الخادم مرجع المحادثة. حاول مرة أخرى.');
+      _showMessage(context, AppStrings.serverDidNotReturnChatRef.tr(context));
       return;
     }
     Navigator.of(context).push(
@@ -199,17 +205,20 @@ class LeadContactCoordinator {
     required bool isDemo,
   }) async {
     try {
-      String? responsePhoneUrl;
+      String? dialUrl = action.phoneUrl;
       if (!isDemo) {
         final reference = action.targetReference;
         if (reference == null || reference.isEmpty) {
-          _showMessage(context, 'بيانات التواصل غير متاحة لهذا الريل حاليًا.');
+          _showMessage(
+            context,
+            AppStrings.contactInfoUnavailableForReel.tr(context),
+          );
           return;
         }
         final api = sl<LeadChatApi>();
         final entrySurface = action.targetType == LeadTargetType.reel
             ? 'feed'
-            : 'profile';
+            : 'mobile';
         final result = switch (action.targetType) {
           LeadTargetType.reel => await api.contactReel(
             reel: reference,
@@ -225,11 +234,14 @@ class LeadContactCoordinator {
           ),
         };
         if (!context.mounted) return;
-        responsePhoneUrl = result.phoneUrl;
+        dialUrl = result.preferredPhoneUrl(action.phoneUrl);
       }
-      final target = action.phoneUrl ?? responsePhoneUrl;
+      final target = dialUrl;
       if (target == null || target.trim().isEmpty) {
-        _showMessage(context, 'رقم الهاتف غير متاح لهذا النشاط.');
+        _showMessage(
+          context,
+          AppStrings.phoneUnavailableForBusiness.tr(context),
+        );
         return;
       }
       final uri = _phoneUri(target);
@@ -239,11 +251,11 @@ class LeadContactCoordinator {
       );
       if (!context.mounted) return;
       if (!launched) {
-        _showMessage(context, 'تعذر فتح تطبيق الاتصال.');
+        _showMessage(context, AppStrings.couldNotOpenCallApp.tr(context));
       }
     } catch (error) {
       if (!context.mounted) return;
-      _showMessage(context, _errorMessage(error));
+      _showMessage(context, _errorMessage(context, error));
     }
   }
 
@@ -253,24 +265,22 @@ class LeadContactCoordinator {
     return Uri(scheme: 'tel', path: trimmed.replaceAll(RegExp(r'[^+0-9]'), ''));
   }
 
-  String _errorMessage(Object error) {
+  String _errorMessage(BuildContext context, Object error) {
     if (error is DioException) {
       final body = error.response?.data;
       if (body is Map && body['message'] != null) {
         return body['message'].toString();
       }
       if (error.response?.statusCode == 429) {
-        return 'تجاوزت عدد محاولات التواصل. انتظر قليلًا ثم حاول مرة أخرى.';
+        return AppStrings.exceededContactAttempts.tr(context);
       }
-      return 'تعذر تسجيل التواصل. تحقق من اتصالك وحاول مرة أخرى.';
+      return AppStrings.failedToRecordContact.tr(context);
     }
-    return 'تعذر إكمال التواصل. حاول مرة أخرى.';
+    return AppStrings.failedToCompleteContact.tr(context);
   }
 
   void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppToast.showInfo(context, message);
   }
 }
 
@@ -303,11 +313,11 @@ class _LeadChatComposerState extends State<_LeadChatComposer> {
   Future<void> _submit() async {
     final message = _messageController.text.trim();
     if (message.isEmpty) {
-      setState(() => _error = 'اكتب رسالتك الأولى لبدء المحادثة.');
+      setState(() => _error = AppStrings.writeFirstMessagePrompt.tr(context));
       return;
     }
     if (message.length > 2000) {
-      setState(() => _error = 'الحد الأقصى للرسالة 2000 حرف.');
+      setState(() => _error = AppStrings.maxMessageLengthNotice.tr(context));
       return;
     }
     if (widget.isDemo) {
@@ -325,7 +335,7 @@ class _LeadChatComposerState extends State<_LeadChatComposer> {
       if (!mounted) return;
       setState(() {
         _submitting = false;
-        _error = LeadContactCoordinator.instance._errorMessage(error);
+        _error = LeadContactCoordinator.instance._errorMessage(context, error);
       });
     }
   }
@@ -355,13 +365,13 @@ class _LeadChatComposerState extends State<_LeadChatComposer> {
           ),
           const SizedBox(height: 16),
           Text(
-            'ابدأ محادثة مع ${widget.title}',
+            '${AppStrings.startChatWithTarget.tr(context)} ${widget.title}',
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
-          const Text('أرسل رسالة أولى قصيرة وواضحة. الحد الأقصى 2000 حرف.'),
+          Text(AppStrings.sendShortMessageNotice.tr(context)),
           const SizedBox(height: 14),
           TextField(
             controller: _messageController,
@@ -371,7 +381,7 @@ class _LeadChatComposerState extends State<_LeadChatComposer> {
             maxLength: 2000,
             onChanged: (_) => setState(() => _error = null),
             decoration: InputDecoration(
-              hintText: 'مثال: هل ما زال هذا العرض متاحًا؟',
+              hintText: AppStrings.chatFirstMessageHint.tr(context),
               errorText: _error,
               alignLabelWithHint: true,
               border: OutlineInputBorder(
@@ -389,7 +399,7 @@ class _LeadChatComposerState extends State<_LeadChatComposer> {
                       dimension: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('إرسال وفتح المحادثة'),
+                  : Text(AppStrings.sendAndOpenChatAction.tr(context)),
             ),
           ),
         ],

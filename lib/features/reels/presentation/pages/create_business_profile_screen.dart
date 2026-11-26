@@ -3,6 +3,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
+import 'package:roadik/core/widgets/custom_dropdown.dart';
 import '../widgets/roadik_top_header.dart';
 import 'business_verification_screen.dart';
 
@@ -246,9 +248,7 @@ class _CreateBusinessProfileScreenState
       _ => null,
     };
     if (validationMessage != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(validationMessage.tr(context))));
+      AppToast.showWarning(context, validationMessage.tr(context));
       return;
     }
     if (_currentStep < 4) {
@@ -378,18 +378,18 @@ class _CreateBusinessProfileScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildStepCircle(1, 'النوع'),
+              _buildStepCircle(1, AppStrings.stepBusinessType.tr(context)),
               _buildStepDivider(1),
-              _buildStepCircle(2, 'تفاصيل النشاط ...'),
+              _buildStepCircle(2, AppStrings.stepBusinessDetails.tr(context)),
               _buildStepDivider(2),
-              _buildStepCircle(3, 'الموقع والاتصال'),
+              _buildStepCircle(3, AppStrings.stepLocationAndContact.tr(context)),
               _buildStepDivider(3),
-              _buildStepCircle(4, 'العلامة التجارية...'),
+              _buildStepCircle(4, AppStrings.stepBranding.tr(context)),
             ],
           ),
           SizedBox(height: 12.h),
           Text(
-            'الخطوة $_currentStep من 4',
+            '${AppStrings.stepWord.tr(context)} $_currentStep ${AppStrings.stepOfFour.tr(context)}',
             style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
           ),
         ],
@@ -677,13 +677,13 @@ class _CreateBusinessProfileScreenState
           SizedBox(height: 8.h),
           _buildTextField(
             controller: _nameController,
-            hint: 'مثال: مركز النخبة لتلميع وبوليش السيارات',
+            hint: AppStrings.businessNameExampleHint.tr(context),
           ),
           SizedBox(height: 18.h),
 
           // 2. Slogan (Optional)
           Text(
-            'الشعار النصي (اختياري)',
+            'شعار النشاط (اختياري)',
             style: TextStyle(
               color: Colors.white70,
               fontSize: 13.sp,
@@ -693,9 +693,9 @@ class _CreateBusinessProfileScreenState
           SizedBox(height: 8.h),
           _buildTextField(
             controller: _sloganController,
-            hint: 'عبارة قصيرة تصف خدمتك',
+            hint: AppStrings.sloganHint.tr(context),
           ),
-          SizedBox(height: 18.h),
+          SizedBox(height: 14.h),
 
           // 3. About Business (Optional)
           Text(
@@ -711,7 +711,7 @@ class _CreateBusinessProfileScreenState
             controller: _aboutController,
             hint:
                 'أخبر العملاء بخبرتك، الخدمات المميزة، والضمانات التي تقدمها...',
-            maxLines: 4,
+            maxLines: 3,
           ),
         ],
       ),
@@ -762,7 +762,7 @@ class _CreateBusinessProfileScreenState
           SizedBox(height: 8.h),
           _buildDropdown(
             value: _selectedGov,
-            hint: 'اختر المحافظة',
+            hint: AppStrings.selectGovernorate.tr(context),
             items: _governorates,
             onChanged: (val) {
               setState(() {
@@ -797,7 +797,7 @@ class _CreateBusinessProfileScreenState
           SizedBox(height: 8.h),
           _buildDropdown(
             value: _selectedArea,
-            hint: 'اختر المنطقة',
+            hint: AppStrings.selectDistrictHint.tr(context),
             items: _areasByGov[_selectedGov ?? 'القاهرة'] ?? ['كل المناطق'],
             onChanged: (val) => setState(() => _selectedArea = val),
           ),
@@ -815,7 +815,7 @@ class _CreateBusinessProfileScreenState
           SizedBox(height: 8.h),
           _buildTextField(
             controller: _streetAddressController,
-            hint: 'المبنى والشارع وأقرب معلم',
+            hint: AppStrings.streetAddressHint.tr(context),
             maxLines: 3,
           ),
           SizedBox(height: 24.h),
@@ -852,12 +852,9 @@ class _CreateBusinessProfileScreenState
               // Dark Red Button: وضع دبوس من العنوان (Screenshot 2)
               GestureDetector(
                 onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'تم ضبط الدبوس تلقائيًا حسب العنوان المدخل',
-                      ),
-                    ),
+                  AppToast.showSuccess(
+                    context,
+                    'تم ضبط الدبوس تلقائيًا حسب العنوان المدخل',
                   );
                 },
                 child: Container(
@@ -889,7 +886,7 @@ class _CreateBusinessProfileScreenState
           // Search Field: ابحث عن مكان أو عنوان... (Screenshot 2)
           _buildTextField(
             controller: _mapSearchController,
-            hint: 'ابحث عن مكان أو عنوان...',
+            hint: AppStrings.searchPlaceOrAddressHint.tr(context),
           ),
           SizedBox(height: 10.h),
 
@@ -937,10 +934,9 @@ class _CreateBusinessProfileScreenState
                       elevation: 0,
                     ),
                     onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('تم تحديد موقعك الحالي بنجاح'),
-                        ),
+                      AppToast.showSuccess(
+                        context,
+                        AppStrings.currentLocationSetSuccess.tr(context),
                       );
                     },
                     icon: Icon(Icons.location_on_outlined, size: 16.sp),
@@ -1045,7 +1041,7 @@ class _CreateBusinessProfileScreenState
           SizedBox(height: 8.h),
           _buildPhoneField(
             controller: _branchPhoneController,
-            hint: 'أدخل رقم الهاتف',
+            hint: AppStrings.enterPhoneNumberHint.tr(context),
           ),
           SizedBox(height: 4.h),
           Text(
@@ -1066,7 +1062,7 @@ class _CreateBusinessProfileScreenState
           SizedBox(height: 8.h),
           _buildPhoneField(
             controller: _branchWhatsappController,
-            hint: 'أدخل رقم الهاتف',
+            hint: AppStrings.enterPhoneNumberHint.tr(context),
           ),
           SizedBox(height: 4.h),
           Text(
@@ -1102,8 +1098,8 @@ class _CreateBusinessProfileScreenState
               children: [
                 // Item 1: تنبيهات داخل التطبيق
                 _buildNotificationToggle(
-                  title: 'تنبيهات داخل التطبيق',
-                  subtitle: 'العرض في جرس الإشعارات وصندوق الوارد هذا.',
+                  title: AppStrings.inAppAlerts.tr(context),
+                  subtitle: AppStrings.inAppAlertsDesc.tr(context),
                   value: _inAppNotifications,
                   onChanged: (val) =>
                       setState(() => _inAppNotifications = val ?? false),
@@ -1112,7 +1108,7 @@ class _CreateBusinessProfileScreenState
 
                 // Item 2: نصوص البريد الإلكتروني
                 _buildNotificationToggle(
-                  title: 'نصوص البريد الإلكتروني',
+                  title: AppStrings.emailNotifications.tr(context),
                   subtitle:
                       'أرسل نسخة إلى aboyasser0102381@gmail.com عند حدوث شيء مهم.',
                   value: _emailNotifications,
@@ -1123,8 +1119,8 @@ class _CreateBusinessProfileScreenState
 
                 // Item 3: تنبيهات واتساب
                 _buildNotificationToggle(
-                  title: 'تنبيهات واتساب',
-                  subtitle: 'أضف رقم هاتف إلى حسابك لتفعيل تنبيهات واتساب.',
+                  title: AppStrings.whatsappAlerts.tr(context),
+                  subtitle: AppStrings.whatsappAlertsDesc.tr(context),
                   value: _whatsappNotifications,
                   onChanged: (val) =>
                       setState(() => _whatsappNotifications = val ?? false),
@@ -1420,7 +1416,7 @@ class _CreateBusinessProfileScreenState
               ),
               Expanded(
                 child: Text(
-                  'أوافق على الشروط والأحكام الخاصة بالأعمال والأنشطة التجارية في شبكة روديك Roadik.',
+                  AppStrings.agreeToMerchantTerms.tr(context),
                   style: TextStyle(color: Colors.white70, fontSize: 11.5.sp),
                 ),
               ),
@@ -1456,7 +1452,7 @@ class _CreateBusinessProfileScreenState
                 ),
                 onPressed: _prevStep,
                 child: Text(
-                  _currentStep == 1 ? 'إلغاء' : 'رجوع',
+                  _currentStep == 1 ? AppStrings.cancelBtn.tr(context) : AppStrings.back.tr(context),
                   style: TextStyle(
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.bold,
@@ -1482,7 +1478,7 @@ class _CreateBusinessProfileScreenState
                 ),
                 onPressed: _nextStep,
                 child: Text(
-                  _currentStep == 4 ? 'إنشاء الملف التجاري' : 'متابعة',
+                  _currentStep == 4 ? AppStrings.businessProfileTitle.tr(context) : AppStrings.continueAction.tr(context),
                   style: TextStyle(
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.bold,
@@ -1583,33 +1579,20 @@ class _CreateBusinessProfileScreenState
     required List<String> items,
     required ValueChanged<String?> onChanged,
   }) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1B202B),
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(color: const Color(0xFF2B3344), width: 1.0),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: value,
-          hint: Text(
-            hint,
-            style: TextStyle(color: Colors.grey, fontSize: 12.sp),
-          ),
-          isExpanded: true,
-          dropdownColor: const Color(0xFF1B202B),
-          icon: const Icon(
-            Icons.keyboard_arrow_down_rounded,
-            color: Colors.grey,
-          ),
-          style: TextStyle(color: Colors.white, fontSize: 13.sp),
-          items: items
-              .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-              .toList(),
-          onChanged: onChanged,
-        ),
-      ),
+    return CustomDropdown<String>(
+      hint: hint,
+      value: value,
+      fillColor: const Color(0xFF1B202B),
+      borderColor: const Color(0xFF2B3344),
+      borderRadius: BorderRadius.circular(10.r),
+      contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+      sheetTitle: hint,
+      isSearchable: items.length > 6,
+      searchHint: 'بحث...',
+      roadikItems: items
+          .map((e) => RoadikDropdownItem<String>(value: e, label: e))
+          .toList(),
+      onChanged: onChanged,
     );
   }
 

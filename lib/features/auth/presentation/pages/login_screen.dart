@@ -1,14 +1,18 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/app_config/app_bootstrap_service.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/localization/localization_cubit.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/features/chat/presentation/lead_contact_coordinator.dart';
+import 'package:roadik/features/reels/presentation/reel_social_coordinator.dart';
+import 'package:roadik/features/explore/presentation/business_follow_coordinator.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import '../../data/models/auth_challenge.dart';
@@ -16,8 +20,7 @@ import '../widgets/auth_brand_logo.dart';
 import '../widgets/roadik_auth_background.dart';
 import '../widgets/roadik_auth_field.dart';
 import '../widgets/social_auth_section.dart';
-
-enum LoginMethod { email, phone }
+import '../widgets/signup/signup_agreement.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -29,29 +32,46 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _identifierController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  LoginMethod _selectedMethod = LoginMethod.email;
+  bool _emailOtpAvailable = true;
+  bool _googleAvailable = true;
+  Timer? _cooldownTimer;
+  int _cooldownSeconds = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final settings = AppBootstrapService.instance.settings;
+    // Align with goroadik.com & user requirement: Email OTP and Google only
+    _emailOtpAvailable = settings.allowsAccountLogin;
+    _googleAvailable = settings.isFeatureEnabled('auth_google', fallback: true);
+  }
+
+  void _startCooldown(int seconds) {
+    _cooldownTimer?.cancel();
+    setState(() => _cooldownSeconds = seconds);
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return timer.cancel();
+      setState(() {
+        _cooldownSeconds = context
+            .read<AuthCubit>()
+            .otpCooldownRemainingSeconds;
+      });
+      if (_cooldownSeconds == 0) timer.cancel();
+    });
+  }
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     _identifierController.dispose();
     super.dispose();
   }
 
-  void _onMethodChanged(LoginMethod method) {
-    if (_selectedMethod != method) {
-      setState(() {
-        _selectedMethod = method;
-        _identifierController.clear();
-      });
-    }
-  }
-
   void _login() {
+    if (_cooldownSeconds > 0) return;
     if (_formKey.currentState!.validate()) {
       final input = _identifierController.text.trim();
-      final challenge = _selectedMethod == LoginMethod.email
-          ? AuthChallenge.email(input)
-          : AuthChallenge.phone(identifier: input, phoneCountryIso2: 'EG');
+      final challenge = AuthChallenge.email(input.toLowerCase());
       context.read<AuthCubit>().requestOtp(challenge);
     }
   }
@@ -60,173 +80,188 @@ class _LoginScreenState extends State<LoginScreen> {
     context.read<AuthCubit>().loginAsGuest();
   }
 
+  void _hideUnavailableChannel(AuthChannel channel) {
+    setState(() {
+      if (channel == AuthChannel.email) {
+        _emailOtpAvailable = false;
+      }
+      _identifierController.clear();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = AppBootstrapService.instance.settings;
     final showGoogleLogin =
-        settings.allowsAccountLogin &&
-        settings.integrations.googleSignIn.isConfigured;
+        settings.allowsAccountLogin && _googleAvailable;
+    final showOtpLogin =
+        settings.allowsAccountLogin && _emailOtpAvailable;
+
+    final canPop = Navigator.of(context).canPop();
 
     return Scaffold(
       backgroundColor: const Color(0xFF090A0E),
-      body: RoadikAuthBackground(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.symmetric(horizontal: 20.w),
-          child: Column(
-            children: [
-              AppSizes.h(36),
-
-              // Official Roadik Brand Logo from side drawer
-              const AuthBrandLogo(size: 46),
-              AppSizes.h(22),
-
-              // Main Auth Card (Clean, subtle shadow, no heavy glow)
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 22.h),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF141720),
-                  borderRadius: BorderRadius.circular(20.r),
-                  border: Border.all(
-                    color: const Color(0xFF262C3A),
-                    width: 1.0,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.16),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        automaticallyImplyLeading: false,
+        leading: canPop
+            ? IconButton(
+                onPressed: () => Navigator.maybePop(context),
+                tooltip: AppStrings.back.tr(context),
+                padding: EdgeInsets.zero,
+                icon: Container(
+                  padding: EdgeInsets.all(8.r),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF141720),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFF262C3A),
+                      width: 1,
                     ),
-                  ],
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 16.r,
+                  ),
                 ),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+              )
+            : null,
+        actions: [
+          Padding(
+            padding: EdgeInsetsDirectional.only(end: 16.w),
+            child: Center(
+              child: InkWell(
+                onTap: () {
+                  final currentLang =
+                      Localizations.localeOf(context).languageCode;
+                  final nextLang = currentLang == 'ar' ? 'en' : 'ar';
+                  try {
+                    context.read<LocalizationCubit>().changeLanguage(nextLang);
+                  } catch (_) {}
+                },
+                borderRadius: BorderRadius.circular(20.r),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 5.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF141720),
+                    borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(
+                      color: const Color(0xFF262C3A),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (settings.allowsAccountLogin)
-                        Text(
-                          'ابدأ أو أكمل حسابك في روديك',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 19.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
+                      Icon(
+                        Icons.language_rounded,
+                        size: 14.r,
+                        color: AppColors.roadikYellow,
+                      ),
+                      SizedBox(width: 5.w),
+                      Text(
+                        Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'English'
+                            : 'العربية',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.w600,
                         ),
-                      AppSizes.h(20),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: RoadikAuthBackground(
+        child: Center(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: 420.w),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(height: 12.h),
 
-                      if (settings.allowsAccountLogin) ...[
-                        // Input Method Selector (البريد الإلكتروني / رقم الهاتف)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _buildMethodPill(
-                                label: 'البريد الإلكتروني',
-                                icon: Icons.alternate_email_rounded,
-                                isSelected:
-                                    _selectedMethod == LoginMethod.email,
-                                onTap: () =>
-                                    _onMethodChanged(LoginMethod.email),
-                              ),
-                            ),
-                            SizedBox(width: 10.w),
-                            Expanded(
-                              child: _buildMethodPill(
-                                label: 'واتساب',
-                                icon: Icons.phone_iphone_rounded,
-                                isSelected:
-                                    _selectedMethod == LoginMethod.phone,
-                                onTap: () =>
-                                    _onMethodChanged(LoginMethod.phone),
-                              ),
-                            ),
-                          ],
+                    // Official Roadik Brand Logo - Clean, prominent & sharp
+                    const Center(
+                      child: AuthBrandLogo(size: 52),
+                    ),
+                    SizedBox(height: 22.h),
+
+                    // Main Auth Card (Clean modern border, zero shadow bleeding upwards)
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 20.w,
+                        vertical: 24.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF13161F),
+                        borderRadius: BorderRadius.circular(22.r),
+                        border: Border.all(
+                          color: const Color(0xFF232836),
+                          width: 1.0,
                         ),
-                        AppSizes.h(20),
-
-                        // Input Field
-                        if (_selectedMethod == LoginMethod.email)
-                          RoadikAuthField(
-                            label: 'البريد الإلكتروني',
-                            hintText: 'name@example.com',
-                            controller: _identifierController,
-                            keyboardType: TextInputType.emailAddress,
-                            prefixIcon: Icon(
-                              Icons.mail_outline_rounded,
-                              color: AppColors.roadikYellow,
-                              size: 19.r,
-                            ),
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'يرجى إدخال البريد الإلكتروني';
-                              }
-                              if (!val.contains('@') || !val.contains('.')) {
-                                return AppStrings.invalidEmail.tr(context);
-                              }
-                              return null;
-                            },
-                          )
-                        else
-                          RoadikAuthField(
-                            label: 'رقم الهاتف',
-                            hintText: '010XXXXXXXX',
-                            controller: _identifierController,
-                            keyboardType: TextInputType.phone,
-                            textDirection: TextDirection.ltr,
-                            prefixIcon: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 6.w,
-                                    vertical: 3.h,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF1E2330),
-                                    borderRadius: BorderRadius.circular(6.r),
-                                  ),
-                                  child: Text(
-                                    '🇪🇬 +20',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12.sp,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                      ),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (settings.allowsAccountLogin) ...[
+                                Text(
+                                  AppStrings.startOrCompleteAccount.tr(context),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18.sp,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                SizedBox(width: 8.w),
+                                SizedBox(height: 20.h),
                               ],
-                            ),
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'يرجى إدخال رقم الهاتف';
-                              }
-                              final digits = val.replaceAll(RegExp(r'\D'), '');
-                              if (digits.length < 10 || digits.length > 11) {
-                                return AppStrings.invalidPhoneNumber.tr(
-                                  context,
-                                );
-                              }
-                              return null;
-                            },
-                          ),
 
-                        AppSizes.h(12),
-                        Text(
-                          _selectedMethod == LoginMethod.email
-                              ? 'يصلك رمز تحقق على بريدك. ينشئ لك حساب عميل جديدًا أو يفتح حسابك الحالي.'
-                              : 'يصلك رمز تحقق عبر واتساب. ينشئ لك حساب عميل جديدًا أو يفتح حسابك الحالي.',
-                          textAlign: TextAlign.start,
-                          style: TextStyle(
-                            color: const Color(0xFF8E95A5),
-                            fontSize: 11.5.sp,
+                      if (showOtpLogin) ...[
+                        RoadikAuthField(
+                          label: AppStrings.email.tr(context),
+                          hintText: 'name@example.com',
+                          controller: _identifierController,
+                          keyboardType: TextInputType.emailAddress,
+                          prefixIcon: Icon(
+                            Icons.mail_outline_rounded,
+                            color: AppColors.roadikYellow,
+                            size: 19.r,
                           ),
+                          validator: (val) {
+                            if (val == null || val.trim().isEmpty) {
+                              return AppStrings.pleaseEnterEmail.tr(context);
+                            }
+                            if (!val.contains('@') || !val.contains('.')) {
+                              return AppStrings.invalidEmail.tr(context);
+                            }
+                            return null;
+                          },
                         ),
                         AppSizes.h(18),
-                      ] else ...[
+                      ] else if (!showGoogleLogin) ...[
                         Text(
-                          'تسجيل الدخول غير متاح حاليًا.',
+                          AppStrings.loginNotAvailable.tr(context),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: const Color(0xFF9AA2B1),
@@ -240,9 +275,27 @@ class _LoginScreenState extends State<LoginScreen> {
                       BlocConsumer<AuthCubit, AuthState>(
                         listener: (context, state) {
                           if (state is Authenticated) {
+                            final pendingReel =
+                                ReelSocialCoordinator.instance.pendingReelSlug;
+                            final pendingBusiness = BusinessFollowCoordinator
+                                .instance
+                                .pendingBusinessSlug;
                             Navigator.pushReplacementNamed(
                               context,
-                              AppRoutes.main,
+                              pendingBusiness == null
+                                  ? AppRoutes.main
+                                  : AppRoutes.sellerProfile,
+                              arguments: pendingBusiness != null
+                                  ? {
+                                      'business_slug': pendingBusiness,
+                                      'is_demo': false,
+                                    }
+                                  : pendingReel == null
+                                  ? null
+                                  : {
+                                      'initialIndex': 3,
+                                      'initialReelSlug': pendingReel,
+                                    },
                             );
                             final hasPendingLeadAction = LeadContactCoordinator
                                 .instance
@@ -268,6 +321,17 @@ class _LoginScreenState extends State<LoginScreen> {
                               AppRoutes.main,
                             );
                           } else if (state is AuthError) {
+                            if (state.unavailableGoogle) {
+                              setState(() => _googleAvailable = false);
+                            }
+                            if (state.retryAfterSeconds != null) {
+                              _startCooldown(state.retryAfterSeconds!);
+                            }
+                            if (state.unavailableChannel != null) {
+                              _hideUnavailableChannel(
+                                state.unavailableChannel!,
+                              );
+                            }
                             AppToast.showError(
                               context,
                               state.message.tr(context),
@@ -281,9 +345,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               // Primary Yellow Action Button
-                              if (settings.allowsAccountLogin)
+                              if (showOtpLogin)
                                 ElevatedButton(
-                                  onPressed: isLoading ? null : _login,
+                                  onPressed: isLoading || _cooldownSeconds > 0
+                                      ? null
+                                      : _login,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.roadikYellow,
                                     foregroundColor: const Color(0xFF0F1115),
@@ -306,28 +372,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                                     >(Color(0xFF0F1115)),
                                               ),
                                         )
-                                      : Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            Text(
-                                              'إرسال رمز التحقق',
-                                              style: TextStyle(
-                                                fontSize: 14.5.sp,
-                                                fontWeight: FontWeight.bold,
-                                                letterSpacing: 0.2,
-                                              ),
+                                      : Center(
+                                          child: Text(
+                                            _cooldownSeconds > 0
+                                                ? '${AppStrings.otpRateLimited.tr(context)} ($_cooldownSeconds)'
+                                                : AppStrings.sendOtpCode.tr(
+                                                    context,
+                                                  ),
+                                            style: TextStyle(
+                                              fontSize: 14.5.sp,
+                                              fontWeight: FontWeight.bold,
+                                              letterSpacing: 0.2,
                                             ),
-                                            SizedBox(width: 8.w),
-                                            Directionality(
-                                              textDirection: TextDirection.ltr,
-                                              child: Icon(
-                                                Icons.arrow_back_rounded,
-                                                size: 18.r,
-                                                color: const Color(0xFF0F1115),
-                                              ),
-                                            ),
-                                          ],
+                                          ),
                                         ),
                                 ),
                               AppSizes.h(12),
@@ -381,76 +438,21 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
 
-              AppSizes.h(20),
+                      AppSizes.h(16),
 
-              // New and returning customers use the same OTP flow.
-              if (settings.allowsAccountLogin)
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12.w),
-                  child: Text(
-                    'بعد التحقق، تُفتح جلستك مباشرة. بيانات مزوّد الخدمة تُستكمل لاحقًا عند اختيار هذا المسار.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: const Color(0xFF8E95A5),
-                      fontSize: 12.sp,
-                      height: 1.5,
-                    ),
+                      // Terms and Privacy policy agreement
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8.0),
+                        child: SignupAgreement(),
+                      ),
+                    ],
                   ),
                 ),
-              AppSizes.h(32),
-            ],
+              ),
+            ),
           ),
         ),
-      ),
     );
   }
 
-  Widget _buildMethodPill({
-    required String label,
-    required IconData icon,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12.r),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.symmetric(vertical: 10.h),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.roadikYellow.withValues(alpha: 0.12)
-              : const Color(0xFF0E1118),
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(
-            color: isSelected
-                ? AppColors.roadikYellow
-                : const Color(0xFF222736),
-            width: isSelected ? 1.5 : 1.0,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 16.r,
-              color: isSelected
-                  ? AppColors.roadikYellow
-                  : const Color(0xFF8E95A5),
-            ),
-            SizedBox(width: 6.w),
-            Text(
-              label,
-              style: TextStyle(
-                color: isSelected ? Colors.white : const Color(0xFF8E95A5),
-                fontSize: 12.sp,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

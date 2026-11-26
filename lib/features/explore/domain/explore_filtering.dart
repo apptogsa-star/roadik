@@ -97,17 +97,49 @@ bool _matchesGovernorate(String governorate, String city, String address) {
 bool _matchesServiceCategory(String category, String placeCategory) {
   switch (category) {
     case 'الصيانة والإصلاح':
+    case 'maintenance-repair':
       return {
         'ورشة ميكانيكا',
         'كهرباء سيارات',
         'ورشة عفشة',
       }.contains(placeCategory);
+    case 'معارض وسيارات':
+    case 'vehicles':
+      return {'معرض سيارات', 'مكتب تأجير سيارات'}.contains(placeCategory);
     case 'المساعدة على الطريق':
+    case 'roadside-assistance':
       return {'ونش', 'توصيل وقود'}.contains(placeCategory);
     case 'العناية والتجميل':
+    case 'detailing-protection':
       return placeCategory == 'العناية والتجميل';
     case 'الإطارات والبطاريات':
+    case 'tires-batteries':
       return placeCategory == 'ورشة عفشة';
+    case 'mechanics':
+    case 'ميكانيكا':
+      return placeCategory == 'ورشة ميكانيكا';
+    case 'electrical':
+    case 'كهرباء':
+      return placeCategory == 'كهرباء سيارات';
+    case 'suspension':
+    case 'عفشة':
+      return placeCategory == 'ورشة عفشة';
+    case 'towing':
+    case 'ونش':
+    case 'ونش وإنقاذ':
+      return placeCategory == 'ونش';
+    case 'fuel-delivery':
+    case 'توصيل وقود':
+      return placeCategory == 'توصيل وقود';
+    case 'car-wash':
+    case 'غسيل وتلميع':
+      return placeCategory == 'العناية والتجميل';
+    case 'rental':
+    case 'تأجير سيارات':
+      return placeCategory == 'مكتب تأجير سيارات';
+    case 'showrooms':
+    case 'buy-new-vehicle':
+      return placeCategory == 'معرض سيارات';
     default:
       return placeCategory == category;
   }

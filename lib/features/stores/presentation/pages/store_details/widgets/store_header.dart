@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../../../core/localization/app_localizations.dart';
 import '../../../../../../core/utils/app_assets.dart';
+import '../../../../../../core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
 import '../../../../../../core/utils/image_helper.dart' show ImageHelper;
 import '../../../../../../core/widgets/custom_network_image.dart';
 import '../../../../../../core/widgets/app_icon_button.dart';
@@ -57,7 +61,8 @@ class StoreHeader extends StatelessWidget {
                   iconSize: 16.r,
                 ),
                 AppIconButton(
-                  onTap: () {},
+                  key: const ValueKey('store-share-button'),
+                  onTap: () => _shareStore(context),
                   svgAsset: AppAssets.shareLogo,
                 ),
               ],
@@ -90,6 +95,50 @@ class StoreHeader extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  void _shareStore(BuildContext context) {
+    final slugOrId = store.slug.trim().isNotEmpty ? store.slug.trim() : store.id.toString();
+    final storeUrl = Uri.https('www.goroadik.com', '/stores/$slugOrId').toString();
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(18.w, 4.h, 18.w, 18.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                AppStrings.shareBusiness.tr(context),
+                style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w700),
+              ),
+              SizedBox(height: 8.h),
+              SelectableText(storeUrl, style: TextStyle(fontSize: 12.sp)),
+              SizedBox(height: 8.h),
+              ListTile(
+                key: const ValueKey('copy-store-link'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.copy_rounded),
+                title: Text(AppStrings.copyLink.tr(context)),
+                onTap: () async {
+                  await Clipboard.setData(ClipboardData(text: storeUrl));
+                  if (!sheetContext.mounted) return;
+                  Navigator.pop(sheetContext);
+                  AppToast.showSuccess(
+                    context,
+                    AppStrings.businessLinkCopied.tr(context),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

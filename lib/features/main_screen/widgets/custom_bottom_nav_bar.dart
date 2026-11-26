@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 
 class CustomBottomNavBar extends StatelessWidget {
   final int selectedIndex;
@@ -15,21 +18,37 @@ class CustomBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F1117),
-        border: const Border(
-          top: BorderSide(color: Color(0xFF222632), width: 1.0),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.4),
-            blurRadius: 16,
-            offset: const Offset(0, -3),
-          ),
-        ],
+    final c = AppColors.of(context);
+    final navBg = c.isDark ? c.surface : const Color(0xFFF8F9FB);
+    final navBorder = c.isDark ? c.border : const Color(0xFFE2E4E8);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        systemNavigationBarColor: navBg,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarIconBrightness:
+            c.isDark ? Brightness.light : Brightness.dark,
       ),
-      child: SafeArea(
+      child: Container(
+        decoration: BoxDecoration(
+          color: navBg,
+          border: Border(
+            top: BorderSide(
+              color: navBorder,
+              width: 1.0,
+            ),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: c.isDark
+                  ? c.shadow
+                  : Colors.black.withValues(alpha: 0.05),
+              blurRadius: c.isDark ? 16 : 10,
+              offset: const Offset(0, -2),
+            ),
+          ],
+        ),
+        child: SafeArea(
         top: false,
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 8.h),
@@ -38,54 +57,65 @@ class CustomBottomNavBar extends StatelessWidget {
             children: [
               // 0. الرئيسية (Home)
               _buildNavItem(
+                context,
                 index: 0,
                 icon: FontAwesomeIcons.house,
                 activeIcon: FontAwesomeIcons.house,
-                label: 'الرئيسية',
+                label: AppStrings.home.tr(context),
+                colors: c,
               ),
 
               // 1. استكشاف (Explore)
               _buildNavItem(
+                context,
                 index: 1,
                 icon: FontAwesomeIcons.compass,
                 activeIcon: FontAwesomeIcons.solidCompass,
-                label: 'استكشاف',
+                label: AppStrings.explore.tr(context),
+                colors: c,
               ),
 
               // 2. إضافة (+) (Center Add Button)
-              _buildCenterAddItem(index: 2),
+              _buildCenterAddItem(context, index: 2, colors: c),
 
               // 3. الريلز (Reels)
               _buildNavItem(
+                context,
                 index: 3,
                 icon: FontAwesomeIcons.circlePlay,
                 activeIcon: FontAwesomeIcons.solidCirclePlay,
-                label: 'الريلز',
+                label: AppStrings.reels.tr(context),
+                colors: c,
               ),
 
               // 4. الخريطة (Map)
               _buildNavItem(
+                context,
                 index: 4,
                 icon: FontAwesomeIcons.locationDot,
                 activeIcon: FontAwesomeIcons.locationDot,
-                label: 'الخريطة',
+                label: AppStrings.map.tr(context),
+                colors: c,
               ),
             ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
-  Widget _buildNavItem({
+  Widget _buildNavItem(
+    BuildContext context, {
     required int index,
     required FaIconData icon,
     required FaIconData activeIcon,
     required String label,
+    required RoadikThemeColors colors,
   }) {
     final isSelected = selectedIndex == index;
-    final activeColor = Colors.white;
-    const inactiveColor = Color(0xFF8E95A5);
+    final activeColor = colors.isDark ? Colors.white : colors.primary;
+    final inactiveColor = colors.isDark ? colors.textMuted : const Color(0xFF6B7280);
 
     return Expanded(
       child: Semantics(
@@ -93,10 +123,8 @@ class CustomBottomNavBar extends StatelessWidget {
         selected: isSelected,
         label: label,
         child: InkWell(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onItemTapped(index);
-          },
+          enableFeedback: false,
+          onTap: () => onItemTapped(index),
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
           child: ExcludeSemantics(
@@ -133,16 +161,17 @@ class CustomBottomNavBar extends StatelessWidget {
     );
   }
 
-  Widget _buildCenterAddItem({required int index}) {
+  Widget _buildCenterAddItem(
+    BuildContext context, {
+    required int index,
+    required RoadikThemeColors colors,
+  }) {
     return Semantics(
       button: true,
       selected: selectedIndex == index,
-      label: 'إضافة',
+      label: AppStrings.add.tr(context),
       child: GestureDetector(
-        onTap: () {
-          HapticFeedback.mediumImpact();
-          onItemTapped(index);
-        },
+        onTap: () => onItemTapped(index),
         behavior: HitTestBehavior.opaque,
         child: ExcludeSemantics(
           child: Container(
@@ -150,11 +179,11 @@ class CustomBottomNavBar extends StatelessWidget {
             height: 48,
             margin: EdgeInsets.symmetric(horizontal: 4.w),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: colors.primary,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.white.withValues(alpha: 0.2),
+                  color: colors.primary.withValues(alpha: 0.35),
                   blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
@@ -163,7 +192,7 @@ class CustomBottomNavBar extends StatelessWidget {
             child: Center(
               child: FaIcon(
                 FontAwesomeIcons.plus,
-                color: Colors.black,
+                color: Colors.white,
                 size: 20.sp,
               ),
             ),

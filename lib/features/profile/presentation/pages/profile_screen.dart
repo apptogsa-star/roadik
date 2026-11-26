@@ -1,511 +1,724 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:roadik/core/utils/app_colors.dart';
-import 'package:roadik/features/reels/presentation/widgets/roadik_top_header.dart';
-import 'package:roadik/features/reels/presentation/pages/reel_publish_screen.dart';
-import 'package:roadik/features/reels/presentation/pages/plan_and_limits_screen.dart';
-import 'package:roadik/features/reels/presentation/pages/leads_screen.dart';
-import 'package:roadik/features/reels/presentation/pages/business_verification_screen.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:roadik/config/routes/app_routes.dart';
+import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/widgets/main_appbar.dart';
+import 'package:roadik/core/widgets/user_avatar.dart';
+import 'package:roadik/features/explore/presentation/pages/live_business_profile_screen.dart';
+import 'package:roadik/features/notifications/presentation/notification_badge_coordinator.dart';
+import 'package:roadik/features/reels/presentation/pages/merchant_main_shell.dart';
+import '../cubit/profile_cubit.dart';
+import '../cubit/profile_state.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
   @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  @override
+  void initState() {
+    super.initState();
+    if (AppPreferences().isLoggedIn) {
+      try {
+        context.read<ProfileCubit>().loadProfile();
+      } catch (_) {}
+      NotificationBadgeCoordinator.instance.refresh();
+    }
+  }
+
+  Future<void> _handleLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.of(context).surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+        title: Text(
+          AppStrings.logout.tr(context),
+          style: TextStyle(color: AppColors.of(context).textPrimary, fontSize: 16.sp, fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          AppStrings.confirmLogout.tr(context),
+          style: TextStyle(color: AppColors.of(context).textSecondary, fontSize: 13.sp),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(AppStrings.cancel.tr(context), style: const TextStyle(color: Colors.grey)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(AppStrings.logout.tr(context), style: const TextStyle(color: AppColors.roadikRed, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      await AppPreferences().logout();
+      if (mounted) {
+        setState(() {});
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final isDark = c.isDark;
+    final isLoggedIn = AppPreferences().isLoggedIn;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF0C0E12),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Top Header Bar
-            const RoadikTopHeader(showBack: false),
-
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                children: [
-                  // 1. Profile Hero Card (Screenshot 1)
-                  Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF14171E),
-                      borderRadius: BorderRadius.circular(18.r),
-                      border: Border.all(
-                        color: const Color(0xFF262C3A),
-                        width: 1.0,
+      backgroundColor: c.bg,
+      appBar: MainAppbar(
+        title: AppStrings.profile.tr(context),
+        backBtn: Navigator.canPop(context),
+        showBottomBorder: true,
+        actions: [
+          if (isLoggedIn)
+            ValueListenableBuilder<int>(
+              valueListenable:
+                  NotificationBadgeCoordinator.instance.unreadCount,
+              builder: (context, count, _) {
+                return Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    IconButton(
+                      icon: FaIcon(
+                        FontAwesomeIcons.bell,
+                        size: 18.sp,
+                        color: c.textPrimary,
                       ),
+                      tooltip: AppStrings.notifications.tr(context),
+                      onPressed: () async {
+                        await Navigator.pushNamed(
+                            context, AppRoutes.notifications);
+                        NotificationBadgeCoordinator.instance.refresh();
+                      },
                     ),
-                    child: Column(
-                      children: [
-                        // Cover Banner Area
-                        Container(
-                          height: 100.h,
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF28281E), Color(0xFF12141A)],
-                              begin: Alignment.topRight,
-                              end: Alignment.bottomLeft,
-                            ),
-                            borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(17.r),
-                            ),
+                    if (count > 0)
+                      Positioned(
+                        top: 8.h,
+                        right: 8.w,
+                        child: Container(
+                          padding: EdgeInsets.all(3.r),
+                          decoration: const BoxDecoration(
+                            color: AppColors.roadikRed,
+                            shape: BoxShape.circle,
                           ),
-                        ),
-
-                        // Overlapping Avatar & User Info
-                        Transform.translate(
-                          offset: Offset(0, -38.h),
-                          child: Column(
-                            children: [
-                              // Avatar circle with letter 'A'
-                              Container(
-                                width: 76.r,
-                                height: 76.r,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: const Color(0xFF14171E),
-                                    width: 4,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.4,
-                                      ),
-                                      blurRadius: 10,
-                                    ),
-                                  ],
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    'A',
-                                    style: TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 32.sp,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(height: 10.h),
-
-                              // User Handle (Screenshot 1)
-                              Text(
-                                'aboyasser0102381',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                'aboyasser0102381',
-                                style: TextStyle(
-                                  color: Colors.grey,
-                                  fontSize: 13.sp,
-                                ),
-                              ),
-                              SizedBox(height: 10.h),
-
-                              // Plan Pill Badge
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 12.w,
-                                  vertical: 5.h,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF1B202B),
-                                  borderRadius: BorderRadius.circular(20.r),
-                                  border: Border.all(color: Colors.white12),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 8.w,
-                                        vertical: 2.h,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF0F3B2C),
-                                        borderRadius: BorderRadius.circular(
-                                          6.r,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        'مجاني',
-                                        style: TextStyle(
-                                          color: const Color(0xFF34D399),
-                                          fontSize: 10.5.sp,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(width: 8.w),
-                                    Text(
-                                      'مجاني • باقة الأعمال المضمنة   0 / غير محدود',
-                                      style: TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 11.sp,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              SizedBox(height: 16.h),
-
-                              // Stats Row: [الريلات] | [عملاء محتملون جدد] | [حفظ]
-                              Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 24.w),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceAround,
-                                  children: [
-                                    _buildStatItem('0', 'الريلات'),
-                                    _buildStatItem('0', 'عملاء محتملون جدد'),
-                                    _buildStatItem('2', 'حفظ'),
-                                  ],
-                                ),
-                              ),
-                              SizedBox(height: 16.h),
-
-                              // Red Action Button: إعدادات الحساب (Screenshot 1)
-                              Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 16.w),
-                                child: SizedBox(
-                                  width: double.infinity,
-                                  height: 42.h,
-                                  child: ElevatedButton(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.roadikRed,
-                                      foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          8.r,
-                                        ),
-                                      ),
-                                      elevation: 0,
-                                    ),
-                                    onPressed: () => Navigator.pushNamed(
-                                      context,
-                                      '/settings',
-                                    ),
-                                    child: Text(
-                                      'إعدادات الحساب',
-                                      style: TextStyle(
-                                        fontSize: 13.5.sp,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
+                          constraints: BoxConstraints(
+                            minWidth: 16.r,
+                            minHeight: 16.r,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 14.h),
-
-                  // 2. Verification Alert Banner: أكمل التوثيق (Screenshot 1 & 2)
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const BusinessVerificationScreen(
-                            businessType: 'مركز تلميع وبوليش',
-                            businessName: 'aboyasser0102381',
-                          ),
-                        ),
-                      );
-                    },
-                    child: Container(
-                      padding: EdgeInsets.all(14.r),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF241510),
-                        borderRadius: BorderRadius.circular(14.r),
-                        border: Border.all(
-                          color: const Color(0xFF632B12),
-                          width: 1.0,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.arrow_back_rounded,
-                            color: const Color(0xFFFFB27D),
-                            size: 16.sp,
-                          ),
-                          SizedBox(width: 8.w),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  'أكمل التوثيق',
-                                  style: TextStyle(
-                                    color: const Color(0xFFFFB27D),
-                                    fontSize: 13.5.sp,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                SizedBox(height: 2.h),
-                                Text(
-                                  'أكمل التوثيق ليثق المشترون بنشاطك التجاري وتفتح جميع الميزات.',
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(
-                                    color: const Color(0xFFFFD4B8),
-                                    fontSize: 11.sp,
-                                    height: 1.35,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 14.h),
-
-                  // 3. Ad Usage Card: استخدام الإعلانات (Screenshot 2)
-                  Container(
-                    padding: EdgeInsets.all(16.r),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF14171E),
-                      borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(
-                        color: const Color(0xFF262C3A),
-                        width: 1.0,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'استخدام الإعلانات',
-                          style: TextStyle(
-                            color: Colors.grey,
-                            fontSize: 11.5.sp,
-                          ),
-                        ),
-                        SizedBox(height: 6.h),
-                        Text(
-                          '0 / غير محدود',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(height: 12.h),
-
-                        // Badges Row
-                        Row(
-                          children: [
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 8.w,
-                                vertical: 3.h,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0F3B2C),
-                                borderRadius: BorderRadius.circular(6.r),
-                              ),
-                              child: Text(
-                                'مجاني',
-                                style: TextStyle(
-                                  color: const Color(0xFF34D399),
-                                  fontSize: 11.sp,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: 8.w),
-                            Text(
-                              'مجاني • باقة الأعمال المضمنة',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 11.5.sp,
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 16.h),
-
-                        // Red Action Button: عرض الحدود (Screenshot 2)
-                        SizedBox(
-                          width: double.infinity,
-                          height: 40.h,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.roadikRed,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8.r),
-                              ),
-                              elevation: 0,
-                            ),
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const PlanAndLimitsScreen(),
-                                ),
-                              );
-                            },
+                          child: Center(
                             child: Text(
-                              'عرض الحدود',
+                              count > 99 ? '99+' : '$count',
                               style: TextStyle(
-                                fontSize: 13.sp,
+                                color: Colors.white,
+                                fontSize: 9.sp,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
                         ),
-                      ],
+                      ),
+                  ],
+                );
+              },
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+          children: [
+            // 1. Profile Header Card (Guest vs Authenticated)
+            if (!isLoggedIn)
+              _buildGuestHeader(context, isDark)
+            else
+              _buildUserHeader(context, isDark),
+
+            SizedBox(height: 16.h),
+
+            // 2. Account & Activity Section (For logged-in users)
+            if (isLoggedIn) ...[
+              _buildSectionHeader(AppStrings.accountSettings.tr(context), isDark),
+              SizedBox(height: 8.h),
+              _buildTile(
+                context,
+                title: AppStrings.editProfileTitle.tr(context),
+                icon: FontAwesomeIcons.userPen,
+                isDark: isDark,
+                onTap: () => Navigator.pushNamed(context, AppRoutes.editProfile),
+              ),
+              _buildTile(
+                context,
+                title: AppStrings.savedReels.tr(context),
+                icon: FontAwesomeIcons.bookmark,
+                isDark: isDark,
+                onTap: () => Navigator.pushNamed(context, AppRoutes.savedReels),
+              ),
+              _buildTile(
+                context,
+                title: AppStrings.followingBusinesses.tr(context),
+                icon: FontAwesomeIcons.store,
+                isDark: isDark,
+                onTap: () => Navigator.pushNamed(context, AppRoutes.followingBusinesses),
+              ),
+              SizedBox(height: 16.h),
+            ],
+
+            // 3. Merchant Options (Only for logged-in merchants)
+            if (isLoggedIn && (AppPreferences().role == 'merchant' || AppPreferences().role == 'seller' || AppPreferences().isProvider || AppPreferences().hasBusinessProfile)) ...[
+              _buildSectionHeader(AppStrings.businessManagement.tr(context), isDark),
+              SizedBox(height: 8.h),
+              _buildTile(
+                context,
+                title: AppStrings.dashboard.tr(context),
+                icon: FontAwesomeIcons.chartLine,
+                isDark: isDark,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const MerchantMainShell(initialIndex: 0),
+                  ),
+                ),
+              ),
+              _buildTile(
+                context,
+                title: AppStrings.businessManagement.tr(context),
+                icon: FontAwesomeIcons.store,
+                isDark: isDark,
+                onTap: () => Navigator.pushNamed(context, AppRoutes.businessManagement),
+              ),
+              SizedBox(height: 16.h),
+            ],
+
+            // 6. Logout Tile (If logged in)
+            if (isLoggedIn) ...[
+              SizedBox(height: 20.h),
+              Container(
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF141720) : Colors.white,
+                  borderRadius: BorderRadius.circular(14.r),
+                  border: Border.all(
+                    color: AppColors.roadikRed.withValues(alpha: 0.3),
+                    width: 1.0,
+                  ),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(14.r),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 2.h),
+                    leading: FaIcon(
+                      FontAwesomeIcons.arrowRightFromBracket,
+                      color: AppColors.roadikRed,
+                      size: 18.sp,
                     ),
-                  ),
-                  SizedBox(height: 20.h),
-
-                  // 4. Section: إجراءات سريعة (Screenshot 2)
-                  Text(
-                    'إجراءات سريعة',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.bold,
+                    title: Text(
+                      AppStrings.logout.tr(context),
+                      style: TextStyle(
+                        color: AppColors.roadikRed,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 12.h),
-
-                  // Item 1: نشر الريل
-                  _buildQuickActionTile(
-                    title: 'نشر الريل',
-                    subtitle: 'مشاركة قائمة أو تحديث مع المشترين.',
-                    icon: Icons.add_rounded,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const ReelPublishScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  SizedBox(height: 10.h),
-
-                  // Item 2: ريلاتي
-                  _buildQuickActionTile(
-                    title: AppStrings.myReels.tr(context),
-                    subtitle: 'قم بتحرير أو نشر أو تعزيز ما قمت بنشره بالفعل.',
-                    icon: Icons.play_circle_outline_rounded,
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.myReels),
-                  ),
-                  SizedBox(height: 10.h),
-
-                  // Item 3: العملاء المحتملون
-                  _buildQuickActionTile(
-                    title: 'العملاء المحتملون',
-                    subtitle: 'الرسائل والطلبات من المشترين المهتمين.',
-                    icon: Icons.assignment_outlined,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const LeadsScreen()),
-                      );
-                    },
-                  ),
-                  SizedBox(height: 10.h),
-                  _buildQuickActionTile(
-                    title: AppStrings.myServiceRequests.tr(context),
-                    subtitle: AppStrings.demoDataNotice.tr(context),
-                    icon: Icons.receipt_long_outlined,
-                    onTap: () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.myServiceRequests,
+                    trailing: Icon(
+                      Directionality.of(context) == TextDirection.rtl
+                          ? Icons.chevron_left_rounded
+                          : Icons.chevron_right_rounded,
+                      color: Colors.grey,
+                      size: 18.sp,
                     ),
+                    onTap: _handleLogout,
                   ),
-                  SizedBox(height: 10.h),
-                  _buildQuickActionTile(
-                    title: AppStrings.merchantReports.tr(context),
-                    subtitle: AppStrings.last30Days.tr(context),
-                    icon: Icons.query_stats_rounded,
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.merchantReports),
-                  ),
-                  SizedBox(height: 24.h),
-                ],
+                ),
+              ),
+            ],
+
+            SizedBox(height: 24.h),
+            Center(
+              child: Text(
+                'Roadik v1.0.0',
+                style: TextStyle(
+                  color: isDark ? Colors.white30 : Colors.black38,
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
+            SizedBox(height: 16.h),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildStatItem(String count, String label) {
-    return Column(
-      children: [
-        Text(
-          count,
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.bold,
+  Widget _buildGuestHeader(BuildContext context, bool isDark) {
+    final c = AppColors.of(context);
+    return Container(
+      padding: EdgeInsets.all(18.r),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(
+          color: c.border,
+          width: 1.0,
+        ),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 56.r,
+                height: 56.r,
+                decoration: BoxDecoration(
+                  color: AppColors.roadikYellow.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.roadikYellow.withValues(alpha: 0.4),
+                    width: 1.5,
+                  ),
+                ),
+                child: Center(
+                  child: Icon(
+                    Icons.person_outline_rounded,
+                    color: AppColors.roadikYellow,
+                    size: 28.r,
+                  ),
+                ),
+              ),
+              SizedBox(width: 14.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppStrings.roadikGuest.tr(context),
+                      style: TextStyle(
+                        color: c.textPrimary,
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 4.h),
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                      decoration: BoxDecoration(
+                        color: c.surfaceSecondary,
+                        borderRadius: BorderRadius.circular(6.r),
+                      ),
+                      child: Text(
+                        AppStrings.guestMode.tr(context),
+                        style: TextStyle(
+                          color: c.textSecondary,
+                          fontSize: 10.5.sp,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ),
-        SizedBox(height: 2.h),
-        Text(
-          label,
-          style: TextStyle(color: Colors.grey, fontSize: 11.sp),
-        ),
-      ],
+          SizedBox(height: 14.h),
+          Text(
+            AppStrings.guestProfilePrompt.tr(context),
+            style: TextStyle(
+              color: c.textSecondary,
+              fontSize: 12.sp,
+              height: 1.4,
+            ),
+          ),
+          SizedBox(height: 16.h),
+          SizedBox(
+            width: double.infinity,
+            height: 44.h,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.roadikYellow,
+                foregroundColor: Colors.black,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+              ),
+              onPressed: () async {
+                await Navigator.pushNamed(context, AppRoutes.login);
+                if (mounted && context.mounted && AppPreferences().isLoggedIn) {
+                  setState(() {});
+                  context.read<ProfileCubit>().loadProfile();
+                }
+              },
+              child: Text(
+                AppStrings.loginOrRegister.tr(context),
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildQuickActionTile({
+  Widget _buildUserHeader(BuildContext context, bool isDark) {
+    return BlocBuilder<ProfileCubit, ProfileState>(
+      builder: (context, state) {
+        final prefs = AppPreferences();
+        String name = prefs.name ?? '';
+        String email = prefs.email ?? '';
+        String phone = prefs.phone ?? '';
+        String? image = prefs.image;
+        bool hasBusiness = prefs.role == 'merchant' || prefs.role == 'seller' || prefs.isProvider;
+
+        if (state is ProfileLoading && name.isEmpty) {
+          return _buildProfileHeaderShimmer(context, isDark);
+        }
+
+        if (state is ProfileLoaded) {
+          name = state.user.name;
+          email = state.user.email;
+          phone = state.user.phone;
+          image = state.user.image;
+          if (state.user.hasBusinessProfile) hasBusiness = true;
+        }
+
+        final c = AppColors.of(context);
+        return Container(
+          padding: EdgeInsets.all(16.r),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(
+              color: c.border,
+              width: 1.0,
+            ),
+          ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.roadikYellow,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: UserAvatar(imageUrl: image, radius: 28.r),
+                  ),
+                  SizedBox(width: 14.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                name.isNotEmpty ? name : AppStrings.welcomeToRoadik.tr(context),
+                                style: TextStyle(
+                                  color: c.textPrimary,
+                                  fontSize: 15.5.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
+                              decoration: BoxDecoration(
+                                color: hasBusiness
+                                    ? const Color(0xFF10B981).withValues(alpha: 0.15)
+                                    : AppColors.roadikYellow.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(6.r),
+                                border: Border.all(
+                                  color: hasBusiness
+                                      ? const Color(0xFF10B981).withValues(alpha: 0.4)
+                                      : AppColors.roadikYellow.withValues(alpha: 0.4),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Text(
+                                hasBusiness
+                                    ? 'نشاط تجاري موثق'
+                                    : AppStrings.verifiedAccount.tr(context),
+                                style: TextStyle(
+                                  color: hasBusiness
+                                      ? const Color(0xFF10B981)
+                                      : AppColors.roadikYellow,
+                                  fontSize: 9.5.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (phone.isNotEmpty) ...[
+                          SizedBox(height: 3.h),
+                          Text(
+                            phone,
+                            style: TextStyle(
+                              color: c.textSecondary,
+                              fontSize: 12.sp,
+                            ),
+                          ),
+                        ],
+                        if (email.isNotEmpty) ...[
+                          SizedBox(height: 1.h),
+                          Text(
+                            email,
+                            style: TextStyle(
+                              color: c.textMuted,
+                              fontSize: 11.sp,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 14.h),
+              Row(
+                children: [
+                  if (hasBusiness) ...[
+                    Expanded(
+                      child: SizedBox(
+                        height: 40.h,
+                        child: ElevatedButton.icon(
+                          icon: Icon(Icons.storefront_outlined, size: 16.sp, color: Colors.black),
+                          label: Text(
+                            AppStrings.viewPublicProfile.tr(context),
+                            style: TextStyle(
+                              color: Colors.black,
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.roadikYellow,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10.r),
+                            ),
+                          ),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const LiveBusinessProfileScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 8.w),
+                    SizedBox(
+                      height: 40.h,
+                      width: 44.w,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          foregroundColor: c.textPrimary,
+                          side: BorderSide(color: c.border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10.r),
+                          ),
+                        ),
+                        onPressed: () => Navigator.pushNamed(context, AppRoutes.editProfile),
+                        child: Icon(Icons.edit_outlined, size: 18.sp, color: c.textPrimary),
+                      ),
+                    ),
+                  ] else ...[
+                    Expanded(
+                      child: SizedBox(
+                        height: 40.h,
+                        child: OutlinedButton.icon(
+                          icon: Icon(Icons.edit_outlined, size: 16.sp),
+                          label: Text(
+                            AppStrings.editProfileTitle.tr(context),
+                            style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.bold),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: c.textPrimary,
+                            side: BorderSide(color: c.border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10.r),
+                            ),
+                          ),
+                          onPressed: () => Navigator.pushNamed(context, AppRoutes.editProfile),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSectionHeader(String title, bool isDark) {
+    final c = AppColors.of(context);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 4.h),
+      child: Text(
+        title,
+        style: TextStyle(
+          color: c.textSecondary,
+          fontSize: 13.sp,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTile(
+    BuildContext context, {
     required String title,
-    required String subtitle,
-    required IconData icon,
+    String? subtitle,
+    required dynamic icon,
+    required bool isDark,
     required VoidCallback onTap,
+    Widget? trailing,
   }) {
-    return GestureDetector(
-      onTap: onTap,
+    final c = AppColors.of(context);
+    return Container(
+      margin: EdgeInsets.only(bottom: 6.h),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(
+          color: c.border,
+          width: 0.8,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12.r),
+        child: ListTile(
+          contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 0.h),
+          leading: icon is FaIconData
+              ? FaIcon(
+                  icon,
+                  color: c.textSecondary,
+                  size: 16.sp,
+                )
+              : Icon(
+                  icon as IconData,
+                  color: c.textSecondary,
+                  size: 18.sp,
+                ),
+          title: Text(
+            title,
+            style: TextStyle(
+              color: c.textPrimary,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: subtitle != null
+              ? Text(
+                  subtitle,
+                  style: TextStyle(
+                    color: c.textSecondary,
+                    fontSize: 11.sp,
+                  ),
+                )
+              : null,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (trailing != null) ...[
+                trailing,
+                SizedBox(width: 6.w),
+              ],
+              Icon(
+                Directionality.of(context) == TextDirection.rtl
+                    ? Icons.chevron_left_rounded
+                    : Icons.chevron_right_rounded,
+                color: c.textMuted,
+                size: 18.sp,
+              ),
+            ],
+          ),
+          onTap: onTap,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileHeaderShimmer(BuildContext context, bool isDark) {
+    final c = AppColors.of(context);
+    final baseColor =
+        isDark ? const Color(0xFF141720) : const Color(0xFFE4E7EC);
+    final highlightColor =
+        isDark ? const Color(0xFF262C3A) : const Color(0xFFF2F4F7);
+
+    return Shimmer.fromColors(
+      baseColor: baseColor,
+      highlightColor: highlightColor,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+        padding: EdgeInsets.all(16.r),
         decoration: BoxDecoration(
-          color: const Color(0xFF14171E),
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
+          color: c.surface,
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(color: c.border),
         ),
         child: Row(
           children: [
-            Icon(icon, color: Colors.white70, size: 22.sp),
+            Container(
+              width: 56.r,
+              height: 56.r,
+              decoration: const BoxDecoration(
+                color: Colors.black,
+                shape: BoxShape.circle,
+              ),
+            ),
             SizedBox(width: 14.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 13.5.sp,
-                      fontWeight: FontWeight.bold,
+                  Container(
+                    width: 130.w,
+                    height: 16.h,
+                    decoration: BoxDecoration(
+                      color: Colors.white24,
+                      borderRadius: BorderRadius.circular(4.r),
                     ),
                   ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    subtitle,
-                    style: TextStyle(color: Colors.grey, fontSize: 11.sp),
+                  SizedBox(height: 8.h),
+                  Container(
+                    width: 170.w,
+                    height: 12.h,
+                    decoration: BoxDecoration(
+                      color: Colors.white24,
+                      borderRadius: BorderRadius.circular(4.r),
+                    ),
                   ),
                 ],
               ),

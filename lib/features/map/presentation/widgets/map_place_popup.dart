@@ -1,8 +1,11 @@
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/features/stores/presentation/pages/store_details_screen.dart';
+import 'package:roadik/config/routes/app_routes.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class MapPlacePopup extends StatelessWidget {
@@ -51,15 +54,17 @@ class MapPlacePopup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF1B202B) : Colors.white;
+    final isLive = place['isLive'] == true;
+    final c = AppColors.of(context);
+    final isDark = c.isDark;
+    final cardBg = c.surface;
 
     final name = place['name']?.toString() ?? 'مركز القاهرة للإطارات والبطاريات';
     final category = place['category']?.toString() ?? 'محل إطارات';
     final city = place['city']?.toString() ?? 'Cairo';
     final branch = place['branch']?.toString() ?? 'Downtown Branch';
     final street = place['address']?.toString() ?? 'Ramses Square';
-    final phone = place['phone']?.toString() ?? '+201012345678';
+    final phone = place['phone']?.toString() ?? (isLive ? null : '+201012345678');
     final lat = (place['latitude'] as num?)?.toDouble() ?? 30.0444;
     final lng = (place['longitude'] as num?)?.toDouble() ?? 31.2357;
     final imageUrl = place['imageUrl']?.toString() ?? '';
@@ -93,9 +98,9 @@ class MapPlacePopup extends StatelessWidget {
                   width: 58.r,
                   height: 58.r,
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF262C3A) : const Color(0xFFF1F5F9),
+                    color: c.surfaceSecondary,
                     borderRadius: BorderRadius.circular(14.r),
-                    border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
+                    border: Border.all(color: c.border),
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(13.r),
@@ -120,7 +125,7 @@ class MapPlacePopup extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14.sp,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : Colors.black87,
+                          color: c.textPrimary,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -130,7 +135,7 @@ class MapPlacePopup extends StatelessWidget {
                         '$category · $city',
                         style: TextStyle(
                           fontSize: 11.sp,
-                          color: Colors.grey.shade600,
+                          color: c.textSecondary,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -139,7 +144,7 @@ class MapPlacePopup extends StatelessWidget {
                         '$branch - $street',
                         style: TextStyle(
                           fontSize: 10.sp,
-                          color: Colors.grey.shade500,
+                          color: c.textMuted,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -160,7 +165,7 @@ class MapPlacePopup extends StatelessWidget {
                     child: Icon(
                       Icons.close_rounded,
                       size: 16.sp,
-                      color: isDark ? Colors.white70 : Colors.black87,
+                      color: c.textSecondary,
                     ),
                   ),
                 ),
@@ -181,16 +186,21 @@ class MapPlacePopup extends StatelessWidget {
                   elevation: 0,
                 ),
                 onPressed: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
+                  final navigator = Navigator.of(context);
+                  navigator.pop();
+                  if (isLive) {
+                    navigator.pushNamed(AppRoutes.sellerProfile, arguments: {
+                      'business_slug': slug,
+                      'is_demo': false,
+                    });
+                  } else {
+                    navigator.push(MaterialPageRoute(
                       builder: (_) => StoreDetailsScreen(storeId: slug),
-                    ),
-                  );
+                    ));
+                  }
                 },
                 child: Text(
-                  'عرض النشاط التجاري',
+                  AppStrings.viewBusiness.tr(context),
                   style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.bold,
@@ -215,7 +225,7 @@ class MapPlacePopup extends StatelessWidget {
                 onPressed: () => _launchDirections(lat, lng),
                 icon: const Icon(Icons.directions_rounded, size: 18, color: Color(0xFF0284C7)),
                 label: Text(
-                  'الحصول على الاتجاهات',
+                  AppStrings.getDirections.tr(context),
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.bold,
@@ -226,7 +236,7 @@ class MapPlacePopup extends StatelessWidget {
             ),
             SizedBox(height: 8.h),
 
-            // Row 3: واتساب (Green) & اتصال (Outline) (Screenshot 4)
+            // Row 3: واتساب (Green) & اتصال (Outline)
             Row(
               children: [
                 // WhatsApp Button
@@ -245,7 +255,7 @@ class MapPlacePopup extends StatelessWidget {
                       onPressed: () => _launchWhatsApp(phone),
                       icon: const Icon(Icons.chat_rounded, size: 16, color: Color(0xFF16A34A)),
                       label: Text(
-                        'واتساب',
+                        AppStrings.whatsapp.tr(context),
                         style: TextStyle(
                           fontSize: 12.sp,
                           fontWeight: FontWeight.bold,
@@ -263,9 +273,9 @@ class MapPlacePopup extends StatelessWidget {
                     height: 40.h,
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: isDark ? const Color(0xFF262C3A) : Colors.white,
-                        side: BorderSide(color: Colors.grey.withValues(alpha: 0.35), width: 1.2),
-                        foregroundColor: isDark ? Colors.white : Colors.black87,
+                        backgroundColor: c.surface,
+                        side: BorderSide(color: c.border, width: 1.2),
+                        foregroundColor: c.textPrimary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12.r),
                         ),
@@ -273,11 +283,11 @@ class MapPlacePopup extends StatelessWidget {
                       onPressed: () => _launchPhoneCall(phone),
                       icon: Icon(Icons.phone_outlined, size: 16, color: isDark ? Colors.white70 : Colors.black87),
                       label: Text(
-                        'اتصال',
+                        AppStrings.callAction.tr(context),
                         style: TextStyle(
                           fontSize: 12.sp,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : Colors.black87,
+                          color: c.textPrimary,
                         ),
                       ),
                     ),

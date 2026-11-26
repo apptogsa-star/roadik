@@ -10,6 +10,7 @@ abstract class ProfileRepository {
     String? name,
     String? email,
     String? phone,
+    Map<String, dynamic>? preferences,
   });
   Future<Either<Failure, UserModel>> uploadAvatar(File imageFile);
 }
@@ -34,12 +35,14 @@ class ProfileRepositoryImpl implements ProfileRepository {
     String? name,
     String? email,
     String? phone,
+    Map<String, dynamic>? preferences,
   }) async {
     try {
       final user = await remoteDataSource.updateProfile(
         name: name,
         email: email,
         phone: phone,
+        preferences: preferences,
       );
       return Right(user);
     } catch (e) {

@@ -68,7 +68,7 @@ class MoreMenuItem extends StatelessWidget {
                 ),
               ),
             ),
-            const Icon(Icons.arrow_back_ios_new, size: 14, color: AppColors.grey),
+            const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.grey),
           ],
         ),
       ),

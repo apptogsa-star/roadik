@@ -3,6 +3,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import '../widgets/roadik_top_header.dart';
 import 'create_business_profile_screen.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 
 class PlansAndPricingScreen extends StatefulWidget {
   const PlansAndPricingScreen({super.key});
@@ -37,7 +39,7 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                         GestureDetector(
                           onTap: () => Navigator.maybePop(context),
                           child: Text(
-                            'الخطة والحدود',
+                            AppStrings.planAndLimits.tr(context),
                             style: TextStyle(color: Colors.grey, fontSize: 12.sp),
                           ),
                         ),
@@ -46,7 +48,7 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                           child: Icon(Icons.chevron_left_rounded, color: Colors.grey, size: 16.sp),
                         ),
                         Text(
-                          'الخطط والأسعار',
+                          AppStrings.plansAndPricing.tr(context),
                           style: TextStyle(color: Colors.white70, fontSize: 12.sp, fontWeight: FontWeight.bold),
                         ),
                       ],
@@ -56,7 +58,7 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
 
                   // Title & Subtitle (Screenshot 3)
                   Text(
-                    'الخطط والأسعار',
+                    AppStrings.plansAndPricing.tr(context),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 22.sp,
@@ -65,12 +67,12 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                   ),
                   SizedBox(height: 4.h),
                   Text(
-                    'باقات اشتراك لإعلانات الخدمات وظهور النشاط التجاري.',
+                    AppStrings.businessSubscriptionPlansDesc.tr(context),
                     style: TextStyle(color: Colors.white70, fontSize: 12.sp),
                   ),
                   SizedBox(height: 8.h),
                   Text(
-                    'Aboud Yasser • توثيق النشاط التجاري',
+                    AppStrings.businessVerificationSubtitle.tr(context),
                     style: TextStyle(color: Colors.grey, fontSize: 11.5.sp, fontWeight: FontWeight.w500),
                   ),
                   SizedBox(height: 16.h),
@@ -107,7 +109,7 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                             SizedBox(width: 10.w),
                             Expanded(
                               child: Text(
-                                'هل تحتاج إلى باقات معارض سيارات أو خدمات؟',
+                                AppStrings.needDealershipOrServicePlans.tr(context),
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 13.5.sp,
@@ -119,7 +121,7 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                         ),
                         SizedBox(height: 10.h),
                         Text(
-                          'أنشئ ملفًا تجاريًا لفتح باقات وخصائص احترافية متقدمة لشركتك أو معرضك.',
+                          AppStrings.createBusinessProfileBannerDesc.tr(context),
                           style: TextStyle(
                             color: Colors.white70,
                             fontSize: 11.5.sp,
@@ -144,7 +146,7 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                               );
                             },
                             child: Text(
-                              'إنشاء الملف التجاري',
+                              AppStrings.createBusinessProfile.tr(context),
                               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.sp),
                             ),
                           ),
@@ -174,7 +176,7 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                                 borderRadius: BorderRadius.circular(10.r),
                               ),
                               child: Text(
-                                'حساب أفراد',
+                                AppStrings.individualAccount.tr(context),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: _selectedTab == 0 ? Colors.black : Colors.white70,
@@ -195,7 +197,7 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                                 borderRadius: BorderRadius.circular(10.r),
                               ),
                               child: Text(
-                                'حساب تجاري',
+                                AppStrings.businessAccount.tr(context),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: _selectedTab == 1 ? Colors.black : Colors.white70,
@@ -232,36 +234,36 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                                 borderRadius: BorderRadius.circular(8.r),
                               ),
                               child: Text(
-                                'خطتك الحالية',
+                                AppStrings.currentPlan.tr(context),
                                 style: TextStyle(color: const Color(0xFF4ADE80), fontSize: 11.sp, fontWeight: FontWeight.bold),
                               ),
                             ),
                             Text(
-                              'مجاني',
+                              AppStrings.freePrice.tr(context),
                               style: TextStyle(color: AppColors.roadikYellow, fontSize: 18.sp, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
                         SizedBox(height: 12.h),
                         Text(
-                          'باقة الانطلاق للأفراد',
+                          AppStrings.starterPlanForIndividuals.tr(context),
                           style: TextStyle(color: Colors.white, fontSize: 15.sp, fontWeight: FontWeight.bold),
                         ),
                         SizedBox(height: 6.h),
                         Text(
-                          'تتيح لك نشر إعلان سيارة أو ريلز والتواصل المباشر مع المهتمين.',
+                          AppStrings.starterPlanDesc.tr(context),
                           style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
                         ),
                         const Divider(color: Color(0xFF262C3A), height: 24),
-                        _buildFeatureRow('حتى 1 إعلان نشط مجاني للأبد'),
-                        _buildFeatureRow('حتى 10 صورة عالية الدقة لكل إعلان'),
-                        _buildFeatureRow('ظهور في نتائج البحث العامة'),
+                        _buildFeatureRow(AppStrings.upToOneFreeAdForever.tr(context)),
+                        _buildFeatureRow(AppStrings.upToTenHdPhotos.tr(context)),
+                        _buildFeatureRow(AppStrings.appearInGeneralSearch.tr(context)),
                       ],
                     ),
                   ),
                   SizedBox(height: 14.h),
 
-                  // Empty Notice matching goroadik.com: "لا توجد باقات متاحة لحسابك بعد. يُرجى المحاولة لاحقًا."
+                  // Empty Notice matching goroadik.com: AppStrings.noPlansAvailableTryLater.tr(context)
                   Container(
                     padding: EdgeInsets.all(16.r),
                     decoration: BoxDecoration(
@@ -275,7 +277,7 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                         SizedBox(width: 10.w),
                         Expanded(
                           child: Text(
-                            'لا توجد باقات مدفوعة إضافية متاحة لحسابك حالياً. يُرجى المحاولة لاحقًا أو إنشاء ملف تجاري.',
+                            AppStrings.noPaidPlansAvailable.tr(context),
                             style: TextStyle(color: Colors.grey, fontSize: 11.5.sp, height: 1.35),
                           ),
                         ),

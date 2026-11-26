@@ -1,9 +1,15 @@
+import 'package:roadik/config/shared_preference/shared_preference.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/widgets/main_appbar.dart';
+import 'package:roadik/features/support/data/support_api.dart';
+import 'package:roadik/injection_container.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ContactUsScreen extends StatefulWidget {
@@ -24,7 +30,7 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
   static const String youtubeUrl = 'https://www.youtube.com/channel/UCQELQwqGW5HG8yHTQ_YBAcg';
   static const String instagramUrl = 'https://www.instagram.com/goroadik_/';
   static const String facebookUrl = 'https://www.facebook.com/share/18VLfMibgx/';
-  static const String officialEmail = 'info@goroadik.com';
+  static const String officialEmail = 'support@goroadik.com';
   static const String officialPhone = '+201012345678';
 
   @override
@@ -64,42 +70,53 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
     }
   }
 
-  void _sendMessage() {
-    if (_nameController.text.trim().isEmpty ||
-        _emailController.text.trim().isEmpty ||
-        _messageController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى ملء جميع الحقول أولاً')),
-      );
+  Future<void> _sendMessage() async {
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final message = _messageController.text.trim();
+
+    if (name.isEmpty || email.isEmpty || message.isEmpty) {
+      AppToast.showWarning(context, AppStrings.fieldRequired.tr(context));
       return;
     }
 
     setState(() => _isSending = true);
 
-    Future.delayed(const Duration(milliseconds: 900), () {
-      if (mounted) {
-        setState(() {
-          _isSending = false;
-          _nameController.clear();
-          _emailController.clear();
-          _messageController.clear();
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Row(
-              children: [
-                Icon(Icons.check_circle_rounded, color: Colors.white),
-                SizedBox(width: 8),
-                Text('تم إرسال رسالتك بنجاح، وسيتواصل فريقنا معك قريباً!'),
-              ],
-            ),
-            backgroundColor: AppColors.success,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-          ),
+    try {
+      if (AppPreferences().isLoggedIn) {
+        final supportApi = sl<SupportApi>();
+        await supportApi.createTicket(
+          category: 'other',
+          subject: 'رسالة تواصل: $name',
+          body: '$message\n\n---\nالمرسل: $name\nالبريد: $email',
         );
+      } else {
+        final emailUri = Uri(
+          scheme: 'mailto',
+          path: officialEmail,
+          queryParameters: {
+            'subject': 'رسالة تواصل من تطبيق روديك - $name',
+            'body': 'الاسم: $name\nالبريد: $email\n\nالرسالة:\n$message',
+          },
+        );
+        if (await canLaunchUrl(emailUri)) {
+          await launchUrl(emailUri);
+        }
       }
-    });
+
+      if (mounted) {
+        _nameController.clear();
+        _emailController.clear();
+        _messageController.clear();
+        AppToast.showSuccess(context, AppStrings.messageSentSuccess.tr(context));
+      }
+    } catch (e) {
+      if (mounted) {
+        AppToast.showError(context, e.toString());
+      }
+    } finally {
+      if (mounted) setState(() => _isSending = false);
+    }
   }
 
   @override
@@ -107,8 +124,8 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      appBar: const MainAppbar(
-        title: 'تواصل معنا',
+      appBar: MainAppbar(
+        title: AppStrings.contactUsTitle.tr(context),
         backBtn: true,
       ),
       body: SingleChildScrollView(
@@ -136,12 +153,12 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                   ),
                   SizedBox(height: 12.h),
                   Text(
-                    'راسل فريق Roadik - روديك',
+                    AppStrings.messageRoadikTeam.tr(context),
                     style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                   ),
                   SizedBox(height: 4.h),
                   Text(
-                    'أرسل رسالة وسنعود إليك في أقرب وقت أو تواصل معنا عبر قنواتنا الرسمية.',
+                    AppStrings.contactUsSubtitle.tr(context),
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 11.5.sp, color: Colors.grey),
                   ),
@@ -155,7 +172,7 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
               children: [
                 _buildQuickContactButton(
                   icon: Icons.email_rounded,
-                  title: 'البريد',
+                  title: AppStrings.emailChannel.tr(context),
                   subtitle: officialEmail,
                   color: const Color(0xFF0284C7),
                   onTap: () => _launchEmail(officialEmail),
@@ -164,8 +181,8 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                 SizedBox(width: 8.w),
                 _buildQuickContactButton(
                   icon: FontAwesomeIcons.whatsapp,
-                  title: 'واتساب',
-                  subtitle: 'محادثة سريعة',
+                  title: AppStrings.whatsapp.tr(context),
+                  subtitle: AppStrings.quickChat.tr(context),
                   color: const Color(0xFF16A34A),
                   onTap: () => _launchWhatsApp(officialPhone),
                   isDark: isDark,
@@ -173,8 +190,8 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                 SizedBox(width: 8.w),
                 _buildQuickContactButton(
                   icon: Icons.phone_in_talk_rounded,
-                  title: 'هاتفياً',
-                  subtitle: 'اتصال مباشر',
+                  title: AppStrings.byPhone.tr(context),
+                  subtitle: AppStrings.directCall.tr(context),
                   color: AppColors.roadikRed,
                   onTap: () => _launchPhone(officialPhone),
                   isDark: isDark,
@@ -185,7 +202,7 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
 
             // Official Social Channels (TikTok, YouTube, Instagram, Facebook)
             Text(
-              'تابعنا على منصات التواصل الاجتماعي',
+              AppStrings.followUsOnSocialMedia.tr(context),
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.bold,
@@ -207,28 +224,28 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                   // TikTok
                   _buildSocialPill(
                     icon: FontAwesomeIcons.tiktok,
-                    label: 'تيك توك',
+                    label: AppStrings.tiktokLabel.tr(context),
                     color: isDark ? Colors.white : Colors.black87,
                     onTap: () => _launchUrl(tiktokUrl),
                   ),
                   // YouTube
                   _buildSocialPill(
                     icon: FontAwesomeIcons.youtube,
-                    label: 'يوتيوب',
+                    label: AppStrings.youtubeLabel.tr(context),
                     color: const Color(0xFFFF0000),
                     onTap: () => _launchUrl(youtubeUrl),
                   ),
                   // Instagram
                   _buildSocialPill(
                     icon: FontAwesomeIcons.instagram,
-                    label: 'إنستجرام',
+                    label: AppStrings.instagramLabel.tr(context),
                     color: const Color(0xFFE1306C),
                     onTap: () => _launchUrl(instagramUrl),
                   ),
                   // Facebook
                   _buildSocialPill(
                     icon: FontAwesomeIcons.facebookF,
-                    label: 'فيسبوك',
+                    label: AppStrings.facebookLabel.tr(context),
                     color: const Color(0xFF1877F2),
                     onTap: () => _launchUrl(facebookUrl),
                   ),
@@ -239,7 +256,7 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
 
             // Interactive Contact Form (matching goroadik.com/contact-us)
             Text(
-              'أرسل رسالة مباشرة',
+              AppStrings.sendDirectMessage.tr(context),
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.bold,
@@ -251,7 +268,7 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
             // Name
             _buildInputField(
               controller: _nameController,
-              hint: 'الاسم الكامل',
+              hint: AppStrings.fullName.tr(context),
               icon: Icons.person_outline_rounded,
               isDark: isDark,
             ),
@@ -260,7 +277,7 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
             // Email
             _buildInputField(
               controller: _emailController,
-              hint: 'البريد الإلكتروني',
+              hint: AppStrings.emailAddress.tr(context),
               icon: Icons.mail_outline_rounded,
               keyboardType: TextInputType.emailAddress,
               isDark: isDark,
@@ -270,7 +287,7 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
             // Message
             _buildInputField(
               controller: _messageController,
-              hint: 'اكتب رسالتك أو استفسارك هنا...',
+              hint: AppStrings.messageContent.tr(context),
               icon: Icons.chat_bubble_outline_rounded,
               maxLines: 4,
               isDark: isDark,
@@ -282,8 +299,8 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
               height: 48.h,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.roadikRed,
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppColors.roadikYellow,
+                  foregroundColor: Colors.black87,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14.r),
                   ),
@@ -294,11 +311,11 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                     ? SizedBox(
                         width: 20.r,
                         height: 20.r,
-                        child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.black87),
                       )
                     : Text(
-                        'إرسال الرسالة',
-                        style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold),
+                        AppStrings.sendMessageBtn.tr(context),
+                        style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold, color: Colors.black87),
                       ),
               ),
             ),

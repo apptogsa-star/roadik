@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/app_config/app_bootstrap_service.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/localization/localization_cubit.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
+import 'package:roadik/core/utils/app_strings.dart';
 
+import '../cubit/auth_cubit.dart';
 import '../widgets/auth_brand_logo.dart';
 import '../widgets/roadik_auth_background.dart';
+import '../widgets/social_auth_section.dart';
+import '../widgets/signup/signup_agreement.dart';
 
 class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key});
@@ -16,100 +23,206 @@ class RegisterScreen extends StatelessWidget {
     final accountLoginEnabled =
         AppBootstrapService.instance.settings.allowsAccountLogin;
 
+    final canPop = Navigator.of(context).canPop();
+
     return Scaffold(
       backgroundColor: const Color(0xFF090A0E),
-      body: RoadikAuthBackground(
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(horizontal: 20.w),
-            child: Column(
-              children: [
-                AppSizes.h(32),
-                const AuthBrandLogo(size: 46),
-                AppSizes.h(22),
-                Container(
-                  width: double.infinity,
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        automaticallyImplyLeading: false,
+        leading: canPop
+            ? IconButton(
+                onPressed: () => Navigator.maybePop(context),
+                tooltip: AppStrings.back.tr(context),
+                padding: EdgeInsets.zero,
+                icon: Container(
+                  padding: EdgeInsets.all(8.r),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF141720),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFF262C3A),
+                      width: 1,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 16.r,
+                  ),
+                ),
+              )
+            : null,
+        actions: [
+          Padding(
+            padding: EdgeInsetsDirectional.only(end: 16.w),
+            child: Center(
+              child: InkWell(
+                onTap: () {
+                  final currentLang =
+                      Localizations.localeOf(context).languageCode;
+                  final nextLang = currentLang == 'ar' ? 'en' : 'ar';
+                  try {
+                    context.read<LocalizationCubit>().changeLanguage(nextLang);
+                  } catch (_) {}
+                },
+                borderRadius: BorderRadius.circular(20.r),
+                child: Container(
                   padding: EdgeInsets.symmetric(
-                    horizontal: 22.w,
-                    vertical: 26.h,
+                    horizontal: 10.w,
+                    vertical: 5.h,
                   ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF141720),
                     borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(color: const Color(0xFF262C3A)),
+                    border: Border.all(
+                      color: const Color(0xFF262C3A),
+                      width: 1,
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
+                      Icon(
+                        Icons.language_rounded,
+                        size: 14.r,
+                        color: AppColors.roadikYellow,
+                      ),
+                      SizedBox(width: 5.w),
                       Text(
-                        'ابدأ حسابك كعميل',
-                        textAlign: TextAlign.center,
+                        Localizations.localeOf(context)
+                                    .languageCode ==
+                                'ar'
+                            ? 'English'
+                            : 'العربية',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      AppSizes.h(12),
-                      Text(
-                        'استخدم بريدك الإلكتروني أو رقم هاتفك لاستلام رمز التحقق. بعد التحقق، يُنشأ حسابك أو تُفتح جلستك الحالية مباشرة.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: const Color(0xFF9AA2B1),
-                          fontSize: 13.sp,
-                          height: 1.6,
-                        ),
-                      ),
-                      AppSizes.h(12),
-                      Text(
-                        'إذا اخترت تقديم الخدمات، تُستكمل بيانات مزوّد الخدمة في خطوات لاحقة.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: const Color(0xFF9AA2B1),
-                          fontSize: 12.sp,
-                          height: 1.5,
-                        ),
-                      ),
-                      AppSizes.h(24),
-                      if (accountLoginEnabled)
-                        ElevatedButton(
-                          onPressed: () => Navigator.pushReplacementNamed(
-                            context,
-                            AppRoutes.login,
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.roadikYellow,
-                            foregroundColor: const Color(0xFF0F1115),
-                            minimumSize: Size(double.infinity, 50.h),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14.r),
-                            ),
-                          ),
-                          child: Text(
-                            'المتابعة بالبريد أو الهاتف',
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        )
-                      else
-                        Text(
-                          'إنشاء الحساب غير متاح حاليًا.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: const Color(0xFF9AA2B1),
-                            fontSize: 13.sp,
-                          ),
-                        ),
                     ],
                   ),
                 ),
-              ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: RoadikAuthBackground(
+        child: Center(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 420.w),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(height: 12.h),
+
+                      // Official Roadik Brand Logo
+                      const Center(
+                        child: AuthBrandLogo(size: 52),
+                      ),
+                      SizedBox(height: 22.h),
+                      // Main Card
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 20.w,
+                          vertical: 24.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF13161F),
+                          borderRadius: BorderRadius.circular(20.r),
+                          border: Border.all(
+                            color: const Color(0xFF232836),
+                            width: 1.0,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.35),
+                              blurRadius: 18,
+                              offset: const Offset(0, 10),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              AppStrings.startAccountAsCustomer.tr(context),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            AppSizes.h(20),
+                            if (accountLoginEnabled) ...[
+                              ElevatedButton(
+                                onPressed: () => Navigator.pushReplacementNamed(
+                                  context,
+                                  AppRoutes.login,
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.roadikYellow,
+                                  foregroundColor: const Color(0xFF0F1115),
+                                  minimumSize: Size(double.infinity, 48.h),
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14.r),
+                                  ),
+                                ),
+                                child: Text(
+                                  AppStrings.continueWithEmail.tr(context),
+                                  style: TextStyle(
+                                    fontSize: 14.sp,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              AppSizes.h(16),
+                              SocialAuthSection(
+                                isLogin: false,
+                                onGoogleTap: () => context
+                                    .read<AuthCubit>()
+                                    .signInWithGoogle(),
+                              ),
+                            ] else ...[
+                              Text(
+                                AppStrings.accountCreationUnavailable.tr(context),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: const Color(0xFF8E95A5),
+                                  fontSize: 13.sp,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      AppSizes.h(20),
+
+                      // Terms and Privacy policy agreement
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8.0),
+                        child: SignupAgreement(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
-      ),
     );
   }
 }

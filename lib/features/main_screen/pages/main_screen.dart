@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
 import '../../home/presentation/pages/home_screen.dart';
 import '../../explore/presentation/pages/explore_screen.dart';
 import '../../add_request/presentation/pages/add_request_screen.dart';
@@ -11,16 +14,35 @@ import '../widgets/custom_bottom_nav_bar.dart';
 import '../../profile/presentation/cubit/profile_cubit.dart';
 import '../../../config/shared_preference/shared_preference.dart';
 
+class MainTabSwitcher extends InheritedWidget {
+  final void Function(int index, {String? categorySlug, String? focus}) switchToTab;
+
+  const MainTabSwitcher({
+    super.key,
+    required this.switchToTab,
+    required super.child,
+  });
+
+  static MainTabSwitcher? of(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<MainTabSwitcher>();
+  }
+
+  @override
+  bool updateShouldNotify(MainTabSwitcher oldWidget) => false;
+}
+
 class MainScreen extends StatefulWidget {
   final int initialIndex;
   final String initialExploreFocus;
   final String? initialExploreCategory;
+  final String? initialReelSlug;
 
   const MainScreen({
     super.key,
     this.initialIndex = 1,
-    this.initialExploreFocus = 'reels',
+    this.initialExploreFocus = 'all',
     this.initialExploreCategory,
+    this.initialReelSlug,
   });
 
   @override
@@ -28,13 +50,17 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int _selectedIndex = 0;
+  int _selectedIndex = 1;
   late PageController _pageController;
+  String? _exploreCategorySlug;
+  String _exploreFocus = 'all';
 
   @override
   void initState() {
     super.initState();
     _selectedIndex = widget.initialIndex.clamp(0, 4);
+    _exploreCategorySlug = widget.initialExploreCategory;
+    _exploreFocus = widget.initialExploreFocus;
     _pageController = PageController(initialPage: _selectedIndex);
 
     // Trigger profile load if logged in
@@ -54,8 +80,25 @@ class _MainScreenState extends State<MainScreen> {
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
+      if (index == 1) {
+        _exploreFocus = 'all';
+        _exploreCategorySlug = null;
+      }
     });
     _pageController.jumpToPage(index);
+  }
+
+  void _switchToTab(int index, {String? categorySlug, String? focus}) {
+    setState(() {
+      _selectedIndex = index.clamp(0, 4);
+      if (categorySlug != null) {
+        _exploreCategorySlug = categorySlug;
+      }
+      if (focus != null) {
+        _exploreFocus = focus;
+      }
+    });
+    _pageController.jumpToPage(_selectedIndex);
   }
 
   DateTime? _lastPressedAt;
@@ -67,8 +110,8 @@ class _MainScreenState extends State<MainScreen> {
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
 
-        if (_selectedIndex != 0) {
-          _onItemTapped(0);
+        if (_selectedIndex != 1) {
+          _onItemTapped(1);
           return;
         }
 
@@ -76,11 +119,10 @@ class _MainScreenState extends State<MainScreen> {
         if (_lastPressedAt == null ||
             now.difference(_lastPressedAt!) > const Duration(seconds: 2)) {
           _lastPressedAt = now;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('اضغط رجوع مرة أخرى للخروج من التطبيق'),
-              duration: Duration(seconds: 2),
-            ),
+          AppToast.showInfo(
+            context,
+            AppStrings.pressBackAgainToExit.tr(context),
+            duration: const Duration(seconds: 2),
           );
           return;
         }
@@ -88,29 +130,33 @@ class _MainScreenState extends State<MainScreen> {
         SystemNavigator.pop();
       },
       child: Scaffold(
-        extendBody: true,
+        extendBody: false,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: PageView(
-          controller: _pageController,
-          physics: const NeverScrollableScrollPhysics(), // Tab driven
-          children: [
-            // 0: الرئيسية (Home)
-            const HomeScreen(),
-            // 1: استكشاف (Explore - includes businesses and reels toggle)
-            ExploreScreen(
-              initialFocus: widget.initialExploreFocus,
-              initialCategorySlug: widget.initialExploreCategory,
-            ),
-            // 2: إضافة (Add / Request)
-            const AddRequestScreen(),
-            // 3: الريلز (Reels)
-            const ReelsScreen(),
-            // 4: الخريطة (Map)
-            RoadikMapScreen(
-              onSwitchToChat: () =>
-                  Navigator.pushNamed(context, AppRoutes.chatsList),
-            ),
-          ],
+        body: MainTabSwitcher(
+          switchToTab: _switchToTab,
+          child: PageView(
+            controller: _pageController,
+            physics: const NeverScrollableScrollPhysics(), // Tab driven
+            children: [
+              // 0: الرئيسية (Home)
+              const HomeScreen(),
+              // 1: استكشاف (Explore - includes businesses and reels toggle)
+              ExploreScreen(
+                key: ValueKey('explore_${_exploreCategorySlug}_$_exploreFocus'),
+                initialFocus: _exploreFocus,
+                initialCategorySlug: _exploreCategorySlug,
+              ),
+              // 2: إضافة (Add / Request)
+              const AddRequestScreen(),
+              // 3: الريلز (Reels)
+              ReelsScreen(initialReelSlug: widget.initialReelSlug),
+              // 4: الخريطة (Map)
+              RoadikMapScreen(
+                onSwitchToChat: () =>
+                    Navigator.pushNamed(context, AppRoutes.chatsList),
+              ),
+            ],
+          ),
         ),
         bottomNavigationBar: CustomBottomNavBar(
           selectedIndex: _selectedIndex,
