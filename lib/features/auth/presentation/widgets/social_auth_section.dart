@@ -30,7 +30,7 @@ class SocialAuthSection extends StatelessWidget {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 14.w),
               child: Text(
-                AppStrings.orContinueWith.tr(context),
+                AppStringsCatalog10.orContinueWith.tr(context),
                 style: TextStyle(
                   color: const Color(0xFF8E95A5),
                   fontSize: 11.5.sp,
@@ -72,7 +72,7 @@ class SocialAuthSection extends StatelessWidget {
                 SizedBox(width: 10.w),
                 Flexible(
                   child: Text(
-                    (isLogin ? AppStrings.loginWithGoogle : AppStrings.registerWithGoogle).tr(context),
+                    (isLogin ? AppStringsCatalog05.loginWithGoogle : AppStringsCatalog05.registerWithGoogle).tr(context),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

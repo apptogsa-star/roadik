@@ -13,7 +13,7 @@ class SignupAgreement extends StatelessWidget {
     return Center(
       child: Text.rich(
         TextSpan(
-          text: AppStrings.byContinuingYouAgreeTo.tr(context),
+          text: AppStringsCatalog10.byContinuingYouAgreeTo.tr(context),
           style: TextStyle(
             color: const Color(0xFF8E95A5),
             fontSize: 11.5.sp,
@@ -26,7 +26,7 @@ class SignupAgreement extends StatelessWidget {
               child: GestureDetector(
                 onTap: () => Navigator.pushNamed(context, AppRoutes.termsOfUse),
                 child: Text(
-                  AppStrings.termsOfUse.tr(context),
+                  AppStringsCatalog02.termsOfUse.tr(context),
                   style: TextStyle(
                     color: AppColors.roadikYellow,
                     fontSize: 11.5.sp,
@@ -38,7 +38,7 @@ class SignupAgreement extends StatelessWidget {
               ),
             ),
             TextSpan(
-              text: ' ${AppStrings.and.tr(context)} ',
+              text: ' ${AppStringsCatalog02.and.tr(context)} ',
               style: TextStyle(
                 color: const Color(0xFF8E95A5),
                 fontSize: 11.5.sp,
@@ -49,7 +49,7 @@ class SignupAgreement extends StatelessWidget {
               child: GestureDetector(
                 onTap: () => Navigator.pushNamed(context, AppRoutes.privacyPolicy),
                 child: Text(
-                  AppStrings.privacyPolicy.tr(context),
+                  AppStringsCatalog01.privacyPolicy.tr(context),
                   style: TextStyle(
                     color: AppColors.roadikYellow,
                     fontSize: 11.5.sp,
@@ -61,7 +61,7 @@ class SignupAgreement extends StatelessWidget {
               ),
             ),
             TextSpan(
-              text: ' ${AppStrings.ofRoadik.tr(context)}',
+              text: ' ${AppStringsCatalog10.ofRoadik.tr(context)}',
               style: TextStyle(
                 color: const Color(0xFF8E95A5),
                 fontSize: 11.5.sp,

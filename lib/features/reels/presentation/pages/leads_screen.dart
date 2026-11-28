@@ -10,6 +10,8 @@ import 'package:roadik/features/merchant_flow/domain/entities/merchant_demo_mode
 import 'package:roadik/features/merchant_flow/presentation/cubit/merchant_demo_cubit.dart';
 import 'package:roadik/features/merchant_flow/presentation/cubit/merchant_demo_state.dart';
 import 'package:roadik/features/reels/presentation/widgets/roadik_top_header.dart';
+import 'package:roadik/features/reels/presentation/widgets/leads_components.dart';
+
 
 class LeadsScreen extends StatefulWidget {
   const LeadsScreen({super.key});
@@ -21,6 +23,8 @@ class LeadsScreen extends StatefulWidget {
 class _LeadsScreenState extends State<LeadsScreen> {
   DemoLeadStatus? _status;
   DemoLeadSource? _source;
+
+  void _updateLeadFilter(VoidCallback update) => setState(update);
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +53,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
                     padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
                     children: [
                       Text(
-                        AppStrings.leads.tr(context),
+                        AppStringsCatalog02.leads.tr(context),
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 22.sp,
@@ -66,7 +70,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
                           ),
                           SizedBox(width: 6.w),
                           Text(
-                            AppStrings.demoDataNotice.tr(context),
+                            AppStringsCatalog02.demoDataNotice.tr(context),
                             style: TextStyle(
                               color: Colors.white54,
                               fontSize: 11.sp,
@@ -78,16 +82,16 @@ class _LeadsScreenState extends State<LeadsScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: _SummaryItem(
-                              label: AppStrings.waitingForReply,
+                            child: LeadSummaryItem(
+                              label: AppStringsCatalog03.waitingForReply,
                               value: waiting,
                               color: AppColors.roadikYellow,
                             ),
                           ),
                           SizedBox(width: 10.w),
                           Expanded(
-                            child: _SummaryItem(
-                              label: AppStrings.completedDeals,
+                            child: LeadSummaryItem(
+                              label: AppStringsCatalog03.completedDeals,
                               value: done,
                               color: const Color(0xFF34D399),
                             ),
@@ -103,7 +107,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
                         _empty(context)
                       else
                         ...leads.map(
-                          (lead) => _LeadCard(
+                          (lead) => LeadCard(
                             lead: lead,
                             onTap: () => _showLeadActions(context, lead),
                           ),
@@ -139,7 +143,9 @@ class _LeadsScreenState extends State<LeadsScreen> {
     );
   }
 
-  Widget _filters(BuildContext context) => Container(
+
+  // --- Merged from leads_filters.part.dart ---
+Widget _filters(BuildContext context) => Container(
     padding: EdgeInsets.all(14.r),
     decoration: BoxDecoration(
       color: const Color(0xFF14171E),
@@ -150,7 +156,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          AppStrings.filterBy.tr(context),
+          AppStringsCatalog03.filterBy.tr(context),
           style: TextStyle(color: Colors.white70, fontSize: 12.sp),
         ),
         SizedBox(height: 9.h),
@@ -160,41 +166,45 @@ class _LeadsScreenState extends State<LeadsScreen> {
           children: [
             _filterChip(
               context,
-              label: AppStrings.allLeadStatuses,
+              label: AppStringsCatalog02.allLeadStatuses,
               selected: _status == null,
-              onTap: () => setState(() => _status = null),
+              onTap: () => _updateLeadFilter(() => _status = null),
             ),
             _filterChip(
               context,
-              label: AppStrings.leadStatusWaiting,
+              label: AppStringsCatalog02.leadStatusWaiting,
               selected: _status == DemoLeadStatus.waiting,
-              onTap: () => setState(() => _status = DemoLeadStatus.waiting),
+              onTap: () =>
+                  _updateLeadFilter(() => _status = DemoLeadStatus.waiting),
             ),
             _filterChip(
               context,
-              label: AppStrings.leadStatusReplied,
+              label: AppStringsCatalog02.leadStatusReplied,
               selected: _status == DemoLeadStatus.replied,
-              onTap: () => setState(() => _status = DemoLeadStatus.replied),
+              onTap: () =>
+                  _updateLeadFilter(() => _status = DemoLeadStatus.replied),
             ),
             _filterChip(
               context,
-              label: AppStrings.leadStatusNegotiating,
+              label: AppStringsCatalog02.leadStatusNegotiating,
               selected: _status == DemoLeadStatus.negotiating,
-              onTap: () => setState(() => _status = DemoLeadStatus.negotiating),
+              onTap: () =>
+                  _updateLeadFilter(() => _status = DemoLeadStatus.negotiating),
             ),
             _filterChip(
               context,
-              label: AppStrings.leadStatusDone,
+              label: AppStringsCatalog02.leadStatusDone,
               selected: _status == DemoLeadStatus.done,
-              onTap: () => setState(() => _status = DemoLeadStatus.done),
+              onTap: () =>
+                  _updateLeadFilter(() => _status = DemoLeadStatus.done),
             ),
           ],
         ),
         SizedBox(height: 8.h),
         CustomDropdown<DemoLeadSource?>(
           value: _source,
-          hint: AppStrings.allLeadSources.tr(context),
-          sheetTitle: AppStrings.allLeadSources.tr(context),
+          hint: AppStringsCatalog02.allLeadSources.tr(context),
+          sheetTitle: AppStringsCatalog02.allLeadSources.tr(context),
           fillColor: const Color(0xFF1B202B),
           borderColor: const Color(0xFF2B3344),
           borderRadius: BorderRadius.circular(10.r),
@@ -205,18 +215,18 @@ class _LeadsScreenState extends State<LeadsScreen> {
           roadikItems: [
             RoadikDropdownItem<DemoLeadSource?>(
               value: null,
-              label: AppStrings.allLeadSources.tr(context),
+              label: AppStringsCatalog02.allLeadSources.tr(context),
             ),
             RoadikDropdownItem<DemoLeadSource?>(
               value: DemoLeadSource.reel,
-              label: AppStrings.leadSourceReel.tr(context),
+              label: AppStringsCatalog02.leadSourceReel.tr(context),
             ),
             RoadikDropdownItem<DemoLeadSource?>(
               value: DemoLeadSource.profile,
-              label: AppStrings.leadSourceProfile.tr(context),
+              label: AppStringsCatalog02.leadSourceProfile.tr(context),
             ),
           ],
-          onChanged: (value) => setState(() => _source = value),
+          onChanged: (value) => _updateLeadFilter(() => _source = value),
         ),
       ],
     ),
@@ -249,7 +259,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
         Icon(Icons.inbox_outlined, color: Colors.white38, size: 34.sp),
         SizedBox(height: 10.h),
         Text(
-          AppStrings.noDataAvailable.tr(context),
+          AppStringsCatalog06.noDataAvailable.tr(context),
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.white70),
         ),
@@ -257,7 +267,8 @@ class _LeadsScreenState extends State<LeadsScreen> {
     ),
   );
 
-  Future<void> _showLeadActions(BuildContext context, DemoLead lead) async {
+  // --- Merged from leads_actions.part.dart ---
+Future<void> _showLeadActions(BuildContext context, DemoLead lead) async {
     final cubit = context.read<MerchantDemoCubit>();
     var activeLead = lead;
     final replyController = TextEditingController();
@@ -294,15 +305,15 @@ class _LeadsScreenState extends State<LeadsScreen> {
                     style: const TextStyle(color: Colors.white60),
                   ),
                   SizedBox(height: 16.h),
-                  _MessageBubble(
+                  LeadMessageBubble(
                     label: activeLead.customerName.tr(context),
                     message: activeLead.message.tr(context),
                     isBusiness: false,
                   ),
                   if (activeLead.sellerReply.isNotEmpty) ...[
                     SizedBox(height: 10.h),
-                    _MessageBubble(
-                      label: AppStrings.sellerReplyLabel.tr(context),
+                    LeadMessageBubble(
+                      label: AppStringsCatalog02.sellerReplyLabel.tr(context),
                       message: activeLead.sellerReply.tr(context),
                       isBusiness: true,
                     ),
@@ -310,7 +321,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
                   if (activeLead.status != DemoLeadStatus.done) ...[
                     SizedBox(height: 16.h),
                     Text(
-                      AppStrings.replyToCustomer.tr(context),
+                      AppStringsCatalog02.replyToCustomer.tr(context),
                       style: TextStyle(
                         color: Colors.white70,
                         fontSize: 12.sp,
@@ -328,7 +339,9 @@ class _LeadsScreenState extends State<LeadsScreen> {
                             maxLines: 3,
                             style: const TextStyle(color: Colors.white),
                             decoration: InputDecoration(
-                              hintText: AppStrings.sellerReplyHint.tr(context),
+                              hintText: AppStringsCatalog02.sellerReplyHint.tr(
+                                context,
+                              ),
                               hintStyle: const TextStyle(color: Colors.white54),
                               filled: true,
                               fillColor: const Color(0xFF1B202B),
@@ -342,7 +355,9 @@ class _LeadsScreenState extends State<LeadsScreen> {
                         ),
                         SizedBox(width: 8.w),
                         IconButton.filled(
-                          tooltip: AppStrings.sendLeadReply.tr(context),
+                          tooltip: AppStringsCatalog02.sendLeadReply.tr(
+                            context,
+                          ),
                           style: IconButton.styleFrom(
                             backgroundColor: AppColors.roadikYellow,
                             foregroundColor: Colors.black,
@@ -369,7 +384,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
                     ),
                     SizedBox(height: 14.h),
                     Text(
-                      AppStrings.leadStatusAction.tr(context),
+                      AppStringsCatalog02.leadStatusAction.tr(context),
                       style: TextStyle(color: Colors.white60, fontSize: 12.sp),
                     ),
                     if (activeLead.status == DemoLeadStatus.replied)
@@ -378,14 +393,14 @@ class _LeadsScreenState extends State<LeadsScreen> {
                         cubit,
                         activeLead,
                         DemoLeadStatus.negotiating,
-                        AppStrings.leadStatusNegotiating,
+                        AppStringsCatalog02.leadStatusNegotiating,
                       ),
                     _statusAction(
                       sheetContext,
                       cubit,
                       activeLead,
                       DemoLeadStatus.done,
-                      AppStrings.leadStatusDone,
+                      AppStringsCatalog02.leadStatusDone,
                     ),
                   ] else
                     Padding(
@@ -398,7 +413,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
                           ),
                           SizedBox(width: 8.w),
                           Text(
-                            AppStrings.leadStatusDone.tr(context),
+                            AppStringsCatalog02.leadStatusDone.tr(context),
                             style: const TextStyle(color: Color(0xFF34D399)),
                           ),
                         ],
@@ -433,234 +448,5 @@ class _LeadsScreenState extends State<LeadsScreen> {
       await cubit.updateLeadStatus(lead.id, status);
     },
   );
-}
 
-class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({
-    required this.label,
-    required this.message,
-    required this.isBusiness,
-  });
-
-  final String label;
-  final String message;
-  final bool isBusiness;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: isBusiness
-        ? AlignmentDirectional.centerEnd
-        : AlignmentDirectional.centerStart,
-    child: ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: 0.86.sw),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 13.w, vertical: 10.h),
-        decoration: BoxDecoration(
-          color: isBusiness ? const Color(0xFF292719) : const Color(0xFF1B202B),
-          borderRadius: BorderRadius.circular(14.r),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: TextStyle(color: Colors.white54, fontSize: 10.sp),
-            ),
-            SizedBox(height: 4.h),
-            Text(
-              message,
-              style: const TextStyle(color: Colors.white, height: 1.35),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _LeadCard extends StatelessWidget {
-  const _LeadCard({required this.lead, required this.onTap});
-
-  final DemoLead lead;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final statusLabel = switch (lead.status) {
-      DemoLeadStatus.waiting => AppStrings.leadStatusWaiting,
-      DemoLeadStatus.replied => AppStrings.leadStatusReplied,
-      DemoLeadStatus.negotiating => AppStrings.leadStatusNegotiating,
-      DemoLeadStatus.done => AppStrings.leadStatusDone,
-    };
-    final sourceLabel = lead.source == DemoLeadSource.reel
-        ? AppStrings.leadSourceReel
-        : AppStrings.leadSourceProfile;
-    final statusColor = lead.status == DemoLeadStatus.done
-        ? const Color(0xFF34D399)
-        : lead.status == DemoLeadStatus.waiting
-        ? AppColors.roadikYellow
-        : Colors.lightBlueAccent;
-    return Padding(
-      padding: EdgeInsets.only(bottom: 10.h),
-      child: Material(
-        color: const Color(0xFF14171E),
-        borderRadius: BorderRadius.circular(14.r),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14.r),
-          onTap: onTap,
-          child: Container(
-            padding: EdgeInsets.all(14.r),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14.r),
-              border: Border.all(color: const Color(0xFF262C3A)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 19.r,
-                      backgroundColor: const Color(0xFF252B37),
-                      child: Icon(
-                        Icons.person_outline,
-                        color: Colors.white70,
-                        size: 20.sp,
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            lead.customerName.tr(context),
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          SizedBox(height: 3.h),
-                          Text(
-                            lead.contextLabel.tr(context),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white60,
-                              fontSize: 10.5.sp,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: Colors.white54,
-                      size: 20.sp,
-                    ),
-                  ],
-                ),
-                SizedBox(height: 12.h),
-                Text(
-                  lead.message.tr(context),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 12.sp,
-                    height: 1.35,
-                  ),
-                ),
-                SizedBox(height: 12.h),
-                Wrap(
-                  spacing: 7.w,
-                  runSpacing: 6.h,
-                  children: [
-                    _Tag(label: statusLabel, color: statusColor),
-                    _Tag(label: sourceLabel, color: Colors.white70),
-                    _Tag(
-                      label: AppStrings.leadChannelChat,
-                      color: Colors.white70,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: .12),
-      borderRadius: BorderRadius.circular(20.r),
-    ),
-    child: Text(
-      label.tr(context),
-      style: TextStyle(
-        color: color,
-        fontSize: 10.sp,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-  );
-}
-
-class _SummaryItem extends StatelessWidget {
-  const _SummaryItem({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  final String label;
-  final int value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.all(13.r),
-    decoration: BoxDecoration(
-      color: const Color(0xFF14171E),
-      borderRadius: BorderRadius.circular(12.r),
-      border: Border.all(color: const Color(0xFF262C3A)),
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 8.r,
-          height: 8.r,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        SizedBox(width: 8.w),
-        Expanded(
-          child: Text(
-            label.tr(context),
-            maxLines: 2,
-            style: TextStyle(color: Colors.white70, fontSize: 11.sp),
-          ),
-        ),
-        Text(
-          '$value',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: 18.sp,
-          ),
-        ),
-      ],
-    ),
-  );
 }

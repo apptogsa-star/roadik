@@ -5,17 +5,15 @@ import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/widgets/custom_avatar.dart';
 import '../../../../config/routes/app_routes.dart';
-import '../../data/models/categories_model.dart';
+import 'package:roadik/features/categories/domain/entities/category.dart';
 import 'package:roadik/features/home/presentation/cubit/home_cubit.dart';
+import 'package:roadik/features/home/presentation/cubit/home_cubit_filters.dart';
 import 'package:roadik/features/home/presentation/cubit/home_state.dart';
 
 class HomeCategoryChip extends StatelessWidget {
   final List<Category> category;
 
-  const HomeCategoryChip({
-    super.key,
-    required this.category,
-  });
+  const HomeCategoryChip({super.key, required this.category});
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +31,6 @@ class HomeCategoryChip extends StatelessWidget {
                 itemCount: category.length,
                 itemBuilder: (context, index) {
                   final item = category[index];
-
 
                   return InkWell(
                     onTap: () {
@@ -68,16 +65,16 @@ class HomeCategoryChip extends StatelessWidget {
                             textAlign: TextAlign.center,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodySmall!.copyWith(
-                              height: 1
+                              height: 1,
                             ),
-                          )
+                          ),
                         ],
                       ),
                     ),
                   );
                 },
               ),
-            )
+            ),
           ],
         );
       },

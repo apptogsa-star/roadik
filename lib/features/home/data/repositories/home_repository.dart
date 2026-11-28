@@ -3,7 +3,7 @@ import 'package:roadik/features/home/data/models/banners_model.dart';
 import 'package:roadik/features/home/data/models/home_response_model.dart';
 import '../../../../core/errors/failures.dart';
 import '../datasources/home_remote_data_source.dart';
-import 'package:roadik/features/categories/data/models/categories_model.dart';
+import 'package:roadik/features/categories/domain/entities/category.dart';
 
 abstract class HomeRepository {
   Future<Either<Failure, HomeResponse>> getHomeData({

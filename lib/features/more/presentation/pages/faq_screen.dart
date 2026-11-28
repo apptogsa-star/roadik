@@ -26,7 +26,7 @@ class _FAQScreenState extends State<FAQScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MainAppbar(
-        title: AppStrings.faqs.tr(context),
+        title: AppStringsCatalog01.faqs.tr(context),
         backBtn: true,
       ),
       body: BlocBuilder<FAQCubit, FAQState>(
@@ -37,7 +37,9 @@ class _FAQScreenState extends State<FAQScreen> {
             return Center(child: Text(state.message));
           } else if (state is FAQLoaded) {
             if (state.faqs.isEmpty) {
-              return Center(child: Text(AppStrings.noFaqsAvailable.tr(context)));
+              return Center(
+                child: Text(AppStringsCatalog09.noFaqsAvailable.tr(context)),
+              );
             }
             return ListView.builder(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
@@ -50,21 +52,36 @@ class _FAQScreenState extends State<FAQScreen> {
                     backgroundColor: context.theme.cardColor,
                     borderRadius: 16.r,
                     child: Theme(
-                      data: context.theme.copyWith(dividerColor: Colors.transparent),
+                      data: context.theme.copyWith(
+                        dividerColor: Colors.transparent,
+                      ),
                       child: ExpansionTile(
                         title: Text(
                           faq.question,
-                          style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                          style: context.text.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                        childrenPadding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
+                        childrenPadding: EdgeInsets.fromLTRB(
+                          16.w,
+                          0,
+                          16.w,
+                          16.h,
+                        ),
                         iconColor: context.theme.primaryColor,
                         collapsedIconColor: context.theme.hintColor,
                         children: [
-                          Divider(color: context.theme.dividerColor.withValues(alpha: 0.5)),
+                          Divider(
+                            color: context.theme.dividerColor.withValues(
+                              alpha: 0.5,
+                            ),
+                          ),
                           AppSizes.h(8),
                           Text(
                             faq.answer,
-                            style: context.text.bodyMedium?.copyWith(height: 1.5),
+                            style: context.text.bodyMedium?.copyWith(
+                              height: 1.5,
+                            ),
                           ),
                         ],
                       ),

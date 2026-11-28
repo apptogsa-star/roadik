@@ -1,9 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:roadik/features/home/data/models/banners_model.dart';
-import 'package:roadik/features/categories/data/models/categories_model.dart';
+import 'package:roadik/features/categories/domain/entities/category.dart';
 import 'package:roadik/features/products/data/models/product_model.dart';
 import 'package:roadik/features/products/data/models/products_response_model.dart';
-import 'package:roadik/features/products/data/models/product_filters_model.dart';
+import 'package:roadik/features/products/domain/entities/product_filters.dart';
 import 'package:roadik/features/stores/data/models/store_model.dart';
 import 'package:roadik/core/app_config/models/home_contract.dart';
 
@@ -27,7 +27,7 @@ class HomeState extends Equatable {
   final HomePayload? homePayload;
   final String? homeError;
   final Category? selectedCategory;
-  final ProductFiltersModel? productFiltersOptions;
+  final ProductFilters? productFiltersOptions;
 
   const HomeState({
     required this.categories,
@@ -98,7 +98,7 @@ class HomeState extends Equatable {
     String? homeError,
     bool clearHomeError = false,
     Category? selectedCategory,
-    ProductFiltersModel? productFiltersOptions,
+    ProductFilters? productFiltersOptions,
     bool clearSelectedCategory = false,
   }) {
     return HomeState(

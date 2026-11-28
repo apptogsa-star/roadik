@@ -1,12 +1,12 @@
 import 'package:dartz/dartz.dart';
 import '../../../../core/errors/failures.dart';
-import '../../data/models/product_details_model.dart';
-import '../../data/models/products_response_model.dart';
-import '../../data/models/product_filters_model.dart';
+import '../entities/product_details.dart';
+import '../entities/product_listing.dart';
+import '../entities/product_filters.dart';
 
 abstract class ProductRepository {
   Future<Either<Failure, ProductDetails>> getProductDetails(String productId);
-  Future<Either<Failure, ProductsResponse>> getProducts({
+  Future<Either<Failure, ProductListingResponse>> getProducts({
     int page = 1,
     String? category,
     String? search,
@@ -17,6 +17,6 @@ abstract class ProductRepository {
     String? isDiscounted,
     String? sort,
   });
-  Future<Either<Failure, ProductFiltersModel>> getProductFilters({String? category});
+  Future<Either<Failure, ProductFilters>> getProductFilters({String? category});
   Future<Either<Failure, bool>> toggleProductFavorite(int productId);
 }

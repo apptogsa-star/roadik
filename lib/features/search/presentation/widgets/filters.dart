@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/utils/app_colors.dart';
 import '../../../../core/utils/app_strings.dart';
 import 'package:roadik/features/home/presentation/cubit/home_cubit.dart';
+import 'package:roadik/features/home/presentation/cubit/home_cubit_filters.dart';
 import 'package:roadik/features/home/presentation/cubit/home_state.dart';
 
 class HomeClassifications extends StatelessWidget {
@@ -13,10 +14,16 @@ class HomeClassifications extends StatelessWidget {
     return BlocBuilder<HomeCubit, HomeState>(
       builder: (context, state) {
         final List<Classification> classifications = [
-          Classification(icon: Icons.clear_all, title: AppStrings.all),
-          Classification(icon: Icons.star, title: AppStrings.topRated),
-          Classification(icon: Icons.location_on, title: AppStrings.nearest),
-          Classification(icon: Icons.monetization_on, title: AppStrings.cheapest),
+          Classification(icon: Icons.clear_all, title: AppStringsCatalog01.all),
+          Classification(icon: Icons.star, title: AppStringsCatalog01.topRated),
+          Classification(
+            icon: Icons.location_on,
+            title: AppStringsCatalog01.nearest,
+          ),
+          Classification(
+            icon: Icons.monetization_on,
+            title: AppStringsCatalog01.cheapest,
+          ),
         ];
 
         return Container(
@@ -27,7 +34,8 @@ class HomeClassifications extends StatelessWidget {
             itemCount: classifications.length,
             itemBuilder: (context, index) {
               final item = classifications[index];
-              final isSelected = state.filters.sort == item.title ||
+              final isSelected =
+                  state.filters.sort == item.title ||
                   (index == 0 && state.filters.sort.isEmpty);
 
               return InkWell(
@@ -59,7 +67,9 @@ class HomeClassifications extends StatelessWidget {
                         style: TextStyle(
                           color: isSelected ? Colors.white : Colors.black87,
                           fontSize: 13,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.normal,
                         ),
                       ),
                     ],
@@ -73,6 +83,7 @@ class HomeClassifications extends StatelessWidget {
     );
   }
 }
+
 class Classification {
   final IconData icon;
   final String title;

@@ -5,7 +5,6 @@ import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/network/api_response_parser.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
-import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/core/widgets/custom_shimmer.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
@@ -18,6 +17,9 @@ import '../widgets/tiktok_style_reel_player.dart';
 import '../../services/reel_cache_service.dart';
 import '../../data/reel_demo_media.dart';
 import '../../../home/presentation/widgets/roadik_reels_horizontal_feed.dart';
+
+
+
 
 class ReelsScreen extends StatefulWidget {
   final int initialIndex;
@@ -134,14 +136,8 @@ class _ReelsScreenState extends State<ReelsScreen> {
               )
             : page;
       });
-    } catch (error) {
-      if (!mounted) return;
-      AppToast.showError(
-        context,
-        error is DioException
-            ? ApiResponseParser.exceptionFromDio(error).message
-            : error.toString(),
-      );
+    } catch (_) {
+      // Background pagination failure when offline is silent, matching TikTok & Instagram
     } finally {
       if (mounted) setState(() => _loadingMore = false);
     }
@@ -227,8 +223,13 @@ class _ReelsScreenState extends State<ReelsScreen> {
 
   String _tabLabel(BuildContext context, String tab) {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    final normalized = tab.trim().toLowerCase().replaceAll(RegExp(r'[\s\-_]+'), '_');
-    if (normalized == 'for_you' || normalized == 'foryou' || normalized == 'for you') {
+    final normalized = tab.trim().toLowerCase().replaceAll(
+      RegExp(r'[\s\-_]+'),
+      '_',
+    );
+    if (normalized == 'for_you' ||
+        normalized == 'foryou' ||
+        normalized == 'for you') {
       return isAr ? 'لك' : 'For You';
     }
     if (normalized == 'following') {
@@ -237,7 +238,12 @@ class _ReelsScreenState extends State<ReelsScreen> {
     return tab;
   }
 
-  Widget _buildTopHeader() {
+  @override
+  Widget build(BuildContext context) => _buildReelsPage(context);
+
+
+  // --- Merged from reels_screen_header.part.dart ---
+Widget _buildTopHeader() {
     final tabs = _page?.tabs ?? const ['for_you', 'following'];
     return SafeArea(
       child: Padding(
@@ -320,7 +326,8 @@ class _ReelsScreenState extends State<ReelsScreen> {
     );
   }
 
-  Widget _buildReelShimmer(BuildContext context) {
+  // --- Merged from reels_screen_shimmer.part.dart ---
+Widget _buildReelShimmer(BuildContext context) {
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     return Container(
       color: Colors.black,
@@ -383,8 +390,8 @@ class _ReelsScreenState extends State<ReelsScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  // --- Merged from reels_screen_content.part.dart ---
+Widget _buildReelsPage(BuildContext context) {
     final items = _items.map(feedReelToPlayerItem).toList();
     final startSlug = _page?.startReelSlug ?? widget.initialReelSlug;
     final startIndex = startSlug == null
@@ -436,8 +443,12 @@ class _ReelsScreenState extends State<ReelsScreen> {
                             SizedBox(height: 16.h),
                             Text(
                               _tab == 'following'
-                                  ? AppStrings.feedEmptyFollowing.tr(context)
-                                  : AppStrings.noReelsForFilter.tr(context),
+                                  ? AppStringsCatalog06.feedEmptyFollowing.tr(
+                                      context,
+                                    )
+                                  : AppStringsCatalog02.noReelsForFilter.tr(
+                                      context,
+                                    ),
                               key: const ValueKey('feed-empty-state'),
                               textAlign: TextAlign.center,
                               style: TextStyle(
@@ -463,7 +474,10 @@ class _ReelsScreenState extends State<ReelsScreen> {
                                   ),
                                 ),
                                 child: Text(
-                                  Localizations.localeOf(context).languageCode == 'ar'
+                                  Localizations.localeOf(
+                                            context,
+                                          ).languageCode ==
+                                          'ar'
                                       ? 'استكشف ريلز لك'
                                       : 'Explore For You',
                                   style: TextStyle(
@@ -483,19 +497,16 @@ class _ReelsScreenState extends State<ReelsScreen> {
                             TextButton(
                               key: const ValueKey('feed-retry-button'),
                               onPressed: _loadFirstPage,
-                              child: Text(AppStrings.retry.tr(context)),
+                              child: Text(
+                                AppStringsCatalog04.retry.tr(context),
+                              ),
                             ),
                           ],
                         ],
                       ),
                     ),
                   ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: _buildTopHeader(),
-          ),
+          Positioned(top: 0, left: 0, right: 0, child: _buildTopHeader()),
           if (_loadingMore)
             Positioned(
               left: 24,
@@ -514,4 +525,5 @@ class _ReelsScreenState extends State<ReelsScreen> {
       ),
     );
   }
+
 }

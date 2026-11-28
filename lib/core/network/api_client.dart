@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/constants/end_points.dart';
@@ -37,6 +39,27 @@ class ApiClient {
         },
         onError: (error, handler) async {
           await _handleGuestTokenError(error);
+          final rawMsg = error.message ?? '';
+          final isConnErr = error.type == DioExceptionType.connectionError ||
+              error.error is SocketException ||
+              rawMsg.contains('SocketException') ||
+              rawMsg.contains('Failed host lookup') ||
+              rawMsg.contains('Network is unreachable');
+          if (isConnErr) {
+            final cleaned = error.copyWith(
+              message: 'تعذر الاتصال بالخادم، يرجى التحقق من اتصالك بالإنترنت',
+            );
+            return handler.next(cleaned);
+          }
+          final isTimeout = error.type == DioExceptionType.connectionTimeout ||
+              error.type == DioExceptionType.sendTimeout ||
+              error.type == DioExceptionType.receiveTimeout;
+          if (isTimeout) {
+            final cleaned = error.copyWith(
+              message: 'انتهت مهلة الاتصال بالخادم، يرجى المحاولة مرة أخرى',
+            );
+            return handler.next(cleaned);
+          }
           handler.next(error);
         },
       ),

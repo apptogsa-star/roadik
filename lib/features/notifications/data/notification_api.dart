@@ -5,7 +5,7 @@ import 'package:roadik/core/network/api_envelope.dart';
 import 'package:roadik/core/network/api_exception.dart';
 import 'package:roadik/core/network/api_response_parser.dart';
 
-import 'models/notification_models.dart';
+import '../domain/entities/notification_models.dart';
 
 class NotificationApi {
   const NotificationApi({required ApiClient apiClient}) : _client = apiClient;

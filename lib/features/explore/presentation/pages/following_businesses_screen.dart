@@ -79,13 +79,13 @@ class _FollowingBusinessesScreenState extends State<FollowingBusinessesScreen> {
       return Scaffold(
         backgroundColor: colors.surface,
         appBar: MainAppbar(
-          title: AppStrings.followingBusinesses.tr(context),
+          title: AppStringsCatalog07.followingBusinesses.tr(context),
           showBottomBorder: true,
         ),
         body: RoadikGuestPlaceholder(
           icon: Icons.storefront_outlined,
-          title: AppStrings.followingBusinesses.tr(context),
-          message: AppStrings.guestModeMessage.tr(context),
+          title: AppStringsCatalog07.followingBusinesses.tr(context),
+          message: AppStringsCatalog10.guestModeMessage.tr(context),
           onLoggedIn: _load,
         ),
       );
@@ -94,7 +94,7 @@ class _FollowingBusinessesScreenState extends State<FollowingBusinessesScreen> {
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: MainAppbar(
-        title: AppStrings.followingBusinesses.tr(context),
+        title: AppStringsCatalog07.followingBusinesses.tr(context),
         showBottomBorder: true,
       ),
       body: _loading && _items.isEmpty
@@ -111,7 +111,7 @@ class _FollowingBusinessesScreenState extends State<FollowingBusinessesScreen> {
                     ),
                     TextButton(
                       onPressed: _load,
-                      child: Text(AppStrings.retry.tr(context)),
+                      child: Text(AppStringsCatalog04.retry.tr(context)),
                     ),
                   ],
                   if (_items.isEmpty && _error == null)
@@ -142,7 +142,7 @@ class _FollowingBusinessesScreenState extends State<FollowingBusinessesScreen> {
                           ),
                           SizedBox(height: 16.h),
                           Text(
-                            AppStrings.followingBusinesses.tr(context),
+                            AppStringsCatalog07.followingBusinesses.tr(context),
                             style: TextStyle(
                               color: colors.textPrimary,
                               fontWeight: FontWeight.bold,
@@ -230,7 +230,7 @@ class _FollowingBusinessesScreenState extends State<FollowingBusinessesScreen> {
                   if (_hasMore)
                     TextButton(
                       onPressed: _loading ? null : () => _load(next: true),
-                      child: Text(AppStrings.more.tr(context)),
+                      child: Text(AppStringsCatalog02.more.tr(context)),
                     ),
                   if (_loading && _items.isNotEmpty)
                     const Center(child: CircularProgressIndicator()),

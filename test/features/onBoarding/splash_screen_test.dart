@@ -7,7 +7,7 @@ import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_assets.dart';
-import 'package:roadik/features/onBoarding/splash.dart';
+import 'package:roadik/features/onBoarding/presentation/pages/splash.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _buildTestApp() {

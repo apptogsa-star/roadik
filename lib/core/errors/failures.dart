@@ -6,10 +6,33 @@ abstract class Failure extends Equatable {
 
   @override
   List<Object?> get props => [message];
+
+  static String sanitizeMessage(String raw) {
+    final lower = raw.toLowerCase();
+    if (lower.contains('socketexception') ||
+        lower.contains('failed host lookup') ||
+        lower.contains('connection error') ||
+        lower.contains('network is unreachable') ||
+        lower.contains('connection refused') ||
+        lower.contains('connection closed') ||
+        lower.contains('handshakeexception') ||
+        lower.contains('os error: no address') ||
+        lower.contains('errno = 7') ||
+        lower.contains('dioexception')) {
+      return 'تعذر الاتصال بالخادم، يرجى التحقق من اتصالك بالإنترنت';
+    }
+    if (lower.contains('connectiontimeout') ||
+        lower.contains('sendtimeout') ||
+        lower.contains('receivetimeout') ||
+        (lower.contains('timeout') && lower.contains('dio'))) {
+      return 'انتهت مهلة الاتصال بالخادم، يرجى المحاولة مرة أخرى';
+    }
+    return raw;
+  }
 }
 
 class ServerFailure extends Failure {
-  const ServerFailure(super.message);
+  ServerFailure(String message) : super(Failure.sanitizeMessage(message));
 }
 
 class ValidationFailure extends Failure {

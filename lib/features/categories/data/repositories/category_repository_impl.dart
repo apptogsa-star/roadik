@@ -10,7 +10,9 @@ class CategoryRepositoryImpl implements CategoryRepository {
   CategoryRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<Either<Failure, List<Category>>> getCategories({bool flat = false}) async {
+  Future<Either<Failure, List<Category>>> getCategories({
+    bool flat = false,
+  }) async {
     try {
       final categories = await remoteDataSource.getCategories(flat: flat);
       return Right(categories);

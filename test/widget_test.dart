@@ -8,7 +8,7 @@ import 'package:roadik/features/home/presentation/widgets/roadik_reels_horizonta
 import 'package:roadik/features/home/presentation/widgets/explore_car_brands_section.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_categories_grid.dart';
 import 'package:roadik/features/explore/presentation/pages/explore_screen.dart';
-import 'package:roadik/features/main_screen/widgets/custom_bottom_nav_bar.dart';
+import 'package:roadik/features/main_screen/presentation/widgets/custom_bottom_nav_bar.dart';
 import 'package:roadik/features/reels/data/reel_demo_media.dart';
 import 'package:roadik/features/reels/presentation/widgets/tiktok_style_reel_player.dart';
 
@@ -48,8 +48,8 @@ void main() {
       await tester.pump();
 
       expect(tester.takeException(), isNull);
-      expect(find.text(AppStrings.home), findsOneWidget);
-      expect(find.text(AppStrings.explore), findsOneWidget);
+      expect(find.text(AppStringsCatalog01.home), findsOneWidget);
+      expect(find.text(AppStringsCatalog01.explore), findsOneWidget);
     });
   }
 

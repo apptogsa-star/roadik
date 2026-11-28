@@ -6,6 +6,7 @@ import 'create_business_profile_screen.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 
+
 class PlansAndPricingScreen extends StatefulWidget {
   const PlansAndPricingScreen({super.key});
 
@@ -15,9 +16,14 @@ class PlansAndPricingScreen extends StatefulWidget {
 
 class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
   int _selectedTab = 0; // 0: أفراد (Personal), 1: تجاري (Business)
+  void _updatePlansState(VoidCallback update) => setState(update);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _buildPlansAndPricing(context);
+
+
+  // --- Merged from plans_and_pricing_feature_row.part.dart ---
+Widget _buildPlansAndPricing(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0C0E12),
       body: SafeArea(
@@ -30,53 +36,7 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
               child: ListView(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                 children: [
-                  // Breadcrumb Navigation
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        GestureDetector(
-                          onTap: () => Navigator.maybePop(context),
-                          child: Text(
-                            AppStrings.planAndLimits.tr(context),
-                            style: TextStyle(color: Colors.grey, fontSize: 12.sp),
-                          ),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 6.w),
-                          child: Icon(Icons.chevron_left_rounded, color: Colors.grey, size: 16.sp),
-                        ),
-                        Text(
-                          AppStrings.plansAndPricing.tr(context),
-                          style: TextStyle(color: Colors.white70, fontSize: 12.sp, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-
-                  // Title & Subtitle (Screenshot 3)
-                  Text(
-                    AppStrings.plansAndPricing.tr(context),
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 22.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 4.h),
-                  Text(
-                    AppStrings.businessSubscriptionPlansDesc.tr(context),
-                    style: TextStyle(color: Colors.white70, fontSize: 12.sp),
-                  ),
-                  SizedBox(height: 8.h),
-                  Text(
-                    AppStrings.businessVerificationSubtitle.tr(context),
-                    style: TextStyle(color: Colors.grey, fontSize: 11.5.sp, fontWeight: FontWeight.w500),
-                  ),
-                  SizedBox(height: 16.h),
-
+                  ..._buildPlanIntro(context),
                   // Business Profile Upsell Banner Card
                   Container(
                     padding: EdgeInsets.all(16.r),
@@ -87,7 +47,10 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                         end: Alignment.bottomLeft,
                       ),
                       borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(color: const Color(0xFF2E3547), width: 1.0),
+                      border: Border.all(
+                        color: const Color(0xFF2E3547),
+                        width: 1.0,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,7 +60,9 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                             Container(
                               padding: EdgeInsets.all(8.r),
                               decoration: BoxDecoration(
-                                color: AppColors.roadikYellow.withValues(alpha: 0.15),
+                                color: AppColors.roadikYellow.withValues(
+                                  alpha: 0.15,
+                                ),
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -109,7 +74,8 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                             SizedBox(width: 10.w),
                             Expanded(
                               child: Text(
-                                AppStrings.needDealershipOrServicePlans.tr(context),
+                                AppStringsCatalog08.needDealershipOrServicePlans
+                                    .tr(context),
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 13.5.sp,
@@ -121,7 +87,8 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                         ),
                         SizedBox(height: 10.h),
                         Text(
-                          AppStrings.createBusinessProfileBannerDesc.tr(context),
+                          AppStringsCatalog08.createBusinessProfileBannerDesc
+                              .tr(context),
                           style: TextStyle(
                             color: Colors.white70,
                             fontSize: 11.5.sp,
@@ -136,18 +103,28 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.roadikRed,
                               foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8.r),
+                              ),
                               elevation: 0,
                             ),
                             onPressed: () {
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(builder: (_) => const CreateBusinessProfileScreen()),
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const CreateBusinessProfileScreen(),
+                                ),
                               );
                             },
                             child: Text(
-                              AppStrings.createBusinessProfile.tr(context),
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.sp),
+                              AppStringsCatalog09.createBusinessProfile.tr(
+                                context,
+                              ),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13.sp,
+                              ),
                             ),
                           ),
                         ),
@@ -168,18 +145,25 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                       children: [
                         Expanded(
                           child: GestureDetector(
-                            onTap: () => setState(() => _selectedTab = 0),
+                            onTap: () =>
+                                _updatePlansState(() => _selectedTab = 0),
                             child: Container(
                               padding: EdgeInsets.symmetric(vertical: 8.h),
                               decoration: BoxDecoration(
-                                color: _selectedTab == 0 ? AppColors.roadikYellow : Colors.transparent,
+                                color: _selectedTab == 0
+                                    ? AppColors.roadikYellow
+                                    : Colors.transparent,
                                 borderRadius: BorderRadius.circular(10.r),
                               ),
                               child: Text(
-                                AppStrings.individualAccount.tr(context),
+                                AppStringsCatalog08.individualAccount.tr(
+                                  context,
+                                ),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: _selectedTab == 0 ? Colors.black : Colors.white70,
+                                  color: _selectedTab == 0
+                                      ? Colors.black
+                                      : Colors.white70,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12.5.sp,
                                 ),
@@ -189,18 +173,23 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                         ),
                         Expanded(
                           child: GestureDetector(
-                            onTap: () => setState(() => _selectedTab = 1),
+                            onTap: () =>
+                                _updatePlansState(() => _selectedTab = 1),
                             child: Container(
                               padding: EdgeInsets.symmetric(vertical: 8.h),
                               decoration: BoxDecoration(
-                                color: _selectedTab == 1 ? AppColors.roadikYellow : Colors.transparent,
+                                color: _selectedTab == 1
+                                    ? AppColors.roadikYellow
+                                    : Colors.transparent,
                                 borderRadius: BorderRadius.circular(10.r),
                               ),
                               child: Text(
-                                AppStrings.businessAccount.tr(context),
+                                AppStringsCatalog08.businessAccount.tr(context),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: _selectedTab == 1 ? Colors.black : Colors.white70,
+                                  color: _selectedTab == 1
+                                      ? Colors.black
+                                      : Colors.white70,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12.5.sp,
                                 ),
@@ -228,42 +217,68 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Container(
-                              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 10.w,
+                                vertical: 4.h,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFF143826),
                                 borderRadius: BorderRadius.circular(8.r),
                               ),
                               child: Text(
-                                AppStrings.currentPlan.tr(context),
-                                style: TextStyle(color: const Color(0xFF4ADE80), fontSize: 11.sp, fontWeight: FontWeight.bold),
+                                AppStringsCatalog08.currentPlan.tr(context),
+                                style: TextStyle(
+                                  color: const Color(0xFF4ADE80),
+                                  fontSize: 11.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                             Text(
-                              AppStrings.freePrice.tr(context),
-                              style: TextStyle(color: AppColors.roadikYellow, fontSize: 18.sp, fontWeight: FontWeight.bold),
+                              AppStringsCatalog08.freePrice.tr(context),
+                              style: TextStyle(
+                                color: AppColors.roadikYellow,
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ],
                         ),
                         SizedBox(height: 12.h),
                         Text(
-                          AppStrings.starterPlanForIndividuals.tr(context),
-                          style: TextStyle(color: Colors.white, fontSize: 15.sp, fontWeight: FontWeight.bold),
+                          AppStringsCatalog08.starterPlanForIndividuals.tr(
+                            context,
+                          ),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         SizedBox(height: 6.h),
                         Text(
-                          AppStrings.starterPlanDesc.tr(context),
-                          style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
+                          AppStringsCatalog08.starterPlanDesc.tr(context),
+                          style: TextStyle(
+                            color: Colors.grey,
+                            fontSize: 11.5.sp,
+                          ),
                         ),
                         const Divider(color: Color(0xFF262C3A), height: 24),
-                        _buildFeatureRow(AppStrings.upToOneFreeAdForever.tr(context)),
-                        _buildFeatureRow(AppStrings.upToTenHdPhotos.tr(context)),
-                        _buildFeatureRow(AppStrings.appearInGeneralSearch.tr(context)),
+                        _buildFeatureRow(
+                          AppStringsCatalog08.upToOneFreeAdForever.tr(context),
+                        ),
+                        _buildFeatureRow(
+                          AppStringsCatalog08.upToTenHdPhotos.tr(context),
+                        ),
+                        _buildFeatureRow(
+                          AppStringsCatalog08.appearInGeneralSearch.tr(context),
+                        ),
                       ],
                     ),
                   ),
                   SizedBox(height: 14.h),
 
-                  // Empty Notice matching goroadik.com: AppStrings.noPlansAvailableTryLater.tr(context)
+                  // Empty Notice matching goroadik.com: AppStringsCatalog09.noPlansAvailableTryLater.tr(context)
                   Container(
                     padding: EdgeInsets.all(16.r),
                     decoration: BoxDecoration(
@@ -273,12 +288,22 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.info_outline_rounded, color: Colors.grey, size: 20.sp),
+                        Icon(
+                          Icons.info_outline_rounded,
+                          color: Colors.grey,
+                          size: 20.sp,
+                        ),
                         SizedBox(width: 10.w),
                         Expanded(
                           child: Text(
-                            AppStrings.noPaidPlansAvailable.tr(context),
-                            style: TextStyle(color: Colors.grey, fontSize: 11.5.sp, height: 1.35),
+                            AppStringsCatalog09.noPaidPlansAvailable.tr(
+                              context,
+                            ),
+                            style: TextStyle(
+                              color: Colors.grey,
+                              fontSize: 11.5.sp,
+                              height: 1.35,
+                            ),
                           ),
                         ),
                       ],
@@ -293,16 +318,86 @@ class _PlansAndPricingScreenState extends State<PlansAndPricingScreen> {
     );
   }
 
-  Widget _buildFeatureRow(String text) {
+  // --- Merged from plans_and_pricing_intro.part.dart ---
+Widget _buildFeatureRow(String text) {
     return Padding(
       padding: EdgeInsets.only(bottom: 8.h),
       child: Row(
         children: [
-          Icon(Icons.check_circle_rounded, color: const Color(0xFF10B981), size: 16.sp),
+          Icon(
+            Icons.check_circle_rounded,
+            color: const Color(0xFF10B981),
+            size: 16.sp,
+          ),
           SizedBox(width: 8.w),
-          Text(text, style: TextStyle(color: Colors.white70, fontSize: 12.sp)),
+          Text(
+            text,
+            style: TextStyle(color: Colors.white70, fontSize: 12.sp),
+          ),
         ],
       ),
     );
   }
+
+  List<Widget> _buildPlanIntro(BuildContext context) => [
+    // Breadcrumb Navigation
+    Align(
+      alignment: Alignment.centerRight,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.maybePop(context),
+            child: Text(
+              AppStringsCatalog07.planAndLimits.tr(context),
+              style: TextStyle(color: Colors.grey, fontSize: 12.sp),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 6.w),
+            child: Icon(
+              Icons.chevron_left_rounded,
+              color: Colors.grey,
+              size: 16.sp,
+            ),
+          ),
+          Text(
+            AppStringsCatalog08.plansAndPricing.tr(context),
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 12.sp,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    ),
+    SizedBox(height: 12.h),
+
+    // Title & Subtitle (Screenshot 3)
+    Text(
+      AppStringsCatalog08.plansAndPricing.tr(context),
+      style: TextStyle(
+        color: Colors.white,
+        fontSize: 22.sp,
+        fontWeight: FontWeight.bold,
+      ),
+    ),
+    SizedBox(height: 4.h),
+    Text(
+      AppStringsCatalog09.businessSubscriptionPlansDesc.tr(context),
+      style: TextStyle(color: Colors.white70, fontSize: 12.sp),
+    ),
+    SizedBox(height: 8.h),
+    Text(
+      AppStringsCatalog09.businessVerificationSubtitle.tr(context),
+      style: TextStyle(
+        color: Colors.grey,
+        fontSize: 11.5.sp,
+        fontWeight: FontWeight.w500,
+      ),
+    ),
+    SizedBox(height: 16.h),
+  ];
+
 }

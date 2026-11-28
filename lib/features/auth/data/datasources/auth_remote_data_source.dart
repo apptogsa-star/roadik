@@ -10,9 +10,9 @@ import 'package:roadik/core/network/api_client.dart';
 import 'package:roadik/core/network/api_exception.dart';
 import 'package:roadik/core/network/api_response_parser.dart';
 import 'package:roadik/core/utils/app_strings.dart';
-import 'package:roadik/features/auth/data/models/auth_challenge.dart';
-import 'package:roadik/features/auth/data/models/login_success.dart';
-import 'package:roadik/features/auth/data/models/user_model.dart';
+import 'package:roadik/features/auth/domain/entities/auth_challenge.dart';
+import 'package:roadik/features/auth/domain/entities/login_result.dart';
+import 'package:roadik/features/auth/domain/entities/user.dart';
 
 import '../../../../config/shared_preference/shared_preference.dart';
 
@@ -176,13 +176,13 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final googleSettings =
           AppBootstrapService.instance.settings.integrations.googleSignIn;
       if (!googleSettings.isConfigured) {
-        throw const AuthFailure(AppStrings.loginWithGoogleUnavailable);
+        throw const AuthFailure(AppStringsCatalog06.loginWithGoogleUnavailable);
       }
 
       final googleUser = await GoogleSignIn.instance.authenticate();
       final idToken = googleUser.authentication.idToken;
       if (idToken == null) {
-        throw const AuthFailure(AppStrings.failedToGetIdToken);
+        throw const AuthFailure(AppStringsCatalog06.failedToGetIdToken);
       }
 
       final response = await apiClient.post(
@@ -197,7 +197,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         throw AuthFailure(
           envelope.message.isNotEmpty
               ? envelope.message
-              : AppStrings.failedToLoginWithGoogle,
+              : AppStringsCatalog06.failedToLoginWithGoogle,
         );
       }
 
@@ -208,7 +208,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         throw AuthFailure(
           envelope.message.isNotEmpty
               ? envelope.message
-              : AppStrings.failedToLoginWithGoogle,
+              : AppStringsCatalog06.failedToLoginWithGoogle,
         );
       }
 
@@ -218,9 +218,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       await AppPreferences().saveToken(accessToken);
       return LoginSuccess(user);
     } on DioException catch (e) {
-      throw _failureFromDio(e, AppStrings.failedToLoginWithGoogle);
+      throw _failureFromDio(e, AppStringsCatalog06.failedToLoginWithGoogle);
     } on GoogleSignInException catch (e) {
-      throw AuthFailure(e.description ?? AppStrings.failedToLoginWithGoogle);
+      throw AuthFailure(e.description ?? AppStringsCatalog06.failedToLoginWithGoogle);
     } catch (e) {
       if (e is Failure) rethrow;
       throw AuthFailure(e.toString());

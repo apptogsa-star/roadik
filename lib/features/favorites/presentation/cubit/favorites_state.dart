@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:roadik/features/products/data/models/product_model.dart';
+import 'package:roadik/features/products/domain/entities/home_product.dart';
 
 abstract class FavoritesState extends Equatable {
   const FavoritesState();
@@ -35,10 +35,7 @@ class FavoritesLoaded extends FavoritesState {
   @override
   List<Object?> get props => [favorites, isRefreshing, timestamp];
 
-  FavoritesLoaded copyWith({
-    List<HomeProduct>? favorites,
-    bool? isRefreshing,
-  }) {
+  FavoritesLoaded copyWith({List<HomeProduct>? favorites, bool? isRefreshing}) {
     return FavoritesLoaded(
       favorites: favorites ?? this.favorites,
       isRefreshing: isRefreshing ?? this.isRefreshing,

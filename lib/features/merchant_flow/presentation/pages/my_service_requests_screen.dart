@@ -21,7 +21,7 @@ class MyServiceRequestsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: MainAppbar(
-        title: AppStrings.myServiceRequests.tr(context),
+        title: AppStringsCatalog03.myServiceRequests.tr(context),
         backBtn: true,
         showBottomBorder: true,
       ),
@@ -57,7 +57,7 @@ class MyServiceRequestsScreen extends StatelessWidget {
                     padding: EdgeInsets.symmetric(vertical: 42.h),
                     child: Center(
                       child: Text(
-                        AppStrings.noServiceRequests.tr(context),
+                        AppStringsCatalog03.noServiceRequests.tr(context),
                         style: TextStyle(color: colors.textSecondary),
                       ),
                     ),
@@ -81,10 +81,10 @@ class _RequestCard extends StatelessWidget {
   final DemoLead request;
 
   String _statusText(BuildContext context) => switch (request.status) {
-    DemoLeadStatus.waiting => AppStrings.leadStatusWaiting.tr(context),
-    DemoLeadStatus.replied => AppStrings.leadStatusReplied.tr(context),
-    DemoLeadStatus.negotiating => AppStrings.leadStatusNegotiating.tr(context),
-    DemoLeadStatus.done => AppStrings.leadStatusDone.tr(context),
+    DemoLeadStatus.waiting => AppStringsCatalog02.leadStatusWaiting.tr(context),
+    DemoLeadStatus.replied => AppStringsCatalog02.leadStatusReplied.tr(context),
+    DemoLeadStatus.negotiating => AppStringsCatalog02.leadStatusNegotiating.tr(context),
+    DemoLeadStatus.done => AppStringsCatalog02.leadStatusDone.tr(context),
   };
 
   @override
@@ -142,7 +142,7 @@ class _RequestCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppStrings.sellerReplyLabel.tr(context),
+                  AppStringsCatalog02.sellerReplyLabel.tr(context),
                   style: TextStyle(
                     color: AppColors.roadikYellow,
                     fontSize: 10.5.sp,
@@ -170,7 +170,7 @@ class _RequestCard extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: () => _rate(context),
                 icon: const Icon(Icons.star_outline_rounded),
-                label: Text(AppStrings.rateService.tr(context)),
+                label: Text(AppStringsCatalog03.rateService.tr(context)),
               ),
             )
           else
@@ -202,7 +202,7 @@ class _RequestCard extends StatelessWidget {
         ] else ...[
           SizedBox(height: 10.h),
           Text(
-            AppStrings.ratingAfterCompletion.tr(context),
+            AppStringsCatalog03.ratingAfterCompletion.tr(context),
             style: TextStyle(color: Colors.white38, fontSize: 10.5.sp),
           ),
         ],
@@ -219,7 +219,7 @@ class _RequestCard extends StatelessWidget {
         builder: (dialogContext, setDialogState) => AlertDialog(
           backgroundColor: const Color(0xFF14171E),
           title: Text(
-            AppStrings.rateService.tr(context),
+            AppStringsCatalog03.rateService.tr(context),
             style: const TextStyle(color: Colors.white),
           ),
           content: Column(
@@ -245,7 +245,7 @@ class _RequestCard extends StatelessWidget {
                 maxLines: 3,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
-                  hintText: AppStrings.serviceReviewHint.tr(context),
+                  hintText: AppStringsCatalog03.serviceReviewHint.tr(context),
                   hintStyle: const TextStyle(color: Colors.white54),
                 ),
               ),
@@ -254,7 +254,7 @@ class _RequestCard extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: Text(AppStrings.cancel.tr(context)),
+              child: Text(AppStringsCatalog02.cancel.tr(context)),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -265,7 +265,7 @@ class _RequestCard extends StatelessWidget {
                 rating,
                 reviewController.text.trim(),
               )),
-              child: Text(AppStrings.submitReviewBtnLabel.tr(context)),
+              child: Text(AppStringsCatalog06.submitReviewBtnLabel.tr(context)),
             ),
           ],
         ),
@@ -281,7 +281,7 @@ class _RequestCard extends StatelessWidget {
     if (!context.mounted) return;
     AppToast.showSuccess(
       context,
-      AppStrings.ratingSaved.tr(context),
+      AppStringsCatalog03.ratingSaved.tr(context),
     );
   }
 }

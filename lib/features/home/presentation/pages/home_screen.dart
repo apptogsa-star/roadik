@@ -115,7 +115,9 @@ class _HomeScreenState extends State<HomeScreen>
                                   ),
                                   TextButton(
                                     onPressed: _onRefresh,
-                                    child: Text(AppStrings.retry.tr(context)),
+                                    child: Text(
+                                      AppStringsCatalog04.retry.tr(context),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -148,7 +150,9 @@ class _HomeScreenState extends State<HomeScreen>
                                   ),
                                   AppSizes.h(12),
                                   Text(
-                                    AppStrings.noSectionsToDisplay.tr(context),
+                                    AppStringsCatalog07.noSectionsToDisplay.tr(
+                                      context,
+                                    ),
                                     textAlign: TextAlign.center,
                                     style: Theme.of(
                                       context,
@@ -190,10 +194,14 @@ class _HomeScreenState extends State<HomeScreen>
                                   ),
                                   TextButton(
                                     onPressed: _onRefresh,
-                                    child: Text(AppStrings.retry.tr(context)),
+                                    child: Text(
+                                      AppStringsCatalog04.retry.tr(context),
+                                    ),
                                   ),
                                   Text(
-                                    AppStrings.demoDataNotice.tr(context),
+                                    AppStringsCatalog02.demoDataNotice.tr(
+                                      context,
+                                    ),
                                     style: TextStyle(
                                       color: theme.colorScheme.onSurfaceVariant,
                                     ),
@@ -220,13 +228,17 @@ class _HomeScreenState extends State<HomeScreen>
                           // 5. Fallback Featured Products / Marketplace Items
                           if (state.featuredProducts.isNotEmpty) ...[
                             SectionHeader(
-                              title: AppStrings.latestProducts.tr(context),
-                              actionLabel: AppStrings.all.tr(context),
+                              title: AppStringsCatalog05.latestProducts.tr(
+                                context,
+                              ),
+                              actionLabel: AppStringsCatalog01.all.tr(context),
                               onActionPressed: () {
                                 Navigator.pushNamed(
                                   context,
                                   AppRoutes.categoryScreen,
-                                  arguments: {'initialExploreFocus': 'businesses'},
+                                  arguments: {
+                                    'initialExploreFocus': 'businesses',
+                                  },
                                 );
                               },
                             ),
@@ -254,9 +266,9 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ),
           // Floating Quick Gas Station Launcher (Clean clearance right above bottom nav)
-          Positioned(
-            bottom: MediaQuery.of(context).padding.bottom + 14.h,
-            left: 16.w,
+          PositionedDirectional(
+            bottom: MediaQuery.of(context).padding.bottom + 16.h,
+            start: 16.w,
             child: const EmergencyQuickDialFab(),
           ),
         ],

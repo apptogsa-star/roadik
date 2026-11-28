@@ -55,7 +55,7 @@ class _AddReviewBottomSheetState extends State<AddReviewBottomSheet> {
             ),
             AppSizes.h(20),
             Text(
-              AppStrings.writeReviewBtnLabel.tr(context),
+              AppStringsCatalog06.writeReviewBtnLabel.tr(context),
               style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             AppSizes.h(24),
@@ -65,7 +65,7 @@ class _AddReviewBottomSheetState extends State<AddReviewBottomSheet> {
               child: Column(
                 children: [
                   Text(
-                    AppStrings.rateProductLabel.tr(context),
+                    AppStringsCatalog05.rateProductLabel.tr(context),
                     style: context.text.titleSmall?.copyWith(color: theme.hintColor),
                   ),
                   AppSizes.h(12),
@@ -92,7 +92,7 @@ class _AddReviewBottomSheetState extends State<AddReviewBottomSheet> {
             // Comment Field
             CustomTextField(
               controller: _commentController,
-              hintText: AppStrings.commentPlaceholder.tr(context),
+              hintText: AppStringsCatalog05.commentPlaceholder.tr(context),
               maxLines: 4,
             ),
             
@@ -100,11 +100,11 @@ class _AddReviewBottomSheetState extends State<AddReviewBottomSheet> {
             
             // Submit Button
             CustomButton(
-              text: AppStrings.submitReviewBtnLabel.tr(context),
+              text: AppStringsCatalog06.submitReviewBtnLabel.tr(context),
               onPressed: () {
                 // Mock submission
                 Navigator.pop(context);
-                AppToast.showSuccess(context, AppStrings.reviewSubmitSuccess.tr(context));
+                AppToast.showSuccess(context, AppStringsCatalog06.reviewSubmitSuccess.tr(context));
               },
             ),
             AppSizes.h(20),

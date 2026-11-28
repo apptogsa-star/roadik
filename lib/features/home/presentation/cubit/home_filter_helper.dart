@@ -24,7 +24,7 @@ class HomeFilterHelper {
   }
 
   static bool requiresNearestLocation(Filters filters) {
-    return filters.sort == AppStrings.nearest;
+    return filters.sort == AppStringsCatalog01.nearest;
   }
 
   static Filters withCoordinates(

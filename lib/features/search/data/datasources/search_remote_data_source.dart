@@ -29,13 +29,20 @@ class SearchRemoteDataSourceImpl implements SearchRemoteDataSource {
 
       final envelope = ApiResponseParser.envelope<dynamic>(response);
       if (!envelope.status) {
-        throw ServerFailure(envelope.message.isNotEmpty ? envelope.message : 'Failed to search stores');
+        throw ServerFailure(
+          envelope.message.isNotEmpty
+              ? envelope.message
+              : 'Failed to search stores',
+        );
       }
       final homeResponse = HomeResponse.fromJson(response.data);
       return homeResponse.featuredStores;
     } on DioException catch (e) {
       throw ServerFailure(
-        ApiResponseParser.exceptionFromDio(e, fallbackMessage: 'Failed to search stores').message,
+        ApiResponseParser.exceptionFromDio(
+          e,
+          fallbackMessage: 'Failed to search stores',
+        ).message,
       );
     } catch (e) {
       if (e is Failure) rethrow;
@@ -43,4 +50,3 @@ class SearchRemoteDataSourceImpl implements SearchRemoteDataSource {
     }
   }
 }
-

@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:roadik/features/products/data/models/product_model.dart';
+import 'package:roadik/features/products/domain/entities/home_product.dart';
 import '../../../../core/events/favorites_event_notifier.dart';
-import '../../data/repositories/favorites_repository_impl.dart';
+import '../../domain/repositories/favorites_repository.dart';
 import 'favorites_state.dart';
 
 class FavoritesCubit extends Cubit<FavoritesState> {
@@ -12,9 +12,9 @@ class FavoritesCubit extends Cubit<FavoritesState> {
   /// Load favorites from real API
   Future<void> loadFavorites() async {
     emit(FavoritesLoading());
-    
+
     final result = await repository.getFavorites();
-    
+
     result.fold(
       (failure) => emit(FavoritesError(failure.message)),
       (favorites) => emit(FavoritesLoaded(favorites: favorites)),
@@ -26,12 +26,13 @@ class FavoritesCubit extends Cubit<FavoritesState> {
     if (state is FavoritesLoaded) {
       final currentState = state as FavoritesLoaded;
       emit(currentState.copyWith(isRefreshing: true));
-      
+
       final result = await repository.getFavorites();
-      
+
       result.fold(
         (failure) => emit(FavoritesError(failure.message)),
-        (favorites) => emit(FavoritesLoaded(favorites: favorites, isRefreshing: false)),
+        (favorites) =>
+            emit(FavoritesLoaded(favorites: favorites, isRefreshing: false)),
       );
     } else {
       loadFavorites();
@@ -44,11 +45,11 @@ class FavoritesCubit extends Cubit<FavoritesState> {
     if (state is FavoritesLoaded) {
       final currentState = state as FavoritesLoaded;
       final updatedFavorites = List<HomeProduct>.from(currentState.favorites);
-      
+
       if (currentIsFavorite) {
         updatedFavorites.removeWhere((p) => p.id == productId);
       }
-      
+
       emit(FavoritesLoaded(favorites: updatedFavorites));
     }
 
@@ -62,7 +63,7 @@ class FavoritesCubit extends Cubit<FavoritesState> {
       (newIsFavorite) {
         // Sync with other parts of the app (Home, Products list, etc.)
         FavoritesEventNotifier.notify(productId, newIsFavorite);
-        
+
         // If it was added (and we don't have it in current list), refresh
         if (newIsFavorite) {
           refreshFavorites();

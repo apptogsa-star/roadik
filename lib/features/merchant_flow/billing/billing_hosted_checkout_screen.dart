@@ -75,11 +75,11 @@ class _BillingHostedCheckoutScreenState extends State<BillingHostedCheckoutScree
     backgroundColor: const Color(0xFF0C0E12),
     appBar: AppBar(
       backgroundColor: const Color(0xFF0C0E12),
-      title: Text(AppStrings.secureCheckout.tr(context)),
+      title: Text(AppStringsCatalog08.secureCheckout.tr(context)),
       actions: [
         TextButton(
           onPressed: _finishing ? null : () => Navigator.pop(context),
-          child: Text(AppStrings.close.tr(context)),
+          child: Text(AppStringsCatalog08.close.tr(context)),
         ),
       ],
     ),
@@ -93,7 +93,7 @@ class _BillingHostedCheckoutScreenState extends State<BillingHostedCheckoutScree
       Padding(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: Text(
-          AppStrings.paymentConfirmationNotice.tr(context),
+          AppStringsCatalog08.paymentConfirmationNotice.tr(context),
           style: TextStyle(color: Colors.white70, fontSize: 12),
         ),
       ),

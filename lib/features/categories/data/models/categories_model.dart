@@ -1,81 +1,60 @@
-class Category {
-  final int id;
-  final String name;
-  final String slug;
-  final String? imageUrl;
-  final int depth;
-  final List<SubCategory> subCategories;
+import 'package:roadik/features/categories/domain/entities/category.dart';
 
-  Category({
-    required this.id,
-    required this.name,
-    required this.slug,
-    this.imageUrl,
-    this.depth = 0,
-    required this.subCategories,
-  });
+export 'package:roadik/features/categories/domain/entities/category.dart';
 
-  factory Category.fromJson(Map<String, dynamic> json) {
-    final subData = json['sub_categories'] ?? json['children'];
+/// Converts the categories API representation into domain entities.
+class CategoryModel {
+  static Category fromJson(Map<String, dynamic> json) {
+    final children = json['sub_categories'] ?? json['children'];
     return Category(
-      id: json['id'] ?? 0,
-      name: json['label']?.toString() ?? json['name']?.toString() ?? '',
-      slug: json['slug'] ?? '',
-      imageUrl: json['image_url'] ?? json['image'],
-      depth: json['depth'] ?? 0,
-      subCategories: subData != null
-          ? List<SubCategory>.from(
-              (subData as List).map((x) => SubCategory.fromJson(x)))
-          : [],
+      id: _int(json['id']),
+      name: (json['label'] ?? json['name'])?.toString() ?? '',
+      slug: json['slug']?.toString() ?? '',
+      imageUrl: (json['image_url'] ?? json['image'])?.toString(),
+      depth: _int(json['depth']),
+      subCategories: children is List
+          ? children
+                .whereType<Map>()
+                .map(
+                  (item) => SubCategoryModel.fromJson(
+                    Map<String, dynamic>.from(item),
+                  ),
+                )
+                .toList()
+          : const [],
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'name': name,
-      'slug': slug,
-      'image_url': imageUrl,
-      'depth': depth,
-      'sub_categories': subCategories.map((x) => x.toJson()).toList(),
-    };
-  }
+  static Map<String, dynamic> toJson(Category category) => {
+    'id': category.id,
+    'name': category.name,
+    'slug': category.slug,
+    'image_url': category.imageUrl,
+    'depth': category.depth,
+    'sub_categories': category.subCategories
+        .map(SubCategoryModel.toJson)
+        .toList(),
+  };
 
-  String get image => imageUrl ?? '';
+  static int _int(dynamic value) => int.tryParse(value?.toString() ?? '') ?? 0;
 }
 
-class SubCategory {
-  final int id;
-  final String name;
-  final String slug;
-  final String? imageUrl;
-  final int categoryId;
+class SubCategoryModel {
+  static SubCategory fromJson(Map<String, dynamic> json) => SubCategory(
+    id: _int(json['id']),
+    name: json['name']?.toString() ?? '',
+    slug: json['slug']?.toString() ?? '',
+    imageUrl: json['image_url']?.toString(),
+    categoryId: _int(json['category_id']),
+  );
 
-  SubCategory({
-    required this.id,
-    required this.name,
-    required this.slug,
-    this.imageUrl,
-    required this.categoryId,
-  });
+  static Map<String, dynamic> toJson(SubCategory category) => {
+    'id': category.id,
+    'name': category.name,
+    'slug': category.slug,
+    'image_url': category.imageUrl,
+    'category_id': category.categoryId,
+  };
 
-  factory SubCategory.fromJson(Map<String, dynamic> json) {
-    return SubCategory(
-      id: json['id'] ?? 0,
-      name: json['name'] ?? '',
-      slug: json['slug'] ?? '',
-      imageUrl: json['image_url'],
-      categoryId: json['category_id'] ?? 0,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'name': name,
-      'slug': slug,
-      'image_url': imageUrl,
-      'category_id': categoryId,
-    };
-  }
+  static int _int(dynamic value) => int.tryParse(value?.toString() ?? '') ?? 0;
 }

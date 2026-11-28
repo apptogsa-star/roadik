@@ -2,11 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:roadik/features/products/data/models/product_model.dart';
 import '../../../../core/errors/failures.dart';
 import '../datasources/favorites_remote_data_source.dart';
-
-abstract class FavoritesRepository {
-  Future<Either<Failure, List<HomeProduct>>> getFavorites();
-  Future<Either<Failure, bool>> toggleFavorite(int productId);
-}
+import '../../domain/repositories/favorites_repository.dart';
 
 class FavoritesRepositoryImpl implements FavoritesRepository {
   final FavoritesRemoteDataSource remoteDataSource;

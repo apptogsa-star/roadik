@@ -1,7 +1,11 @@
+import 'package:roadik/features/more/domain/entities/faq.dart';
+
+export 'package:roadik/features/more/domain/entities/faq.dart';
+
 class FAQResponse {
   final bool status;
   final String message;
-  final List<FAQModel> data;
+  final List<FAQ> data;
 
   FAQResponse({
     required this.status,
@@ -10,8 +14,15 @@ class FAQResponse {
   });
 
   factory FAQResponse.fromJson(Map<String, dynamic> json) {
-    final data = json['data'] is Map<String, dynamic> ? json['data'] as Map<String, dynamic> : json;
-    final rawFaqs = data['faqs'] ?? data['faq'] ?? data['faq_items'] ?? data['items'] ?? json['data'];
+    final data = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : json;
+    final rawFaqs =
+        data['faqs'] ??
+        data['faq'] ??
+        data['faq_items'] ??
+        data['items'] ??
+        json['data'];
 
     return FAQResponse(
       status: json['status'] == true,
@@ -20,32 +31,26 @@ class FAQResponse {
     );
   }
 
-  static List<FAQModel> _parseFaqs(dynamic rawFaqs) {
+  static List<FAQ> _parseFaqs(dynamic rawFaqs) {
     if (rawFaqs is List) {
       return rawFaqs
-          .map((x) => FAQModel.fromJson(Map<String, dynamic>.from(x as Map)))
+          .map((x) => FaqModel.fromJson(Map<String, dynamic>.from(x as Map)))
           .toList();
     }
     return const [];
   }
 }
 
-class FAQModel {
-  final int id;
-  final String question;
-  final String answer;
-
-  FAQModel({
-    required this.id,
-    required this.question,
-    required this.answer,
-  });
-
-  factory FAQModel.fromJson(Map<String, dynamic> json) {
-    return FAQModel(
+class FaqModel {
+  static FAQ fromJson(Map<String, dynamic> json) {
+    return FAQ(
       id: json['id'] ?? 0,
       question: json['question']?.toString() ?? json['title']?.toString() ?? '',
-      answer: json['answer']?.toString() ?? json['description']?.toString() ?? json['content']?.toString() ?? '',
+      answer:
+          json['answer']?.toString() ??
+          json['description']?.toString() ??
+          json['content']?.toString() ??
+          '',
     );
   }
 }

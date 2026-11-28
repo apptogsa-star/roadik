@@ -128,12 +128,12 @@ class _BrandDetailsBody extends StatelessWidget {
                   Icon(CupertinoIcons.cube_box, size: 80.r, color: Colors.grey.shade300),
                   AppSizes.h(16),
                   Text(
-                    AppStrings.noProductsFound.tr(context),
+                    AppStringsCatalog04.noProductsFound.tr(context),
                     style: context.text.titleMedium?.copyWith(color: Colors.grey.shade500),
                   ),
                   AppSizes.h(8),
                   Text(
-                    AppStrings.noProductsStoreMessage.tr(context),
+                    AppStringsCatalog06.noProductsStoreMessage.tr(context),
                     style: context.text.bodyMedium?.copyWith(color: Colors.grey.shade400),
                   ),
                 ],

@@ -4,7 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/features/auth/data/models/user_model.dart';
 import 'profile_state.dart';
-import '../../data/repositories/profile_repository.dart';
+import '../../domain/repositories/profile_repository.dart';
 
 class ProfileCubit extends Cubit<ProfileState> {
   final ProfileRepository repository;

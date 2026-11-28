@@ -3,7 +3,7 @@ import 'package:roadik/core/network/api_client.dart';
 import 'package:roadik/core/network/api_envelope.dart';
 import 'package:roadik/core/network/api_exception.dart';
 import 'package:roadik/core/network/api_response_parser.dart';
-import 'models/support_ticket_model.dart';
+import '../domain/entities/support_ticket.dart';
 
 class SupportApi {
   const SupportApi({required ApiClient apiClient}) : _client = apiClient;

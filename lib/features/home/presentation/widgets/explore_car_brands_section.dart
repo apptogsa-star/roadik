@@ -3,23 +3,10 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/features/home/data/models/car_brand_item.dart';
+import 'package:roadik/features/home/presentation/widgets/explore_car_brand_logos.dart';
+import 'package:roadik/features/home/presentation/widgets/explore_car_brand_tile.dart';
 import '../../../explore/presentation/pages/explore_screen.dart';
-
-class CarBrandItem {
-  final String id;
-  final String nameAr;
-  final String nameEn;
-  final String logoPath;
-  final Widget? customEmblem;
-
-  const CarBrandItem({
-    required this.id,
-    required this.nameAr,
-    required this.nameEn,
-    required this.logoPath,
-    this.customEmblem,
-  });
-}
 
 class ExploreCarBrandsSection extends StatelessWidget {
   const ExploreCarBrandsSection({super.key});
@@ -37,14 +24,14 @@ class ExploreCarBrandsSection extends StatelessWidget {
       nameAr: 'بي إم دبليو',
       nameEn: 'BMW',
       logoPath: 'assets/images/brands/bmw.webp',
-      customEmblem: const _BmwLogoEmblem(),
+      customEmblem: const BmwLogoEmblem(),
     ),
     CarBrandItem(
       id: 'mercedes',
       nameAr: 'مرسيدس',
       nameEn: 'Mercedes-Benz',
       logoPath: 'assets/images/brands/mercedes.webp',
-      customEmblem: const _MercedesLogoEmblem(),
+      customEmblem: const MercedesLogoEmblem(),
     ),
     const CarBrandItem(
       id: 'toyota',
@@ -162,7 +149,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
                           TextSpan(
                             children: [
                               TextSpan(
-                                text: AppStrings.explore.tr(context),
+                                text: AppStringsCatalog01.explore.tr(context),
                                 style: TextStyle(
                                   color: isDark
                                       ? Colors.white
@@ -171,7 +158,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
                               ),
                               const TextSpan(text: ' '),
                               TextSpan(
-                                text: AppStrings.yourCar.tr(context),
+                                text: AppStringsCatalog07.yourCar.tr(context),
                                 style: TextStyle(
                                   color: isDark
                                       ? brandDiscColor
@@ -196,7 +183,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
                 // Chic Capsule Button: توسيع
                 Semantics(
                   button: true,
-                  label: AppStrings.viewAllBrands.tr(context),
+                  label: AppStringsCatalog07.viewAllBrands.tr(context),
                   child: GestureDetector(
                     onTap: () {
                       Navigator.push(
@@ -226,7 +213,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              AppStrings.seeAll.tr(context),
+                              AppStringsCatalog07.seeAll.tr(context),
                               style: TextStyle(
                                 fontSize: 11.5.sp,
                                 fontWeight: FontWeight.bold,
@@ -267,7 +254,10 @@ class ExploreCarBrandsSection extends StatelessWidget {
               separatorBuilder: (_, __) => SizedBox(width: 14.w),
               itemBuilder: (context, index) {
                 final brand = brands[index];
-                return _buildBrandItem(context, brand);
+                return ExploreCarBrandTile(
+                  brand: brand,
+                  discColor: brandDiscColor,
+                );
               },
             ),
           ),
@@ -275,176 +265,4 @@ class ExploreCarBrandsSection extends StatelessWidget {
       ),
     );
   }
-
-  Widget _buildBrandItem(BuildContext context, CarBrandItem brand) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ExploreScreen(initialVehicleBrand: brand.nameEn),
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(16.r),
-      child: SizedBox(
-        width: 72.w,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Soft/Lighter Yellow Circular Disc
-            Container(
-              width: 62.r,
-              height: 62.r,
-              decoration: BoxDecoration(
-                color: brandDiscColor,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: brandDiscColor.withValues(alpha: 0.25),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.35),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: ClipOval(
-                child: Padding(
-                  padding: EdgeInsets.all(11.r),
-                  child:
-                      brand.customEmblem ??
-                      Image.asset(
-                        brand.logoPath,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Center(
-                          child: Text(
-                            brand.nameEn.substring(0, 1),
-                            style: TextStyle(
-                              color: Colors.black,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 20.sp,
-                            ),
-                          ),
-                        ),
-                      ),
-                ),
-              ),
-            ),
-            SizedBox(height: 7.h),
-            // Localized Brand Label
-            Text(
-              Localizations.localeOf(context).languageCode == 'ar' ? brand.nameAr : brand.nameEn,
-              style: TextStyle(
-                color: isDark ? Colors.white : AppColors.textPrimaryLight,
-                fontSize: 11.5.sp,
-                fontWeight: FontWeight.w600,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BmwLogoEmblem extends StatelessWidget {
-  const _BmwLogoEmblem();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        width: 38.r,
-        height: 38.r,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.black87, width: 2.5.r),
-        ),
-        child: ClipOval(
-          child: Column(
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Expanded(child: Container(color: const Color(0xFF0066B1))),
-                    Expanded(child: Container(color: Colors.white)),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Row(
-                  children: [
-                    Expanded(child: Container(color: Colors.white)),
-                    Expanded(child: Container(color: const Color(0xFF0066B1))),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MercedesLogoEmblem extends StatelessWidget {
-  const _MercedesLogoEmblem();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        width: 38.r,
-        height: 38.r,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.black87, width: 2.2.r),
-        ),
-        child: CustomPaint(
-          painter: _MercedesStarPainter(),
-        ),
-      ),
-    );
-  }
-}
-
-class _MercedesStarPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.black87
-      ..strokeWidth = 2.2
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2;
-
-    // Top arm
-    canvas.drawLine(center, Offset(center.dx, center.dy - radius), paint);
-    // Bottom right arm (at 30 degrees from bottom)
-    canvas.drawLine(
-      center,
-      Offset(center.dx + radius * 0.866, center.dy + radius * 0.5),
-      paint,
-    );
-    // Bottom left arm (at 30 degrees from bottom)
-    canvas.drawLine(
-      center,
-      Offset(center.dx - radius * 0.866, center.dy + radius * 0.5),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

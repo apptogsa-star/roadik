@@ -86,7 +86,9 @@ class HomeHeroCoverBanner extends StatelessWidget {
                             vertical: 3.h,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.roadikYellow.withValues(alpha: 0.2),
+                            color: AppColors.roadikYellow.withValues(
+                              alpha: 0.2,
+                            ),
                             borderRadius: BorderRadius.circular(6.r),
                             border: Border.all(
                               color: AppColors.roadikYellow.withValues(
@@ -109,7 +111,7 @@ class HomeHeroCoverBanner extends StatelessWidget {
 
                         // Title
                         Text(
-                          AppStrings.allRoadsLeadHere.tr(context),
+                          AppStringsCatalog09.allRoadsLeadHere.tr(context),
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 19.sp,
@@ -128,7 +130,9 @@ class HomeHeroCoverBanner extends StatelessWidget {
 
                         // Subtitle
                         Text(
-                          AppStrings.everythingInCarWorldOnePlace.tr(context),
+                          AppStringsCatalog10.everythingInCarWorldOnePlace.tr(
+                            context,
+                          ),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.88),
                             fontSize: 11.5.sp,
@@ -158,7 +162,7 @@ class HomeHeroCoverBanner extends StatelessWidget {
             children: [
               _buildShortcutPill(
                 context,
-                title: AppStrings.smartMapAction.tr(context),
+                title: AppStringsCatalog09.smartMapAction.tr(context),
                 icon: FontAwesomeIcons.locationDot,
                 iconColor: const Color(0xFF00BCD4),
                 onTap: () {
@@ -176,7 +180,7 @@ class HomeHeroCoverBanner extends StatelessWidget {
               SizedBox(width: 8.w),
               _buildShortcutPill(
                 context,
-                title: AppStrings.emergencyHelpAction.tr(context),
+                title: AppStringsCatalog09.emergencyHelpAction.tr(context),
                 icon: FontAwesomeIcons.bolt,
                 iconColor: AppColors.roadikYellow,
                 onTap: () {
@@ -186,7 +190,7 @@ class HomeHeroCoverBanner extends StatelessWidget {
               SizedBox(width: 8.w),
               _buildShortcutPill(
                 context,
-                title: AppStrings.reelsAndVideosAction.tr(context),
+                title: AppStringsCatalog09.reelsAndVideosAction.tr(context),
                 icon: FontAwesomeIcons.circlePlay,
                 iconColor: AppColors.roadikRed,
                 onTap: () {
@@ -199,7 +203,7 @@ class HomeHeroCoverBanner extends StatelessWidget {
               SizedBox(width: 8.w),
               _buildShortcutPill(
                 context,
-                title: AppStrings.obdDiagnosticsAction.tr(context),
+                title: AppStringsCatalog09.obdDiagnosticsAction.tr(context),
                 icon: FontAwesomeIcons.qrcode,
                 iconColor: const Color(0xFF4CAF50),
                 onTap: () {

@@ -1,5 +1,6 @@
 class AppAssets {
   static const String appLogo = 'assets/images/logo_red.svg';
+  static const String splashPoster = 'assets/images/splash_poster.jpg';
   static const String appLogoPng = 'assets/images/app_logo.png';
   static const String roadikEmblemWhite = 'assets/images/branding/roadik_emblem_white.png';
   static const String roadikEmblemRed = 'assets/images/branding/roadik_emblem_red.png';

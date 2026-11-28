@@ -67,10 +67,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Mona'), findsWidgets);
-      expect(find.text(AppStrings.availableServices), findsNothing);
-      expect(find.text(AppStrings.ratingsAndReviews), findsNothing);
-      expect(find.text(AppStrings.callAction), findsNothing);
-      expect(find.text(AppStrings.message), findsOneWidget);
+      expect(find.text(AppStringsCatalog07.availableServices), findsNothing);
+      expect(find.text(AppStringsCatalog07.ratingsAndReviews), findsNothing);
+      expect(find.text(AppStringsCatalog01.callAction), findsNothing);
+      expect(find.text(AppStringsCatalog07.message), findsOneWidget);
     },
   );
 }

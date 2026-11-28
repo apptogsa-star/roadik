@@ -1,20 +1,30 @@
-import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'dart:convert';
 import 'dart:async';
+import 'dart:convert';
 import 'dart:developer';
 
 import 'package:dio/dio.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/constants/end_points.dart';
-import 'package:roadik/core/network/api_client.dart';
 import 'package:roadik/core/navigation/app_navigator.dart';
+import 'package:roadik/core/network/api_client.dart';
+import 'package:roadik/features/chat/presentation/chat_badge_coordinator.dart';
+import 'package:roadik/features/notifications/presentation/notification_badge_coordinator.dart';
+import 'package:roadik/firebase_options.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  if (Firebase.apps.isEmpty) {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  }
   log("Handling a background message: ${message.messageId}");
   if (message.notification != null) return;
   final title = _fallbackNotificationTitle(message.data);
@@ -23,15 +33,18 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
   try {
     const channel = AndroidNotificationChannel(
-      'high_importance_channel',
+      'high_importance_channel_v4',
       'High Importance Notifications',
       description: 'Lead and chat notifications',
       importance: Importance.max,
+      playSound: false,
+      enableVibration: true,
+      enableLights: true,
     );
     final plugin = FlutterLocalNotificationsPlugin();
     await plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/launcher_icon'),
+        android: AndroidInitializationSettings('ic_stat_notification'),
         iOS: DarwinInitializationSettings(),
       ),
     );
@@ -46,14 +59,20 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       body: body,
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
-          'high_importance_channel',
+          'high_importance_channel_v4',
           'High Importance Notifications',
           channelDescription: 'Lead and chat notifications',
           importance: Importance.max,
           priority: Priority.high,
-          icon: '@mipmap/launcher_icon',
+          icon: 'ic_stat_notification',
+          playSound: false,
+          enableVibration: true,
         ),
-        iOS: DarwinNotificationDetails(),
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: false,
+        ),
       ),
       payload: jsonEncode(message.data),
     );
@@ -82,6 +101,8 @@ String _fallbackNotificationBody(Map<String, dynamic> data) {
 }
 
 class FcmService with WidgetsBindingObserver {
+  static const String _storedTokenKey = 'fcm_device_token';
+
   FcmService({required ApiClient apiClient}) : _apiClient = apiClient;
 
   final ApiClient _apiClient;
@@ -90,11 +111,13 @@ class FcmService with WidgetsBindingObserver {
       FlutterLocalNotificationsPlugin();
 
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
-    'high_importance_channel', // id
+    'high_importance_channel_v4', // id
     'High Importance Notifications', // title
-    description:
-        'This channel is used for important notifications.', // description
+    description: 'This channel is used for important notifications.',
     importance: Importance.max,
+    playSound: false,
+    enableVibration: true,
+    enableLights: true,
   );
 
   bool _isInitialized = false;
@@ -109,12 +132,39 @@ class FcmService with WidgetsBindingObserver {
   Stream<Map<String, dynamic>> get foregroundMessages =>
       _foregroundMessages.stream;
 
+  /// Currently open conversation reference or room id to suppress in-app notifications
+  String? activeLeadReference;
+  int? activeChatRoomId;
+
+  bool isNotificationForActiveConversation(Map<String, dynamic> data) {
+    if (activeLeadReference != null && activeLeadReference!.isNotEmpty) {
+      final ref = data['lead_reference']?.toString();
+      if (ref != null && ref == activeLeadReference) return true;
+    }
+    if (activeChatRoomId != null && activeChatRoomId! > 0) {
+      final roomId = int.tryParse(
+        data['chat_room_id']?.toString() ?? data['room_id']?.toString() ?? '',
+      );
+      if (roomId != null && roomId == activeChatRoomId) return true;
+    }
+    return false;
+  }
+
   Future<void> initialize() async {
     if (_isInitialized) return;
     try {
       _firebaseAvailable = true;
       WidgetsBinding.instance.addObserver(this);
+
       await _configureLocalNotifications();
+
+      // Suppress native heads-up banner in foreground so flutter_local_notifications controls display cleanly
+      await _fcm.setForegroundNotificationPresentationOptions(
+        alert: false,
+        badge: true,
+        sound: false,
+      );
+
       FirebaseMessaging.onBackgroundMessage(
         _firebaseMessagingBackgroundHandler,
       );
@@ -146,6 +196,14 @@ class FcmService with WidgetsBindingObserver {
           _rememberNotificationTarget(Map<String, dynamic>.from(decoded));
         }
       }
+
+      // If user is already logged in, ensure push token and badges are refreshed
+      if (AppPreferences().isLoggedIn) {
+        unawaited(_registerIfPermissionGranted());
+        unawaited(NotificationBadgeCoordinator.instance.refresh());
+        unawaited(ChatBadgeCoordinator.instance.refresh());
+      }
+
       _isInitialized = true;
     } catch (error, stackTrace) {
       _firebaseAvailable = false;
@@ -163,7 +221,7 @@ class FcmService with WidgetsBindingObserver {
       final settings = await _fcm.requestPermission(
         alert: true,
         badge: true,
-        sound: true,
+        sound: false,
         provisional: false,
       );
       if (!_permissionGranted(settings.authorizationStatus)) return;
@@ -225,6 +283,8 @@ class FcmService with WidgetsBindingObserver {
       return;
     }
     unawaited(_registerIfPermissionGranted());
+    unawaited(NotificationBadgeCoordinator.instance.refresh());
+    unawaited(ChatBadgeCoordinator.instance.refresh());
   }
 
   Future<void> _registerIfPermissionGranted() async {
@@ -264,7 +324,7 @@ class FcmService with WidgetsBindingObserver {
         },
         options: Options(receiveTimeout: const Duration(seconds: 8)),
       );
-      await AppPreferences().setString(_storedTokenKey, token);
+      await AppPreferences().setString(FcmService._storedTokenKey, token);
     } catch (error, stackTrace) {
       log('Push token registration failed: $error', stackTrace: stackTrace);
     }
@@ -290,6 +350,23 @@ class FcmService with WidgetsBindingObserver {
   void _handleForegroundMessage(RemoteMessage message) {
     log('Received foreground FCM message: ${message.data}');
     _foregroundMessages.add(Map<String, dynamic>.from(message.data));
+
+    final isChat = message.data['channel'] == 'chat' ||
+        message.data['type'] == 'lead_message_received' ||
+        message.data['type'] == 'chat_message' ||
+        message.data.containsKey('lead_reference');
+
+    if (isChat) {
+      unawaited(ChatBadgeCoordinator.instance.refresh());
+    } else {
+      unawaited(NotificationBadgeCoordinator.instance.refresh());
+    }
+
+    if (isNotificationForActiveConversation(message.data)) {
+      log('Foreground notification suppressed: user is currently viewing this conversation');
+      return;
+    }
+
     final hasNotification = message.notification != null;
     if (hasNotification || message.data.isNotEmpty) {
       _showLocalNotification(message);
@@ -297,8 +374,23 @@ class FcmService with WidgetsBindingObserver {
   }
 
   void _handleNotificationTap(RemoteMessage message) {
-    _rememberNotificationTarget(message.data);
-    openPendingNotification();
+    _handleNotificationNavigation(message.data);
+  }
+
+  void _handleNotificationNavigation(Map<String, dynamic> data) {
+    _rememberNotificationTarget(data);
+    if (_pendingDeepLink != null) {
+      openPendingNotification();
+      return;
+    }
+    _openNotificationsInbox();
+  }
+
+  void _openNotificationsInbox() {
+    final navigator = AppNavigator.navigatorKey.currentState;
+    if (navigator != null && AppPreferences().isLoggedIn) {
+      navigator.pushNamed(AppRoutes.notifications);
+    }
   }
 
   void _rememberNotificationTarget(Map<String, dynamic> data) {
@@ -341,31 +433,41 @@ class FcmService with WidgetsBindingObserver {
     };
   }
 
-  static const String _storedTokenKey = 'fcm_device_token';
-
   Future<void> _configureLocalNotifications() async {
     const AndroidInitializationSettings initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/launcher_icon');
+        AndroidInitializationSettings('ic_stat_notification');
+
+    const DarwinInitializationSettings initializationSettingsIOS =
+        DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        );
 
     const InitializationSettings initializationSettings =
         InitializationSettings(
           android: initializationSettingsAndroid,
-          iOS: DarwinInitializationSettings(),
+          iOS: initializationSettingsIOS,
         );
 
     await _localNotificationsPlugin.initialize(
       settings: initializationSettings,
       onDidReceiveNotificationResponse: (NotificationResponse response) {
         final payload = response.payload;
-        if (payload == null || payload.isEmpty) return;
+        if (payload == null || payload.isEmpty) {
+          _openNotificationsInbox();
+          return;
+        }
         try {
           final decoded = jsonDecode(payload);
           if (decoded is Map) {
-            _rememberNotificationTarget(Map<String, dynamic>.from(decoded));
-            openPendingNotification();
+            _handleNotificationNavigation(Map<String, dynamic>.from(decoded));
+          } else {
+            _openNotificationsInbox();
           }
         } catch (error) {
           log('Invalid local notification payload: $error');
+          _openNotificationsInbox();
         }
       },
     );
@@ -375,7 +477,7 @@ class FcmService with WidgetsBindingObserver {
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >()
-          ?.createNotificationChannel(_channel);
+          ?.createNotificationChannel(FcmService._channel);
     }
   }
 
@@ -399,14 +501,20 @@ class FcmService with WidgetsBindingObserver {
         body: body,
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
-            _channel.id,
-            _channel.name,
-            channelDescription: _channel.description,
-            icon: android?.smallIcon ?? '@mipmap/launcher_icon',
+            FcmService._channel.id,
+            FcmService._channel.name,
+            channelDescription: FcmService._channel.description,
+            icon: android?.smallIcon ?? 'ic_stat_notification',
             importance: Importance.max,
             priority: Priority.high,
+            playSound: false,
+            enableVibration: true,
           ),
-          iOS: const DarwinNotificationDetails(),
+          iOS: const DarwinNotificationDetails(
+            presentAlert: true,
+            presentBadge: true,
+            presentSound: false,
+          ),
         ),
         payload: jsonEncode(message.data),
       ),

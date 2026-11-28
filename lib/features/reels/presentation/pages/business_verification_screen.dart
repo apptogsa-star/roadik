@@ -3,6 +3,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/features/reels/presentation/widgets/business_verification_header.dart';
+import 'package:roadik/features/reels/presentation/widgets/business_verification_document_list.dart';
+
 import 'package:roadik/core/utils/app_toast.dart';
 import '../widgets/roadik_top_header.dart';
 
@@ -46,7 +49,7 @@ class _BusinessVerificationScreenState
 
     AppToast.showSuccess(
       context,
-      AppStrings.demoDocumentSelected.tr(context),
+      AppStringsCatalog03.demoDocumentSelected.tr(context),
     );
   }
 
@@ -54,7 +57,7 @@ class _BusinessVerificationScreenState
     if (!_idFrontUploaded || !_idBackUploaded) {
       AppToast.showWarning(
         context,
-        AppStrings.documentSidesRequired.tr(context),
+        AppStringsCatalog03.documentSidesRequired.tr(context),
       );
       return;
     }
@@ -84,7 +87,7 @@ class _BusinessVerificationScreenState
             ),
             SizedBox(height: 16.h),
             Text(
-              AppStrings.verificationPendingSample.tr(context),
+              AppStringsCatalog03.verificationPendingSample.tr(context),
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 17.sp,
@@ -93,7 +96,7 @@ class _BusinessVerificationScreenState
             ),
             SizedBox(height: 8.h),
             Text(
-              AppStrings.businessVerificationNotice.tr(context),
+              AppStringsCatalog08.businessVerificationNotice.tr(context),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white70,
@@ -115,7 +118,7 @@ class _BusinessVerificationScreenState
                 ),
                 onPressed: () => Navigator.pop(ctx),
                 child: Text(
-                  AppStrings.closeDialog.tr(context),
+                  AppStringsCatalog03.closeDialog.tr(context),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 14.sp,
@@ -136,431 +139,32 @@ class _BusinessVerificationScreenState
       body: SafeArea(
         child: Column(
           children: [
-            // Top Header Bar
             const RoadikTopHeader(showBack: true),
-
             Expanded(
               child: ListView(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                 children: [
-                  // Breadcrumb Navigation (Screenshot 3)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          AppStrings.business.tr(context),
-                          style: TextStyle(color: Colors.grey, fontSize: 12.sp),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 6.w),
-                          child: Icon(
-                            Icons.chevron_left_rounded,
-                            color: Colors.grey,
-                            size: 16.sp,
-                          ),
-                        ),
-                        Text(
-                          AppStrings.verification.tr(context),
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
+                  BusinessVerificationHeader(
+                    businessType: widget.businessType,
+                    uploadedCount: _uploadedCount,
+                    isSubmitted: _isSubmittedForReview,
                   ),
-                  SizedBox(height: 12.h),
-
-                  // Screen Title & Subtitle (Screenshot 3)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        AppStrings.verificationDocuments.tr(context),
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 22.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        '$_uploadedCount / 2',
-                        style: TextStyle(
-                          color: Colors.grey,
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
+                  BusinessVerificationDocumentList(
+                    idFrontUploaded: _idFrontUploaded,
+                    idBackUploaded: _idBackUploaded,
+                    commercialRegisterUploaded: _commercialRegUploaded,
+                    taxCardUploaded: _taxCardUploaded,
+                    onUpload: _onUploadDoc,
                   ),
-                  SizedBox(height: 4.h),
-                  Text(
-                    AppStrings.demoVerificationNotice.tr(context),
-                    style: TextStyle(color: Colors.white70, fontSize: 12.sp),
+                  BusinessVerificationSubmitButton(
+                    isSubmitted: _isSubmittedForReview,
+                    onSubmit: _onSubmitAll,
                   ),
-                  SizedBox(height: 16.h),
-                  if (_isSubmittedForReview)
-                    Container(
-                      width: double.infinity,
-                      margin: EdgeInsets.only(bottom: 14.h),
-                      padding: EdgeInsets.all(12.r),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF302913),
-                        borderRadius: BorderRadius.circular(12.r),
-                        border: Border.all(
-                          color: AppColors.roadikYellow.withValues(alpha: .4),
-                        ),
-                      ),
-                      child: Text(
-                        AppStrings.verificationPendingSample.tr(context),
-                        style: TextStyle(color: Colors.white, fontSize: 12.sp),
-                      ),
-                    ),
-
-                  // Card 1: قائمة التحقق من المستندات (Screenshot 3)
-                  Container(
-                    padding: EdgeInsets.all(16.r),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF14171E),
-                      borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(
-                        color: const Color(0xFF262C3A),
-                        width: 1.0,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              AppStrings.documentsChecklist.tr(context),
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 13.5.sp,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 10.w,
-                                vertical: 4.h,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF1F2430),
-                                borderRadius: BorderRadius.circular(8.r),
-                              ),
-                              child: Text(
-                                widget.businessType,
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 11.sp,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 8.h),
-                        Text(
-                          '$_uploadedCount / 2 ${AppStrings.demoDocumentSelected.tr(context)}',
-                          style: TextStyle(
-                            color: Colors.grey,
-                            fontSize: 11.5.sp,
-                          ),
-                        ),
-                        SizedBox(height: 10.h),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(4.r),
-                          child: LinearProgressIndicator(
-                            value: _uploadedCount / 2.0,
-                            minHeight: 5.h,
-                            backgroundColor: const Color(0xFF262C3A),
-                            color: AppColors.roadikYellow,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-
-                  // Card 2: بطاقة الهوية – الوجه (Screenshot 3 & 4)
-                  _buildDocumentCard(
-                    title: AppStrings.idCardFront.tr(context),
-                    badge: AppStrings.required.tr(context),
-                    isBadgeRequired: true,
-                    description:
-                        AppStrings.idCardFrontDesc.tr(context),
-                    aspectRatioText: AppStrings.ratio32DropOrClick.tr(context),
-                    specsText:
-                        AppStrings.ratio32SpecsDesc.tr(context),
-                    isUploaded: _idFrontUploaded,
-                    onUpload: () => _onUploadDoc(1),
-                  ),
-                  SizedBox(height: 16.h),
-
-                  // Card 3: بطاقة الهوية – الظهر (Screenshot 4)
-                  _buildDocumentCard(
-                    title: AppStrings.idCardBack.tr(context),
-                    badge: AppStrings.required.tr(context),
-                    isBadgeRequired: true,
-                    description: AppStrings.idCardBackDesc.tr(context),
-                    aspectRatioText: AppStrings.ratio32DropOrClick.tr(context),
-                    specsText:
-                        AppStrings.ratio32SpecsDesc.tr(context),
-                    isUploaded: _idBackUploaded,
-                    onUpload: () => _onUploadDoc(2),
-                  ),
-                  SizedBox(height: 16.h),
-
-                  // Card 4: السجل التجاري (Screenshot 1)
-                  _buildDocumentCard(
-                    title: AppStrings.commercialRegister.tr(context),
-                    badge: AppStrings.optional.tr(context),
-                    isBadgeRequired: false,
-                    description: AppStrings.commercialRegisterDesc.tr(context),
-                    aspectRatioText: AppStrings.ratio34DropOrClick.tr(context),
-                    specsText:
-                        AppStrings.ratio34SpecsDesc.tr(context),
-                    isUploaded: _commercialRegUploaded,
-                    onUpload: () => _onUploadDoc(3),
-                  ),
-                  SizedBox(height: 16.h),
-
-                  // Card 5: البطاقة الضريبية (Screenshot 1 & 2)
-                  _buildDocumentCard(
-                    title: AppStrings.taxCard.tr(context),
-                    badge: AppStrings.optional.tr(context),
-                    isBadgeRequired: false,
-                    description:
-                        AppStrings.taxCardDesc.tr(context),
-                    aspectRatioText: AppStrings.ratio34DropOrClick.tr(context),
-                    specsText:
-                        AppStrings.ratio34SpecsDesc.tr(context),
-                    isUploaded: _taxCardUploaded,
-                    onUpload: () => _onUploadDoc(4),
-                  ),
-                  SizedBox(height: 24.h),
-
-                  // Submit All Documents Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46.h,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.roadikYellow,
-                        foregroundColor: Colors.black,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10.r),
-                        ),
-                        elevation: 0,
-                      ),
-                      onPressed: _isSubmittedForReview ? null : _onSubmitAll,
-                      child: Text(
-                        _isSubmittedForReview
-                            ? AppStrings.verificationPendingSample.tr(context)
-                            : AppStrings.submitDocuments.tr(context),
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 24.h),
                 ],
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  // Document Upload Card matching Screenshots 3, 4, 1, 2
-  Widget _buildDocumentCard({
-    required String title,
-    required String badge,
-    required bool isBadgeRequired,
-    required String description,
-    required String aspectRatioText,
-    required String specsText,
-    required bool isUploaded,
-    required VoidCallback onUpload,
-  }) {
-    return Container(
-      padding: EdgeInsets.all(16.r),
-      decoration: BoxDecoration(
-        color: const Color(0xFF14171E),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Row with Title & Badge
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 14.5.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                decoration: BoxDecoration(
-                  color: isBadgeRequired
-                      ? const Color(0xFF381F14)
-                      : const Color(0xFF1E2430),
-                  borderRadius: BorderRadius.circular(6.r),
-                  border: Border.all(
-                    color: isBadgeRequired
-                        ? const Color(0xFF78350F)
-                        : Colors.white12,
-                  ),
-                ),
-                child: Text(
-                  badge,
-                  style: TextStyle(
-                    color: isBadgeRequired
-                        ? const Color(0xFFFBBF24)
-                        : Colors.grey,
-                    fontSize: 10.5.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 6.h),
-
-          // Description
-          Text(
-            description,
-            style: TextStyle(color: Colors.white70, fontSize: 11.5.sp),
-          ),
-          SizedBox(height: 14.h),
-
-          Text(
-            AppStrings.documentImage.tr(context),
-            style: TextStyle(
-              color: Colors.grey,
-              fontSize: 11.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 8.h),
-
-          // Upload Box (Screenshot 3, 4, 1, 2)
-          GestureDetector(
-            onTap: onUpload,
-            child: Container(
-              height: 120.h,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: const Color(0xFF1B202B),
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(
-                  color: isUploaded
-                      ? const Color(0xFF10B981)
-                      : const Color(0xFF283142),
-                  width: 1.2,
-                ),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    isUploaded
-                        ? Icons.check_circle_rounded
-                        : Icons.crop_original_rounded,
-                    color: isUploaded ? const Color(0xFF10B981) : Colors.grey,
-                    size: 34.sp,
-                  ),
-                  SizedBox(height: 6.h),
-                  Text(
-                    isUploaded
-                        ? AppStrings.demoDocumentSelected.tr(context)
-                        : aspectRatioText,
-                    style: TextStyle(
-                      color: isUploaded ? const Color(0xFF10B981) : Colors.grey,
-                      fontSize: 11.sp,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SizedBox(height: 8.h),
-
-          // Specs text (Screenshot 4, 1, 2)
-          Text(
-            specsText,
-            style: TextStyle(color: Colors.grey, fontSize: 10.sp),
-          ),
-          SizedBox(height: 14.h),
-
-          // Red Full-Width Button: رفع صورة (Screenshot 4, 1, 2)
-          SizedBox(
-            width: double.infinity,
-            height: 40.h,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.roadikRed,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                elevation: 0,
-              ),
-              onPressed: onUpload,
-              child: Text(
-                AppStrings.chooseDocumentPreview.tr(context),
-                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
-          SizedBox(height: 10.h),
-
-          // Small Yellow Button: حفظ المستند (Screenshot 4, 1, 2)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SizedBox(
-              height: 34.h,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.roadikYellow,
-                  foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6.r),
-                  ),
-                  elevation: 0,
-                ),
-                onPressed: () {
-                  AppToast.showInfo(
-                    context,
-                    AppStrings.demoDataNotice.tr(context),
-                  );
-                },
-                child: Text(
-                  AppStrings.saveAsDraft.tr(context),
-                  style: TextStyle(
-                    fontSize: 11.5.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

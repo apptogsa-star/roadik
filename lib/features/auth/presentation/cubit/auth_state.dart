@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
-import 'package:roadik/features/auth/data/models/user_model.dart';
-import 'package:roadik/features/auth/data/models/auth_challenge.dart';
+import 'package:roadik/features/auth/domain/entities/user.dart';
+import 'package:roadik/features/auth/domain/entities/auth_challenge.dart';
 
 sealed class AuthState extends Equatable {
   const AuthState();

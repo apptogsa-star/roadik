@@ -87,7 +87,7 @@ class ProductCard extends StatelessWidget {
                           border: Border.all(color: AppColors.primary, width: 1.w),
                         ),
                         child: Text(
-                          AppStrings.discountLabel.tr(context), // Ensure this translates to "تخفيض"
+                          AppStringsCatalog05.discountLabel.tr(context), // Ensure this translates to "تخفيض"
                           style: context.text.labelSmall?.copyWith(
                             color: AppColors.primary,
                             fontWeight: FontWeight.bold,
@@ -156,7 +156,7 @@ class ProductCard extends StatelessWidget {
                             // Measurable with no price yet → "قريباً"
                             if (isMeasurable && product.price == 0) {
                               return Text(
-                                AppStrings.comingSoon.tr(context),
+                                AppStringsCatalog06.comingSoon.tr(context),
                                 style: context.text.bodySmall?.copyWith(
                                   color: theme.hintColor,
                                   fontWeight: FontWeight.bold,
@@ -164,12 +164,12 @@ class ProductCard extends StatelessWidget {
                                 ),
                               );
                             }
-                            final unit = isMeasurable ? '/${AppStrings.kg.tr(context)}' : null;
+                            final unit = isMeasurable ? '/${AppStringsCatalog06.kg.tr(context)}' : null;
                             return Row(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 Text(
-                                  AppStrings.currencyLabel.tr(context),
+                                  AppStringsCatalog05.currencyLabel.tr(context),
                                   style: context.text.bodySmall?.copyWith(
                                     color: AppColors.primary,
                                     fontWeight: FontWeight.bold,

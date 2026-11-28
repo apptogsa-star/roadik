@@ -7,8 +7,8 @@ import 'core/localization/localization_cubit.dart';
 
 // Auth
 import 'features/auth/data/datasources/auth_remote_data_source.dart';
-import 'features/auth/domin/repositories/auth_repository.dart';
-import 'features/auth/domin/repositories/auth_repository_impl.dart';
+import 'features/auth/domain/repositories/auth_repository.dart';
+import 'features/auth/data/repositories/auth_repository_impl.dart';
 import 'features/auth/presentation/cubit/auth_cubit.dart';
 
 // Home
@@ -29,13 +29,15 @@ import 'features/categories/data/repositories/category_repository_impl.dart';
 
 // Favorites
 import 'features/favorites/data/datasources/favorites_remote_data_source.dart';
+import 'features/favorites/domain/repositories/favorites_repository.dart';
 import 'features/favorites/data/repositories/favorites_repository_impl.dart';
 import 'features/favorites/presentation/cubit/favorites_cubit.dart';
 import 'core/constants/app_features.dart';
 
 // Profile
 import 'features/profile/data/datasources/profile_remote_data_source.dart';
-import 'features/profile/data/repositories/profile_repository.dart';
+import 'features/profile/domain/repositories/profile_repository.dart';
+import 'features/profile/data/repositories/profile_repository_impl.dart';
 import 'features/profile/presentation/cubit/profile_cubit.dart';
 
 // More
@@ -56,13 +58,19 @@ import 'features/reels/data/feed_api.dart';
 import 'features/explore/data/discovery_api.dart';
 import 'features/explore/data/business_detail_api.dart';
 import 'features/map/data/map_branches_api.dart';
+import 'features/map/data/repositories/map_branches_repository_impl.dart';
+import 'features/map/domain/repositories/map_branches_repository.dart';
 import 'features/merchant_flow/data/repositories/mock_merchant_demo_repository.dart';
 import 'features/merchant_flow/data/owner_portal_api.dart';
 import 'features/merchant_flow/billing/billing_api.dart';
 import 'features/merchant_flow/business_write/business_write_api.dart';
 import 'features/chat/data/seller_api.dart';
 import 'features/support/data/support_api.dart';
+import 'features/support/data/repositories/support_repository_impl.dart';
+import 'features/support/domain/repositories/support_repository.dart';
 import 'features/notifications/data/notification_api.dart';
+import 'features/notifications/data/repositories/notification_repository_impl.dart';
+import 'features/notifications/domain/repositories/notification_repository.dart';
 import 'features/reels/data/saved_reels_api.dart';
 import 'features/reels/authoring/reel_authoring_api.dart';
 import 'features/merchant_flow/domain/repositories/merchant_demo_repository.dart';
@@ -80,12 +88,21 @@ Future<void> init() async {
   sl.registerLazySingleton(() => DiscoveryApi(apiClient: sl()));
   sl.registerLazySingleton(() => BusinessDetailApi(apiClient: sl()));
   sl.registerLazySingleton(() => MapBranchesApi(apiClient: sl()));
+  sl.registerLazySingleton<MapBranchesRepository>(
+    () => MapBranchesRepositoryImpl(api: sl()),
+  );
   sl.registerLazySingleton(() => OwnerPortalApi(apiClient: sl()));
   sl.registerLazySingleton(() => BillingApi(apiClient: sl()));
   sl.registerLazySingleton(() => BusinessWriteApi(apiClient: sl()));
   sl.registerLazySingleton(() => SellerApi(apiClient: sl()));
   sl.registerLazySingleton(() => SupportApi(apiClient: sl()));
+  sl.registerLazySingleton<SupportRepository>(
+    () => SupportRepositoryImpl(api: sl()),
+  );
   sl.registerLazySingleton(() => NotificationApi(apiClient: sl()));
+  sl.registerLazySingleton<NotificationRepository>(
+    () => NotificationRepositoryImpl(api: sl()),
+  );
   sl.registerLazySingleton(() => SavedReelsApi(apiClient: sl()));
   sl.registerLazySingleton(() => ReelAuthoringApi(apiClient: sl()));
   sl.registerLazySingleton<MerchantDemoRepository>(

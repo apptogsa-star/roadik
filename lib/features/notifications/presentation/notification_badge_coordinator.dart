@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
-import 'package:roadik/features/notifications/data/notification_api.dart';
+import 'package:roadik/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:roadik/injection_container.dart';
 
 class NotificationBadgeCoordinator {
@@ -35,9 +35,9 @@ class NotificationBadgeCoordinator {
       return;
     }
     try {
-      if (sl.isRegistered<NotificationApi>()) {
-        final api = sl<NotificationApi>();
-        final res = await api.getUnreadCount();
+      if (sl.isRegistered<NotificationRepository>()) {
+        final repository = sl<NotificationRepository>();
+        final res = await repository.getUnreadCount();
         if (res.available) {
           updateCount(res.count);
         }

@@ -109,7 +109,7 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                     ),
                     SizedBox(width: 10.w),
                     Text(
-                      AppStrings.filterSearchResults.tr(context),
+                      AppStringsCatalog09.filterSearchResults.tr(context),
                       style: context.text.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -126,7 +126,7 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                     });
                   },
                   child: Text(
-                    AppStrings.reset.tr(context),
+                    AppStringsCatalog06.reset.tr(context),
                     style: TextStyle(
                       color: AppColors.roadikYellow,
                       fontSize: 13.sp,
@@ -144,7 +144,7 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
               children: [
                 // Category Section
-                _buildSectionHeader(AppStrings.sectionCategory.tr(context)),
+                _buildSectionHeader(AppStringsCatalog09.sectionCategory.tr(context)),
                 SizedBox(height: 8.h),
                 Wrap(
                   spacing: 8.w,
@@ -176,7 +176,7 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                 SizedBox(height: 18.h),
 
                 // Vehicle Brand Section
-                _buildSectionHeader(AppStrings.carBrandExploreYourCar.tr(context)),
+                _buildSectionHeader(AppStringsCatalog09.carBrandExploreYourCar.tr(context)),
                 SizedBox(height: 8.h),
                 Wrap(
                   spacing: 8.w,
@@ -208,7 +208,7 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                 SizedBox(height: 18.h),
 
                 // City / Region Section
-                _buildSectionHeader(AppStrings.cityOrGovernorate.tr(context)),
+                _buildSectionHeader(AppStringsCatalog09.cityOrGovernorate.tr(context)),
                 SizedBox(height: 8.h),
                 Wrap(
                   spacing: 8.w,
@@ -265,7 +265,7 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                   Navigator.pop(context);
                 },
                 child: Text(
-                  AppStrings.applyFilters.tr(context),
+                  AppStringsCatalog06.applyFilters.tr(context),
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.bold,

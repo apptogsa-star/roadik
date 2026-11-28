@@ -114,7 +114,7 @@ class StoreHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                AppStrings.shareBusiness.tr(context),
+                AppStringsCatalog10.shareBusiness.tr(context),
                 style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w700),
               ),
               SizedBox(height: 8.h),
@@ -124,14 +124,14 @@ class StoreHeader extends StatelessWidget {
                 key: const ValueKey('copy-store-link'),
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.copy_rounded),
-                title: Text(AppStrings.copyLink.tr(context)),
+                title: Text(AppStringsCatalog10.copyLink.tr(context)),
                 onTap: () async {
                   await Clipboard.setData(ClipboardData(text: storeUrl));
                   if (!sheetContext.mounted) return;
                   Navigator.pop(sheetContext);
                   AppToast.showSuccess(
                     context,
-                    AppStrings.businessLinkCopied.tr(context),
+                    AppStringsCatalog07.businessLinkCopied.tr(context),
                   );
                 },
               ),

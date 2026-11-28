@@ -58,7 +58,7 @@ class _ExpandableTextState extends State<ExpandableText> {
                 child: Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    _isExpanded ? AppStrings.showLess.tr(context) : AppStrings.showMore.tr(context),
+                    _isExpanded ? AppStringsCatalog06.showLess.tr(context) : AppStringsCatalog06.showMore.tr(context),
                     style: textTheme.bodySmall?.copyWith(
                       color: Colors.blue,
                       fontWeight: FontWeight.bold,

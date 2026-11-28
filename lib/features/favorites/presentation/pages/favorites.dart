@@ -32,7 +32,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MainAppbar(
-        title: AppStrings.fav.tr(context),
+        title: AppStringsCatalog02.fav.tr(context),
         backBtn: false,
         showBottomBorder: true,
       ),

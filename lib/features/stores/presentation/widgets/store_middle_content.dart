@@ -21,7 +21,7 @@ class SoreMiddleContent extends StatelessWidget {
            fit: BoxFit.cover,
           ),
         ),
-        Text(AppStrings.topSeller,
+        Text(AppStringsCatalog05.topSeller,
         style: context.text.bodyLarge
         ),
         const SizedBox(height: 16),
@@ -51,7 +51,7 @@ class SoreMiddleContent extends StatelessWidget {
               ),
             ],
           ),
-        Text(AppStrings.ourProducts,
+        Text(AppStringsCatalog05.ourProducts,
             style: context.text.bodyLarge
         ),
       ],

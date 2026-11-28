@@ -4,7 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
-import 'package:roadik/features/more/partners/our_partners_screen.dart';
+import 'package:roadik/features/more/presentation/pages/our_partners_screen.dart';
 
 Widget _buildTestApp({required Widget child, Locale locale = const Locale('ar')}) {
   return ScreenUtilInit(

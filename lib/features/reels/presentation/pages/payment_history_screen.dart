@@ -15,7 +15,7 @@ class PaymentHistoryScreen extends StatelessWidget {
         'date': '2026-09-18',
         'time': '13:27',
         'title': 'Boost Post',
-        'subtitle': AppStrings.accountBoost.tr(context),
+        'subtitle': AppStringsCatalog09.accountBoost.tr(context),
         'amount': '300.00',
         'status': 'Failed',
         'isFailed': true,
@@ -23,8 +23,8 @@ class PaymentHistoryScreen extends StatelessWidget {
       {
         'date': '2026-08-11',
         'time': '10:15',
-        'title': AppStrings.promotionalPackage.tr(context),
-        'subtitle': AppStrings.freeAdsIncluded.tr(context),
+        'title': AppStringsCatalog09.promotionalPackage.tr(context),
+        'subtitle': AppStringsCatalog09.freeAdsIncluded.tr(context),
         'amount': '0.00',
         'status': 'Success',
         'isFailed': false,
@@ -54,7 +54,7 @@ class PaymentHistoryScreen extends StatelessWidget {
                           Icon(Icons.arrow_forward_rounded, color: Colors.grey, size: 16.sp),
                           SizedBox(width: 4.w),
                           Text(
-                            AppStrings.back.tr(context),
+                            AppStringsCatalog07.back.tr(context),
                             style: TextStyle(
                               color: Colors.grey,
                               fontSize: 13.sp,
@@ -69,7 +69,7 @@ class PaymentHistoryScreen extends StatelessWidget {
 
                   // Screen Title & Subtitle
                   Text(
-                    AppStrings.paymentsHistory.tr(context),
+                    AppStringsCatalog07.paymentsHistory.tr(context),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 22.sp,
@@ -78,7 +78,7 @@ class PaymentHistoryScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 6.h),
                   Text(
-                    AppStrings.paymentHistorySubtitle.tr(context),
+                    AppStringsCatalog09.paymentHistorySubtitle.tr(context),
                     style: TextStyle(
                       color: Colors.white70,
                       fontSize: 12.5.sp,
@@ -104,7 +104,7 @@ class PaymentHistoryScreen extends StatelessWidget {
                               Expanded(
                                 flex: 3,
                                 child: Text(
-                                  AppStrings.statusLabel.tr(context),
+                                  AppStringsCatalog09.statusLabel.tr(context),
                                   style: TextStyle(
                                     color: Colors.grey,
                                     fontSize: 12.sp,
@@ -115,7 +115,7 @@ class PaymentHistoryScreen extends StatelessWidget {
                               Expanded(
                                 flex: 2,
                                 child: Text(
-                                  AppStrings.amountLabel.tr(context),
+                                  AppStringsCatalog09.amountLabel.tr(context),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: Colors.grey,
@@ -127,7 +127,7 @@ class PaymentHistoryScreen extends StatelessWidget {
                               Expanded(
                                 flex: 3,
                                 child: Text(
-                                  AppStrings.purchaseLabel.tr(context),
+                                  AppStringsCatalog09.purchaseLabel.tr(context),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: Colors.grey,
@@ -139,7 +139,7 @@ class PaymentHistoryScreen extends StatelessWidget {
                               Expanded(
                                 flex: 3,
                                 child: Text(
-                                  AppStrings.dateLabel.tr(context),
+                                  AppStringsCatalog09.dateLabel.tr(context),
                                   textAlign: TextAlign.left,
                                   style: TextStyle(
                                     color: Colors.grey,

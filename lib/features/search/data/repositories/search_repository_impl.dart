@@ -21,4 +21,3 @@ class SearchRepositoryImpl implements SearchRepository {
     }
   }
 }
-

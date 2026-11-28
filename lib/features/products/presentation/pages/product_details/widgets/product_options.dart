@@ -129,7 +129,7 @@ class ProductQuantitySelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          isMeasurable ? AppStrings.requiredWeight.tr(context) : AppStrings.quantityLabel.tr(context),
+          isMeasurable ? AppStringsCatalog06.requiredWeight.tr(context) : AppStringsCatalog06.quantityLabel.tr(context),
           style: context.text.titleSmall,
         ),
         AppSizes.h(6),

@@ -36,7 +36,7 @@ class ProductTitlePrice extends StatelessWidget {
             ),
             AppSizes.w(12),
             Text(
-              '${price.toStringAsFixed(2)} ${AppStrings.currencyLabel.tr(context)}',
+              '${price.toStringAsFixed(2)} ${AppStringsCatalog05.currencyLabel.tr(context)}',
               style: context.text.titleMedium?.copyWith(
                 color: AppColors.primary,
                 fontWeight: FontWeight.w900,
@@ -50,7 +50,7 @@ class ProductTitlePrice extends StatelessWidget {
             Icon(Icons.verified, color: AppColors.primary, size: 14.r),
             AppSizes.w(4),
             Text(
-              '${AppStrings.soldBy.tr(context)} ${AppStrings.elbayanStoreName.tr(context)}',
+              '${AppStringsCatalog06.soldBy.tr(context)} ${AppStringsCatalog06.elbayanStoreName.tr(context)}',
               style: context.text.labelSmall?.copyWith(
                 color: AppColors.primary,
                 fontWeight: FontWeight.w600,

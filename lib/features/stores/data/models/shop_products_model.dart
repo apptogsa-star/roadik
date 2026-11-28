@@ -1,137 +1,97 @@
 import 'package:roadik/features/products/data/models/product_model.dart';
+import 'package:roadik/features/products/data/models/products_response_model.dart';
+import 'package:roadik/features/stores/domain/entities/shop_products.dart';
 
-class ShopProductsResponse {
-  final List<HomeProduct> featuredProducts;
-  final ProductPagination products;
-  final List<ShopCategory> categories;
-  final List<dynamic> subCategories;
+export 'package:roadik/features/stores/domain/entities/shop_products.dart';
 
-  ShopProductsResponse({
-    required this.featuredProducts,
-    required this.products,
-    required this.categories,
-    required this.subCategories,
+class ShopProductsResponse extends ShopProducts {
+  const ShopProductsResponse({
+    required super.featuredProducts,
+    required super.products,
+    required super.categories,
+    required super.subCategories,
   });
 
   factory ShopProductsResponse.fromJson(Map<String, dynamic> json) {
-    // Handle the brand products structure: { status, data: [], meta: { pagination: {} } }
-    if (json.containsKey('meta') && 
-        json['meta'] is Map && 
+    if (json['meta'] is Map &&
         (json['meta'] as Map).containsKey('pagination')) {
-      final meta = json['meta'] as Map<String, dynamic>;
-      final pagination = meta['pagination'] as Map<String, dynamic>;
-      final data = json['data'] is List ? json['data'] as List : [];
-
+      final meta = Map<String, dynamic>.from(json['meta'] as Map);
+      final pagination = Map<String, dynamic>.from(meta['pagination'] as Map);
+      final data = json['data'] is List ? json['data'] as List : const [];
       return ShopProductsResponse(
-        featuredProducts: [], // Not present in this structure
+        featuredProducts: const [],
         products: ProductPagination(
-          currentPage: pagination['current_page'] ?? 1,
-          data: List<HomeProduct>.from(data.map((x) => HomeProduct.fromJson(x))),
-          lastPage: pagination['last_page'] ?? 1,
-          perPage: pagination['per_page'] ?? 15,
-          total: pagination['total'] ?? 0,
-          nextPageUrl: null,
-          prevPageUrl: null,
+          currentPage: _int(pagination['current_page'], 1),
+          data: data
+              .whereType<Map>()
+              .map(
+                (item) =>
+                    ProductModel.fromJson(Map<String, dynamic>.from(item)),
+              )
+              .toList(),
+          lastPage: _int(pagination['last_page'], 1),
+          perPage: _int(pagination['per_page'], 15),
+          total: _int(pagination['total'], 0),
         ),
-        categories: [], // Not present in this structure
-        subCategories: [],
+        categories: const [],
+        subCategories: const [],
       );
     }
 
-    // Default structure: { featured_products, products, categories... }
+    final featured = json['featured_products'];
+    final categories = json['categories'];
     return ShopProductsResponse(
-      featuredProducts: json['featured_products'] != null 
-          ? List<HomeProduct>.from(json['featured_products'].map((x) => HomeProduct.fromJson(x))) 
-          : [],
-      products: ProductPagination.fromJson(json['products'] ?? {}),
-      categories: json['categories'] != null 
-          ? List<ShopCategory>.from(json['categories'].map((x) => ShopCategory.fromJson(x))) 
-          : [],
-      subCategories: json['sub_categories'] ?? [],
+      featuredProducts: featured is List
+          ? featured
+                .whereType<Map>()
+                .map(
+                  (item) =>
+                      ProductModel.fromJson(Map<String, dynamic>.from(item)),
+                )
+                .toList()
+          : const <HomeProduct>[],
+      products: ProductPaginationModel.fromJson(
+        json['products'] is Map
+            ? Map<String, dynamic>.from(json['products'] as Map)
+            : const <String, dynamic>{},
+      ),
+      categories: categories is List
+          ? categories
+                .whereType<Map>()
+                .map(
+                  (item) => ShopCategoryModel.fromJson(
+                    Map<String, dynamic>.from(item),
+                  ),
+                )
+                .toList()
+          : const <ShopCategory>[],
+      subCategories: json['sub_categories'] is List
+          ? json['sub_categories'] as List
+          : const [],
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'featured_products': featuredProducts.map((e) => e.toJson()).toList(),
-      'products': products.toJson(),
-      'categories': categories.map((e) => e.toJson()).toList(),
-      'sub_categories': subCategories,
-    };
-  }
+  Map<String, dynamic> toJson() => {
+    'featured_products': featuredProducts.map(ProductModel.toJson).toList(),
+    'products': ProductPaginationModel.toJson(products),
+    'categories': categories.map(ShopCategoryModel.toJson).toList(),
+    'sub_categories': subCategories,
+  };
+
+  static int _int(dynamic value, int fallback) =>
+      int.tryParse(value?.toString() ?? '') ?? fallback;
 }
 
-class ProductPagination {
-  final int currentPage;
-  final List<HomeProduct> data;
-  final int lastPage;
-  final int perPage;
-  final int total;
-  final String? nextPageUrl;
-  final String? prevPageUrl;
+class ShopCategoryModel {
+  static ShopCategory fromJson(Map<String, dynamic> json) => ShopCategory(
+    id: int.tryParse(json['id']?.toString() ?? '') ?? 0,
+    name: json['name']?.toString() ?? '',
+    slug: json['slug']?.toString() ?? '',
+  );
 
-  ProductPagination({
-    required this.currentPage,
-    required this.data,
-    required this.lastPage,
-    required this.perPage,
-    required this.total,
-    this.nextPageUrl,
-    this.prevPageUrl,
-  });
-
-  factory ProductPagination.fromJson(Map<String, dynamic> json) {
-    return ProductPagination(
-      currentPage: json['current_page'] ?? 1,
-      data: json['data'] != null 
-          ? List<HomeProduct>.from(json['data'].map((x) => HomeProduct.fromJson(x))) 
-          : [],
-      lastPage: json['last_page'] ?? 1,
-      perPage: json['per_page'] ?? 15,
-      total: json['total'] ?? 0,
-      nextPageUrl: json['next_page_url'],
-      prevPageUrl: json['prev_page_url'],
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'current_page': currentPage,
-      'data': data.map((e) => e.toJson()).toList(),
-      'last_page': lastPage,
-      'per_page': perPage,
-      'total': total,
-      'next_page_url': nextPageUrl,
-      'prev_page_url': prevPageUrl,
-    };
-  }
+  static Map<String, dynamic> toJson(ShopCategory category) => {
+    'id': category.id,
+    'name': category.name,
+    'slug': category.slug,
+  };
 }
-
-class ShopCategory {
-  final int id;
-  final String name;
-  final String slug;
-
-  ShopCategory({
-    required this.id,
-    required this.name,
-    required this.slug,
-  });
-
-  factory ShopCategory.fromJson(Map<String, dynamic> json) {
-    return ShopCategory(
-      id: json['id'] ?? 0,
-      name: json['name'] ?? '',
-      slug: json['slug'] ?? '',
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'name': name,
-      'slug': slug,
-    };
-  }
-}
-

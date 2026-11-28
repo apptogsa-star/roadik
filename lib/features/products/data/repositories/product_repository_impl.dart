@@ -5,6 +5,8 @@ import '../datasources/product_remote_data_source.dart';
 import '../models/product_details_model.dart';
 import '../models/products_response_model.dart';
 import '../models/product_filters_model.dart';
+import '../../domain/entities/product_filters.dart';
+import '../../domain/entities/product_listing.dart';
 
 class ProductRepositoryImpl implements ProductRepository {
   final ProductRemoteDataSource remoteDataSource;
@@ -12,7 +14,9 @@ class ProductRepositoryImpl implements ProductRepository {
   ProductRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<Either<Failure, ProductDetails>> getProductDetails(String productId) async {
+  Future<Either<Failure, ProductDetails>> getProductDetails(
+    String productId,
+  ) async {
     try {
       final response = await remoteDataSource.getProductDetails(productId);
       return Right(response);
@@ -22,7 +26,7 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
-  Future<Either<Failure, ProductsResponse>> getProducts({
+  Future<Either<Failure, ProductListingResponse>> getProducts({
     int page = 1,
     String? category,
     String? search,
@@ -52,9 +56,13 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
-  Future<Either<Failure, ProductFiltersModel>> getProductFilters({String? category}) async {
+  Future<Either<Failure, ProductFilters>> getProductFilters({
+    String? category,
+  }) async {
     try {
-      final filters = await remoteDataSource.getProductFilters(category: category);
+      final filters = await remoteDataSource.getProductFilters(
+        category: category,
+      );
       return Right(filters);
     } catch (e) {
       return Left(ServerFailure(e.toString()));

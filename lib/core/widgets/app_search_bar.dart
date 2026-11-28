@@ -5,6 +5,7 @@ import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/utils/app_assets.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/features/home/presentation/cubit/home_cubit.dart';
+import 'package:roadik/features/home/presentation/cubit/home_cubit_filters.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class HomeSearchBar extends StatelessWidget {
@@ -15,7 +16,7 @@ class HomeSearchBar extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child:GestureDetector(
+          child: GestureDetector(
             onTap: () {
               Navigator.pushNamed(context, '/search').then((_) {
                 context.read<HomeCubit>().resetFilters();
@@ -37,11 +38,15 @@ class HomeSearchBar extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        SvgPicture.asset(AppAssets.searchLogo, width: 16, height: 16),
+                        SvgPicture.asset(
+                          AppAssets.searchLogo,
+                          width: 16,
+                          height: 16,
+                        ),
                         const SizedBox(width: 12),
                         Text(
-                            AppStrings.searchHint.tr(context),
-                            style: context.text.labelSmall
+                          AppStringsCatalog05.searchHint.tr(context),
+                          style: context.text.labelSmall,
                         ),
                       ],
                     ),
@@ -49,15 +54,20 @@ class HomeSearchBar extends StatelessWidget {
                 ),
               ),
             ),
-          )
+          ),
         ),
         InkWell(
           onTap: () {
             Navigator.pushNamed(context, '/search');
           },
-          child: SvgPicture.asset(AppAssets.filterLogo, height: 35, width: 35, fit: BoxFit.cover),
+          child: SvgPicture.asset(
+            AppAssets.filterLogo,
+            height: 35,
+            width: 35,
+            fit: BoxFit.cover,
+          ),
         ),
-        AppSizes.w(8)
+        AppSizes.w(8),
       ],
     );
   }

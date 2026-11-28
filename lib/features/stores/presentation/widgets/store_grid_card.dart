@@ -107,7 +107,7 @@ class StoreGridCard extends StatelessWidget {
                             borderRadius: 20.r,
                             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                             child: Text(
-                              '${store.productsCount} ${AppStrings.productsLabel.tr(context)}',
+                              '${store.productsCount} ${AppStringsCatalog01.productsLabel.tr(context)}',
                               style: context.text.labelSmall?.copyWith(
                                 color: theme.primaryColor,
                                 fontWeight: FontWeight.bold,
@@ -140,7 +140,7 @@ class StoreGridCard extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    AppStrings.visitStore.tr(context),
+                                    AppStringsCatalog02.visitStore.tr(context),
                                     style: context.text.bodySmall?.copyWith(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,

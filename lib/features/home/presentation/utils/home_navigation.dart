@@ -58,7 +58,7 @@ Future<void> handleHomeDeepLink(
               params['name'] ??
               params['seller_name'] ??
               slug ??
-              AppStrings.businessActivity.tr(context),
+              AppStringsCatalog10.businessActivity.tr(context),
           'category':
               params['category'] ??
               params['category_name'] ??

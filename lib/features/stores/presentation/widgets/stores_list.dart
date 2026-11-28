@@ -24,7 +24,7 @@ class StoresList extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: Text(
-            AppStrings.topStores.tr(context),
+            AppStringsCatalog06.topStores.tr(context),
             style: theme.textTheme.bodyLarge,
           ),
         ),

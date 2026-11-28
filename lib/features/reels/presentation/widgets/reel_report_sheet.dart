@@ -41,8 +41,8 @@ class _ReelReportSheetState extends State<ReelReportSheet> {
 
   Future<void> _fetchDynamicReasons() async {
     try {
-      final api = widget.feedApi ??
-          (sl.isRegistered<FeedApi>() ? sl<FeedApi>() : null);
+      final api =
+          widget.feedApi ?? (sl.isRegistered<FeedApi>() ? sl<FeedApi>() : null);
       if (api != null) {
         final reasons = await api.getReportReasons();
         if (mounted && reasons.isNotEmpty) {
@@ -59,12 +59,13 @@ class _ReelReportSheetState extends State<ReelReportSheet> {
   }
 
   String _label(ReelReportReason reason) => switch (reason) {
-    ReelReportReason.abusiveContent => AppStrings.reportAbusiveContent,
-    ReelReportReason.fraudOrScam => AppStrings.reportFraudOrScam,
+    ReelReportReason.abusiveContent => AppStringsCatalog06.reportAbusiveContent,
+    ReelReportReason.fraudOrScam => AppStringsCatalog06.reportFraudOrScam,
     ReelReportReason.misleadingInformation =>
-      AppStrings.reportMisleadingInformation,
-    ReelReportReason.policyViolation => AppStrings.reportPolicyViolation,
-    ReelReportReason.other => AppStrings.reportOther,
+      AppStringsCatalog06.reportMisleadingInformation,
+    ReelReportReason.policyViolation =>
+      AppStringsCatalog06.reportPolicyViolation,
+    ReelReportReason.other => AppStringsCatalog06.reportOther,
   };
 
   String _reasonLabel(ReelReportReason reason, BuildContext context) {
@@ -76,17 +77,23 @@ class _ReelReportSheetState extends State<ReelReportSheet> {
     return _label(reason).tr(context);
   }
 
-  String get _title => widget.targetTitle ?? switch (widget.target) {
-    ContentReportTarget.reel => AppStrings.reportReel,
-    ContentReportTarget.business => AppStrings.reportBusiness,
-    ContentReportTarget.seller => AppStrings.reportSeller,
-  };
+  String get _title =>
+      widget.targetTitle ??
+      switch (widget.target) {
+        ContentReportTarget.reel => AppStringsCatalog06.reportReel,
+        ContentReportTarget.business => AppStringsCatalog06.reportBusiness,
+        ContentReportTarget.seller => AppStringsCatalog06.reportSeller,
+      };
 
-  String get _description => widget.targetDescription ?? switch (widget.target) {
-    ContentReportTarget.reel => AppStrings.reportReelDescription,
-    ContentReportTarget.business => AppStrings.reportBusinessDescription,
-    ContentReportTarget.seller => AppStrings.reportSellerDescription,
-  };
+  String get _description =>
+      widget.targetDescription ??
+      switch (widget.target) {
+        ContentReportTarget.reel => AppStringsCatalog06.reportReelDescription,
+        ContentReportTarget.business =>
+          AppStringsCatalog06.reportBusinessDescription,
+        ContentReportTarget.seller =>
+          AppStringsCatalog06.reportSellerDescription,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +139,11 @@ class _ReelReportSheetState extends State<ReelReportSheet> {
                       ),
                     ),
                     IconButton(
-                      icon: Icon(Icons.close_rounded, color: c.textMuted, size: 22.r),
+                      icon: Icon(
+                        Icons.close_rounded,
+                        color: c.textMuted,
+                        size: 22.r,
+                      ),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       onPressed: () => Navigator.pop(context),
@@ -142,14 +153,11 @@ class _ReelReportSheetState extends State<ReelReportSheet> {
                 SizedBox(height: 5.h),
                 Text(
                   _description.tr(context),
-                  style: TextStyle(
-                    color: c.textMuted,
-                    fontSize: 12.sp,
-                  ),
+                  style: TextStyle(color: c.textMuted, fontSize: 12.sp),
                 ),
                 SizedBox(height: 12.h),
                 Text(
-                  AppStrings.reportReasonRequired.tr(context),
+                  AppStringsCatalog06.reportReasonRequired.tr(context),
                   style: TextStyle(
                     color: c.textPrimary,
                     fontSize: 13.sp,
@@ -175,7 +183,10 @@ class _ReelReportSheetState extends State<ReelReportSheet> {
                         activeColor: AppColors.roadikYellow,
                         title: Text(
                           _reasonLabel(reason, context),
-                          style: TextStyle(color: c.textPrimary, fontSize: 13.sp),
+                          style: TextStyle(
+                            color: c.textPrimary,
+                            fontSize: 13.sp,
+                          ),
                         ),
                       );
                     }).toList(),
@@ -188,7 +199,9 @@ class _ReelReportSheetState extends State<ReelReportSheet> {
                   maxLength: 1000,
                   style: TextStyle(color: c.textPrimary, fontSize: 13.sp),
                   decoration: InputDecoration(
-                    labelText: AppStrings.reportDetailsOptional.tr(context),
+                    labelText: AppStringsCatalog06.reportDetailsOptional.tr(
+                      context,
+                    ),
                     labelStyle: TextStyle(color: c.textMuted),
                     filled: true,
                     fillColor: c.inputBg,
@@ -202,7 +215,9 @@ class _ReelReportSheetState extends State<ReelReportSheet> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10.r),
-                      borderSide: const BorderSide(color: AppColors.roadikYellow),
+                      borderSide: const BorderSide(
+                        color: AppColors.roadikYellow,
+                      ),
                     ),
                     isDense: true,
                   ),
@@ -225,7 +240,7 @@ class _ReelReportSheetState extends State<ReelReportSheet> {
                       ),
                     ),
                     child: Text(
-                      AppStrings.submitReport.tr(context),
+                      AppStringsCatalog06.submitReport.tr(context),
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,

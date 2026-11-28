@@ -1,26 +1,12 @@
 import 'package:flutter/material.dart';
+import 'roadik_category_item.dart';
+export 'roadik_category_item.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import '../../../explore/presentation/pages/explore_screen.dart';
-import 'package:roadik/features/main_screen/pages/main_screen.dart';
-
-class RoadikCategoryItem {
-  final String id;
-  final String titleKey;
-  final String descriptionKey;
-  final String imagePath;
-  final Color accentColor;
-
-  const RoadikCategoryItem({
-    required this.id,
-    required this.titleKey,
-    required this.descriptionKey,
-    required this.imagePath,
-    required this.accentColor,
-  });
-}
+import 'package:roadik/features/main_screen/presentation/pages/main_screen.dart';
 
 class RoadikCategoriesGrid extends StatelessWidget {
   const RoadikCategoriesGrid({super.key});
@@ -28,43 +14,43 @@ class RoadikCategoriesGrid extends StatelessWidget {
   static const List<RoadikCategoryItem> categories = [
     RoadikCategoryItem(
       id: 'maintenance-repair',
-      titleKey: AppStrings.maintenanceAndRepair,
-      descriptionKey: AppStrings.maintenanceRepairCategoryDesc,
+      titleKey: AppStringsCatalog10.maintenanceAndRepair,
+      descriptionKey: AppStringsCatalog09.maintenanceRepairCategoryDesc,
       imagePath: 'assets/images/categories/cat_maintenance.webp',
       accentColor: AppColors.roadikYellow,
     ),
     RoadikCategoryItem(
       id: 'vehicles',
-      titleKey: AppStrings.showroomsAndCars,
-      descriptionKey: AppStrings.showroomsCarsCategoryDesc,
+      titleKey: AppStringsCatalog10.showroomsAndCars,
+      descriptionKey: AppStringsCatalog09.showroomsCarsCategoryDesc,
       imagePath: 'assets/images/categories/cat_vehicles.webp',
       accentColor: AppColors.roadikRed,
     ),
     RoadikCategoryItem(
       id: 'detailing-protection',
-      titleKey: AppStrings.careAndDetailing,
-      descriptionKey: AppStrings.careDetailingCategoryDesc,
+      titleKey: AppStringsCatalog10.careAndDetailing,
+      descriptionKey: AppStringsCatalog09.careDetailingCategoryDesc,
       imagePath: 'assets/images/categories/cat_detailing.webp',
       accentColor: Color(0xFF00BCD4),
     ),
     RoadikCategoryItem(
       id: 'roadside-assistance',
-      titleKey: AppStrings.roadsideAssistance,
-      descriptionKey: AppStrings.roadAssistanceCategoryDesc,
+      titleKey: AppStringsCatalog01.roadsideAssistance,
+      descriptionKey: AppStringsCatalog09.roadAssistanceCategoryDesc,
       imagePath: 'assets/images/categories/cat_roadside.webp',
       accentColor: Color(0xFFFF5722),
     ),
     RoadikCategoryItem(
       id: 'products',
-      titleKey: AppStrings.productsAndAccessories,
-      descriptionKey: AppStrings.productsAccessoriesCategoryDesc,
+      titleKey: AppStringsCatalog10.productsAndAccessories,
+      descriptionKey: AppStringsCatalog09.productsAccessoriesCategoryDesc,
       imagePath: 'assets/images/categories/cat_accessories.webp',
       accentColor: Color(0xFF9C27B0),
     ),
     RoadikCategoryItem(
       id: 'tires-batteries',
-      titleKey: AppStrings.tiresAndBatteries,
-      descriptionKey: AppStrings.tiresBatteriesCategoryDesc,
+      titleKey: AppStringsCatalog10.tiresAndBatteries,
+      descriptionKey: AppStringsCatalog10.tiresBatteriesCategoryDesc,
       imagePath: 'assets/images/categories/cat_tires_batteries.webp',
       accentColor: Color(0xFFFF9800),
     ),
@@ -96,7 +82,9 @@ class RoadikCategoriesGrid extends StatelessWidget {
                     SizedBox(width: 8.w),
                     Expanded(
                       child: Text(
-                        AppStrings.servicesAndVehiclesCategories.tr(context),
+                        AppStringsCatalog07.servicesAndVehiclesCategories.tr(
+                          context,
+                        ),
                         style: TextStyle(
                           fontSize: 17.sp,
                           fontWeight: FontWeight.bold,
@@ -114,7 +102,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
               // Chic Capsule Button: تصفح الأعمال
               Semantics(
                 button: true,
-                label: AppStrings.browseBusinesses.tr(context),
+                label: AppStringsCatalog07.browseBusinesses.tr(context),
                 child: GestureDetector(
                   onTap: () {
                     final switcher = MainTabSwitcher.of(context);
@@ -149,7 +137,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            AppStrings.browseBusinesses.tr(context),
+                            AppStringsCatalog07.browseBusinesses.tr(context),
                             style: TextStyle(
                               fontSize: 11.5.sp,
                               fontWeight: FontWeight.bold,
@@ -218,7 +206,10 @@ class RoadikCategoriesGrid extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1.0),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.12),
+            width: 1.0,
+          ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.4),

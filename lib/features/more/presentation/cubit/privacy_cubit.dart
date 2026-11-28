@@ -1,15 +1,18 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/repositories/more_repository.dart';
-import '../../data/models/privacy_policy_model.dart';
+import '../../domain/entities/privacy_policy.dart';
 
 abstract class PrivacyState {}
 
 class PrivacyInitial extends PrivacyState {}
+
 class PrivacyLoading extends PrivacyState {}
+
 class PrivacyLoaded extends PrivacyState {
-  final List<PrivacyPolicyModel> policies;
+  final List<PrivacyPolicy> policies;
   PrivacyLoaded(this.policies);
 }
+
 class PrivacyError extends PrivacyState {
   final String message;
   PrivacyError(this.message);

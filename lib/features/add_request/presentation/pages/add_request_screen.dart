@@ -28,7 +28,7 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: MainAppbar(
-        title: AppStrings.reelMedia.tr(context),
+        title: AppStringsCatalog08.reelMedia.tr(context),
         backBtn: Navigator.canPop(context),
         showBottomBorder: true,
       ),
@@ -53,7 +53,7 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
               ),
               SizedBox(height: 20.h),
               Text(
-                AppStrings.loginRequiredToPublishReel.tr(context),
+                AppStringsCatalog10.loginRequiredToPublishReel.tr(context),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white,
@@ -63,7 +63,7 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
               ),
               SizedBox(height: 8.h),
               Text(
-                AppStrings.loginToPublishSubtitle.tr(context),
+                AppStringsCatalog10.loginToPublishSubtitle.tr(context),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white60,
@@ -82,7 +82,7 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
                   },
                   icon: const Icon(Icons.login_rounded, color: Colors.black),
                   label: Text(
-                    AppStrings.login.tr(context),
+                    AppStringsCatalog01.login.tr(context),
                     style: TextStyle(
                       color: Colors.black,
                       fontSize: 14.sp,

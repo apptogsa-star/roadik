@@ -7,9 +7,11 @@ import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/navigation/app_navigator.dart';
 import 'package:roadik/features/chat/data/lead_chat_api.dart';
+import 'package:roadik/features/chat/domain/entities/lead_chat_models.dart';
 import 'package:roadik/features/chat/presentation/pages/chat_screen.dart';
 import 'package:roadik/injection_container.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'widgets/lead_chat_composer.dart';
 
 enum LeadActionType { chat, phone }
 
@@ -79,7 +81,7 @@ class LeadContactCoordinator {
     if (!isDemo && (targetReference == null || targetReference.isEmpty)) {
       _showMessage(
         context,
-        AppStrings.contactInfoUnavailableForReel.tr(context),
+        AppStringsCatalog07.contactInfoUnavailableForReel.tr(context),
       );
       return;
     }
@@ -152,7 +154,7 @@ class LeadContactCoordinator {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _LeadChatComposer(
+      builder: (_) => LeadChatComposer(
         title: action.contextLabel,
         isDemo: isDemo,
         onSubmit: (message) async {
@@ -191,7 +193,10 @@ class LeadContactCoordinator {
     }
     final reference = result.bundle?.chat?.reference;
     if (reference == null || reference.isEmpty) {
-      _showMessage(context, AppStrings.serverDidNotReturnChatRef.tr(context));
+      _showMessage(
+        context,
+        AppStringsCatalog07.serverDidNotReturnChatRef.tr(context),
+      );
       return;
     }
     Navigator.of(context).push(
@@ -211,7 +216,7 @@ class LeadContactCoordinator {
         if (reference == null || reference.isEmpty) {
           _showMessage(
             context,
-            AppStrings.contactInfoUnavailableForReel.tr(context),
+            AppStringsCatalog07.contactInfoUnavailableForReel.tr(context),
           );
           return;
         }
@@ -240,7 +245,7 @@ class LeadContactCoordinator {
       if (target == null || target.trim().isEmpty) {
         _showMessage(
           context,
-          AppStrings.phoneUnavailableForBusiness.tr(context),
+          AppStringsCatalog07.phoneUnavailableForBusiness.tr(context),
         );
         return;
       }
@@ -251,11 +256,14 @@ class LeadContactCoordinator {
       );
       if (!context.mounted) return;
       if (!launched) {
-        _showMessage(context, AppStrings.couldNotOpenCallApp.tr(context));
+        _showMessage(
+          context,
+          AppStringsCatalog07.couldNotOpenCallApp.tr(context),
+        );
       }
     } catch (error) {
       if (!context.mounted) return;
-      _showMessage(context, _errorMessage(context, error));
+      _showMessage(context, errorMessage(context, error));
     }
   }
 
@@ -265,145 +273,21 @@ class LeadContactCoordinator {
     return Uri(scheme: 'tel', path: trimmed.replaceAll(RegExp(r'[^+0-9]'), ''));
   }
 
-  String _errorMessage(BuildContext context, Object error) {
+  String errorMessage(BuildContext context, Object error) {
     if (error is DioException) {
       final body = error.response?.data;
       if (body is Map && body['message'] != null) {
         return body['message'].toString();
       }
       if (error.response?.statusCode == 429) {
-        return AppStrings.exceededContactAttempts.tr(context);
+        return AppStringsCatalog07.exceededContactAttempts.tr(context);
       }
-      return AppStrings.failedToRecordContact.tr(context);
+      return AppStringsCatalog07.failedToRecordContact.tr(context);
     }
-    return AppStrings.failedToCompleteContact.tr(context);
+    return AppStringsCatalog07.failedToCompleteContact.tr(context);
   }
 
   void _showMessage(BuildContext context, String message) {
     AppToast.showInfo(context, message);
-  }
-}
-
-class _LeadChatComposer extends StatefulWidget {
-  const _LeadChatComposer({
-    required this.title,
-    required this.isDemo,
-    required this.onSubmit,
-  });
-
-  final String title;
-  final bool isDemo;
-  final Future<ChatComposerResult> Function(String message) onSubmit;
-
-  @override
-  State<_LeadChatComposer> createState() => _LeadChatComposerState();
-}
-
-class _LeadChatComposerState extends State<_LeadChatComposer> {
-  final TextEditingController _messageController = TextEditingController();
-  bool _submitting = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _messageController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    final message = _messageController.text.trim();
-    if (message.isEmpty) {
-      setState(() => _error = AppStrings.writeFirstMessagePrompt.tr(context));
-      return;
-    }
-    if (message.length > 2000) {
-      setState(() => _error = AppStrings.maxMessageLengthNotice.tr(context));
-      return;
-    }
-    if (widget.isDemo) {
-      Navigator.of(context).pop(ChatComposerResult.demo(message));
-      return;
-    }
-    setState(() {
-      _submitting = true;
-      _error = null;
-    });
-    try {
-      final result = await widget.onSubmit(message);
-      if (mounted) Navigator.of(context).pop(result);
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _submitting = false;
-        _error = LeadContactCoordinator.instance._errorMessage(context, error);
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        16,
-        20,
-        20 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade400,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            '${AppStrings.startChatWithTarget.tr(context)} ${widget.title}',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Text(AppStrings.sendShortMessageNotice.tr(context)),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _messageController,
-            autofocus: true,
-            minLines: 3,
-            maxLines: 5,
-            maxLength: 2000,
-            onChanged: (_) => setState(() => _error = null),
-            decoration: InputDecoration(
-              hintText: AppStrings.chatFirstMessageHint.tr(context),
-              errorText: _error,
-              alignLabelWithHint: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 48,
-            child: FilledButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(AppStrings.sendAndOpenChatAction.tr(context)),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

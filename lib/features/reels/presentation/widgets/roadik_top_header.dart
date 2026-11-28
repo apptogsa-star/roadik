@@ -37,7 +37,7 @@ class RoadikTopHeader extends StatelessWidget {
                     size: 22.sp,
                   ),
                   onPressed: onBack ?? () => Navigator.maybePop(context),
-                  tooltip: AppStrings.back.tr(context),
+                  tooltip: AppStringsCatalog07.back.tr(context),
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
                   constraints: BoxConstraints(minWidth: 36.r, minHeight: 36.r),
@@ -98,7 +98,8 @@ class RoadikTopHeader extends StatelessWidget {
                   color: Colors.white70,
                   size: 15.r,
                 ),
-                onTap: () => Navigator.pushNamed(context, AppRoutes.supportCenter),
+                onTap: () =>
+                    Navigator.pushNamed(context, AppRoutes.supportCenter),
               ),
               SizedBox(width: 4.w),
               // Theme Toggle (Sun)
@@ -109,7 +110,8 @@ class RoadikTopHeader extends StatelessWidget {
                   size: 16.r,
                 ),
                 onTap: () {
-                  final isDark = Theme.of(context).brightness == Brightness.dark;
+                  final isDark =
+                      Theme.of(context).brightness == Brightness.dark;
                   context.read<ThemeCubit>().toggleTheme(!isDark);
                 },
               ),
@@ -118,7 +120,8 @@ class RoadikTopHeader extends StatelessWidget {
 
           // Right Brand Logo (Official Roadik Yellow Logo)
           GestureDetector(
-            onTap: () => Navigator.of(context).popUntil((route) => route.isFirst),
+            onTap: () =>
+                Navigator.of(context).popUntil((route) => route.isFirst),
             child: Image.asset(
               'assets/images/branding/roadik_logo_yellow.png',
               height: 26.h,

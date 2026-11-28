@@ -19,7 +19,11 @@ abstract class StoresRemoteDataSource {
     String? search,
   });
   Future<ShopDetails> getShopDetails(String slug);
-  Future<ShopProductsResponse> getShopProducts(String slug, {int page, String? sort});
+  Future<ShopProductsResponse> getShopProducts(
+    String slug, {
+    int page,
+    String? sort,
+  });
   Future<bool> toggleStoreFavorite(int storeId);
 }
 
@@ -58,7 +62,10 @@ class StoresRemoteDataSourceImpl implements StoresRemoteDataSource {
       );
     } on DioException catch (e) {
       throw ServerFailure(
-        ApiResponseParser.exceptionFromDio(e, fallbackMessage: 'Failed to load shops').message,
+        ApiResponseParser.exceptionFromDio(
+          e,
+          fallbackMessage: 'Failed to load shops',
+        ).message,
       );
     } on ApiException catch (e) {
       throw ServerFailure(e.message);
@@ -79,14 +86,19 @@ class StoresRemoteDataSourceImpl implements StoresRemoteDataSource {
 
       return ApiResponseParser.requireData(
         response,
-        parser: (data) => ShopDetails.fromJson(
-          data is Map<String, dynamic> ? data : Map<String, dynamic>.from(data as Map),
+        parser: (data) => ShopDetailsModel.fromJson(
+          data is Map<String, dynamic>
+              ? data
+              : Map<String, dynamic>.from(data as Map),
         ),
         fallbackMessage: 'Invalid shop details response',
       );
     } on DioException catch (e) {
       throw ServerFailure(
-        ApiResponseParser.exceptionFromDio(e, fallbackMessage: 'Failed to load shop details').message,
+        ApiResponseParser.exceptionFromDio(
+          e,
+          fallbackMessage: 'Failed to load shop details',
+        ).message,
       );
     } on ApiException catch (e) {
       throw ServerFailure(e.message);
@@ -96,7 +108,11 @@ class StoresRemoteDataSourceImpl implements StoresRemoteDataSource {
   }
 
   @override
-  Future<ShopProductsResponse> getShopProducts(String slug, {int page = 1, String? sort}) async {
+  Future<ShopProductsResponse> getShopProducts(
+    String slug, {
+    int page = 1,
+    String? sort,
+  }) async {
     try {
       final queryParams = {
         'page': page,
@@ -120,7 +136,10 @@ class StoresRemoteDataSourceImpl implements StoresRemoteDataSource {
       return ShopProductsResponse.fromJson(body);
     } on DioException catch (e) {
       throw ServerFailure(
-        ApiResponseParser.exceptionFromDio(e, fallbackMessage: 'Failed to load shop products').message,
+        ApiResponseParser.exceptionFromDio(
+          e,
+          fallbackMessage: 'Failed to load shop products',
+        ).message,
       );
     } on ApiException catch (e) {
       throw ServerFailure(e.message);
@@ -134,4 +153,3 @@ class StoresRemoteDataSourceImpl implements StoresRemoteDataSource {
     return false;
   }
 }
-

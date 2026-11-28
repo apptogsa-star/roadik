@@ -18,7 +18,7 @@ import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/features/auth/data/models/auth_challenge.dart';
 import 'package:roadik/features/auth/data/models/login_success.dart';
 import 'package:roadik/features/auth/data/models/user_model.dart';
-import 'package:roadik/features/auth/domin/repositories/auth_repository.dart';
+import 'package:roadik/features/auth/domain/repositories/auth_repository.dart';
 import 'package:roadik/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:roadik/features/auth/presentation/cubit/auth_state.dart';
 import 'package:roadik/features/auth/presentation/pages/login_screen.dart';
@@ -141,9 +141,9 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text(AppStrings.email), findsWidgets);
-    expect(find.text(AppStrings.loginWithGoogle), findsOneWidget);
-    expect(find.text(AppStrings.whatsapp), findsNothing);
+    expect(find.text(AppStringsCatalog01.email), findsWidgets);
+    expect(find.text(AppStringsCatalog05.loginWithGoogle), findsOneWidget);
+    expect(find.text(AppStringsCatalog09.whatsapp), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -176,7 +176,7 @@ void main() {
     await cubit.requestOtp(const AuthChallenge.email('demo@example.com'));
     await tester.pump();
 
-    expect(find.text(AppStrings.loginWithGoogle), findsOneWidget);
+    expect(find.text(AppStringsCatalog05.loginWithGoogle), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

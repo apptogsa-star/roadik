@@ -17,6 +17,7 @@ import 'billing_api.dart';
 import 'billing_checkout_flow.dart';
 import 'billing_hosted_checkout_screen.dart';
 
+
 enum LiveBillingTab { subscription, plans, payments, reelBoost }
 
 class LiveBillingScreen extends StatefulWidget {
@@ -58,6 +59,9 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
+
+  @override
+  Widget build(BuildContext context) => _buildBillingPage();
 
   Future<void> _load({bool next = false}) async {
     if (_working) return;
@@ -107,12 +111,12 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
     if (error is ApiException) {
       return [
         error.message,
-        if (error.upgradeHint) AppStrings.viewPlans.tr(context),
+        if (error.upgradeHint) AppStringsCatalog07.viewPlans.tr(context),
       ].join('\n');
     }
     if (error is FormatException) return error.message;
     if (error is StateError) return error.message;
-    return AppStrings.unableLoadBilling.tr(context);
+    return AppStringsCatalog08.unableLoadBilling.tr(context);
   }
 
   void _select(LiveBillingTab tab) {
@@ -156,11 +160,11 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
           _subscription = outcome!.subscription;
           _notice = outcome.message.isNotEmpty
               ? outcome.message
-              : AppStrings.subscriptionUpdated.tr(context);
+              : AppStringsCatalog08.subscriptionUpdated.tr(context);
         } else {
           _notice = outcome?.message.isNotEmpty == true
               ? outcome!.message
-              : AppStrings.paymentPendingRefresh.tr(context);
+              : AppStringsCatalog08.paymentPendingRefresh.tr(context);
         }
       });
     } catch (error) {
@@ -185,15 +189,55 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
           TextButton(
             key: const ValueKey('billing-retry'),
             onPressed: _load,
-            child: Text(AppStrings.retry.tr(context)),
+            child: Text(AppStringsCatalog04.retry.tr(context)),
           ),
         ],
       ),
     ),
   );
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _detailCard(String title, List<String> lines) => _surface(
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
+        ),
+        for (final line in lines)
+          if (line.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(line, style: const TextStyle(color: Colors.white70)),
+          ],
+      ],
+    ),
+  );
+
+  Widget _surface(Widget child) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: AppColors.roadikCardDark,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: child,
+  );
+
+  List<String> _pairs(Map<String, dynamic> data) => data.entries
+      .where(
+        (entry) =>
+            entry.value != null && entry.value is! Map && entry.value is! List,
+      )
+      .map((entry) => '${entry.key.replaceAll('_', ' ')}: ${entry.value}')
+      .toList();
+
+  // ─── Merged from live_billing_page.part.dart ───
+
+  Widget _buildBillingPage() {
     final hasContent = switch (_tab) {
       LiveBillingTab.plans => _catalog != null,
       LiveBillingTab.subscription => _subscription != null,
@@ -204,94 +248,100 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: MainAppbar(
-        title: AppStrings.plansTitle.tr(context),
+        title: AppStringsCatalog07.plansTitle.tr(context),
         backBtn: Navigator.canPop(context),
         showBottomBorder: true,
       ),
       body: !AppPreferences().isLoggedIn && widget.api == null
           ? RoadikGuestPlaceholder(
               icon: Icons.credit_card_rounded,
-              title: AppStrings.plansTitle.tr(context),
-              message: AppStrings.guestBillingNotice.tr(context),
+              title: AppStringsCatalog07.plansTitle.tr(context),
+              message: AppStringsCatalog10.guestBillingNotice.tr(context),
               onLoggedIn: _load,
             )
           : Column(
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                _tabButton(
-                  LiveBillingTab.subscription,
-                  AppStrings.subscription.tr(context),
-                ),
-                _tabButton(LiveBillingTab.plans, AppStrings.plans.tr(context)),
-                _tabButton(
-                  LiveBillingTab.payments,
-                  AppStrings.payments.tr(context),
-                ),
-                if (widget.reelId != null)
-                  _tabButton(
-                    LiveBillingTab.reelBoost,
-                    AppStrings.reelBoost.tr(context),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _tabButton(
+                        LiveBillingTab.subscription,
+                        AppStringsCatalog08.subscription.tr(context),
+                      ),
+                      _tabButton(
+                        LiveBillingTab.plans,
+                        AppStringsCatalog08.plans.tr(context),
+                      ),
+                      _tabButton(
+                        LiveBillingTab.payments,
+                        AppStringsCatalog08.payments.tr(context),
+                      ),
+                      if (widget.reelId != null)
+                        _tabButton(
+                          LiveBillingTab.reelBoost,
+                          AppStringsCatalog08.reelBoost.tr(context),
+                        ),
+                    ],
                   ),
-              ],
-            ),
-          ),
-          if (_notice != null)
-            Container(
-              width: double.infinity,
-              margin: EdgeInsets.fromLTRB(16, 4, 16, 0),
-              padding: EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.roadikCardDark,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                _notice!,
-                style: const TextStyle(color: Colors.white),
-              ),
-            ),
-          Expanded(
-            child: _loading && !hasContent
-                ? _buildShimmerLoading()
-                : _error != null && !hasContent
-                ? _errorView()
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView(
-                      padding: EdgeInsets.fromLTRB(16, 12, 16, 28),
-                      children: [
-                        if (_error != null) _errorView(),
-                        switch (_tab) {
-                          LiveBillingTab.subscription => _subscriptionView(),
-                          LiveBillingTab.plans => _plans(),
-                          LiveBillingTab.payments => _paymentsView(),
-                          LiveBillingTab.reelBoost => _boostView(),
-                        },
-                        if (_loading)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            child: Shimmer.fromColors(
-                              baseColor: const Color(0xFF141720),
-                              highlightColor: const Color(0xFF262C3A),
-                              child: Container(
-                                height: 72,
-                                decoration: BoxDecoration(
-                                  color: Colors.black,
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
+                ),
+                if (_notice != null)
+                  Container(
+                    width: double.infinity,
+                    margin: EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    padding: EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.roadikCardDark,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      _notice!,
+                      style: const TextStyle(color: Colors.white),
                     ),
                   ),
-          ),
-        ],
-      ),
+                Expanded(
+                  child: _loading && !hasContent
+                      ? _buildShimmerLoading()
+                      : _error != null && !hasContent
+                      ? _errorView()
+                      : RefreshIndicator(
+                          onRefresh: _load,
+                          child: ListView(
+                            padding: EdgeInsets.fromLTRB(16, 12, 16, 28),
+                            children: [
+                              if (_error != null) _errorView(),
+                              switch (_tab) {
+                                LiveBillingTab.subscription =>
+                                  _subscriptionView(),
+                                LiveBillingTab.plans => _plans(),
+                                LiveBillingTab.payments => _paymentsView(),
+                                LiveBillingTab.reelBoost => _boostView(),
+                              },
+                              if (_loading)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 16,
+                                  ),
+                                  child: Shimmer.fromColors(
+                                    baseColor: const Color(0xFF141720),
+                                    highlightColor: const Color(0xFF262C3A),
+                                    child: Container(
+                                      height: 72,
+                                      decoration: BoxDecoration(
+                                        color: Colors.black,
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                ),
+              ],
+            ),
     );
   }
 
@@ -305,10 +355,14 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
           duration: const Duration(milliseconds: 200),
           padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.roadikYellow : const Color(0xFF141720),
+            color: isSelected
+                ? AppColors.roadikYellow
+                : const Color(0xFF141720),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isSelected ? AppColors.roadikYellow : const Color(0xFF262C3A),
+              color: isSelected
+                  ? AppColors.roadikYellow
+                  : const Color(0xFF262C3A),
               width: 1,
             ),
           ),
@@ -325,23 +379,25 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
     );
   }
 
+  // ─── Merged from live_billing_plans.part.dart ───
+
   Widget _plans() {
     final catalog = _catalog;
     if (catalog == null) return const SizedBox.shrink();
     if (!catalog.enabled) {
-      return _EmptyBilling(AppStrings.billingUnavailable.tr(context));
+      return _EmptyBilling(AppStringsCatalog08.billingUnavailable.tr(context));
     }
     if (catalog.sections.isEmpty ||
         catalog.sections.every((section) => section.plans.isEmpty)) {
-      return _EmptyBilling(AppStrings.noPlansAvailable.tr(context));
+      return _EmptyBilling(AppStringsCatalog08.noPlansAvailable.tr(context));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           (catalog.isCommercial
-                  ? AppStrings.plansForBusiness
-                  : AppStrings.plansForAccount)
+                  ? AppStringsCatalog08.plansForBusiness
+                  : AppStringsCatalog08.plansForAccount)
               .tr(context),
           style: Theme.of(
             context,
@@ -380,7 +436,7 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
         ],
         if (catalog.activeAccountBoost.isNotEmpty)
           _detailCard(
-            AppStrings.activeAccountBoost.tr(context),
+            AppStringsCatalog08.activeAccountBoost.tr(context),
             _pairs(catalog.activeAccountBoost),
           ),
       ],
@@ -429,19 +485,29 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
               ),
               if (current)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.roadikYellow.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.roadikYellow, width: 1.0),
+                    border: Border.all(
+                      color: AppColors.roadikYellow,
+                      width: 1.0,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.check_circle_rounded, size: 13, color: AppColors.roadikYellow),
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        size: 13,
+                        color: AppColors.roadikYellow,
+                      ),
                       const SizedBox(width: 4),
                       Text(
-                        AppStrings.current.tr(context),
+                        AppStringsCatalog08.current.tr(context),
                         style: const TextStyle(
                           color: AppColors.roadikYellow,
                           fontWeight: FontWeight.bold,
@@ -485,7 +551,11 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                   Expanded(
                     child: Text(
                       feature,
-                      style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.3),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                        height: 1.3,
+                      ),
                     ),
                   ),
                 ],
@@ -503,13 +573,18 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.roadikYellow,
                   foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 child: Text(
                   _working
-                      ? AppStrings.startingCheckout.tr(context)
-                      : AppStrings.choosePlan.tr(context),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ? AppStringsCatalog08.startingCheckout.tr(context)
+                      : AppStringsCatalog08.choosePlan.tr(context),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
                 ),
               ),
             ),
@@ -518,6 +593,8 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
       ),
     ),
   );
+
+  // ─── Merged from live_billing_subscription.part.dart ───
 
   Widget _subscriptionView() {
     final subscription = _subscription;
@@ -573,8 +650,14 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
     bool isAr,
   ) {
     final used = int.tryParse(slots['used']?.toString() ?? '') ?? 0;
-    final limit = int.tryParse(slots['limit']?.toString() ?? slots['total']?.toString() ?? '') ?? 3;
-    final remaining = int.tryParse(slots['remaining']?.toString() ?? '') ?? (limit - used).clamp(0, limit);
+    final limit =
+        int.tryParse(
+          slots['limit']?.toString() ?? slots['total']?.toString() ?? '',
+        ) ??
+        3;
+    final remaining =
+        int.tryParse(slots['remaining']?.toString() ?? '') ??
+        (limit - used).clamp(0, limit);
     final ratio = limit > 0 ? (used / limit).clamp(0.0, 1.0) : 0.0;
 
     return Container(
@@ -612,7 +695,7 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      AppStrings.listingBoostSlots.tr(context),
+                      AppStringsCatalog08.listingBoostSlots.tr(context),
                       style: TextStyle(
                         color: isDark ? Colors.white : Colors.black87,
                         fontWeight: FontWeight.bold,
@@ -630,10 +713,14 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                 ),
               ),
               OutlinedButton(
-                onPressed: () => Navigator.pushNamed(context, AppRoutes.myReels),
+                onPressed: () =>
+                    Navigator.pushNamed(context, AppRoutes.myReels),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.roadikYellow,
-                  side: const BorderSide(color: AppColors.roadikYellow, width: 1),
+                  side: const BorderSide(
+                    color: AppColors.roadikYellow,
+                    width: 1,
+                  ),
                   padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   visualDensity: VisualDensity.compact,
                   shape: RoundedRectangleBorder(
@@ -664,7 +751,9 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
             child: LinearProgressIndicator(
               value: ratio,
               minHeight: 6,
-              backgroundColor: isDark ? const Color(0xFF262C3A) : Colors.grey.shade200,
+              backgroundColor: isDark
+                  ? const Color(0xFF262C3A)
+                  : Colors.grey.shade200,
               valueColor: const AlwaysStoppedAnimation(AppColors.roadikYellow),
             ),
           ),
@@ -672,6 +761,8 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
       ),
     );
   }
+
+  // ─── Merged from live_billing_current_plan.part.dart ───
 
   Widget _buildCurrentPlanCard(
     BillingSubscription subscription,
@@ -683,7 +774,8 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
       effectivePlan,
       fallback: isAr ? 'باقة الأعمال المضمّنة' : 'Included Business Plan',
     );
-    final renewsAt = subscription.activeSubscription['renewal_date'] ??
+    final renewsAt =
+        subscription.activeSubscription['renewal_date'] ??
         subscription.activeSubscription['renews_at'] ??
         effectivePlan?['renewal_date'] ??
         effectivePlan?['renews_at'];
@@ -736,7 +828,7 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        AppStrings.includedPlan.tr(context),
+                        AppStringsCatalog07.includedPlan.tr(context),
                         style: TextStyle(
                           color: const Color(0xFF22C55E),
                           fontSize: 10.5,
@@ -856,6 +948,8 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
     );
   }
 
+  // ─── Merged from live_billing_usage.part.dart ───
+
   Widget _buildUsageMetricsGrid(
     BillingSubscription subscription,
     bool isDark,
@@ -877,7 +971,9 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                   color: isDark ? const Color(0xFF141720) : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: isDark ? const Color(0xFF262C3A) : Colors.grey.shade200,
+                    color: isDark
+                        ? const Color(0xFF262C3A)
+                        : Colors.grey.shade200,
                   ),
                 ),
                 child: Column(
@@ -911,7 +1007,9 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                   color: isDark ? const Color(0xFF141720) : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: isDark ? const Color(0xFF262C3A) : Colors.grey.shade200,
+                    color: isDark
+                        ? const Color(0xFF262C3A)
+                        : Colors.grey.shade200,
                   ),
                 ),
                 child: Column(
@@ -958,7 +1056,11 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.verified_rounded, size: 14, color: const Color(0xFFA78BFA)),
+                  Icon(
+                    Icons.verified_rounded,
+                    size: 14,
+                    color: const Color(0xFFA78BFA),
+                  ),
                   SizedBox(width: 5),
                   Text(
                     isAr ? 'شارة التوثيق' : 'Verified Badge',
@@ -983,7 +1085,11 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.dashboard_customize_outlined, size: 14, color: const Color(0xFF38BDF8)),
+                  Icon(
+                    Icons.dashboard_customize_outlined,
+                    size: 14,
+                    color: const Color(0xFF38BDF8),
+                  ),
                   SizedBox(width: 5),
                   Text(
                     isAr ? 'لوحة تحكم متقدمة' : 'Advanced Dashboard',
@@ -1050,11 +1156,13 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
     );
   }
 
+  // ─── Merged from live_billing_payments.part.dart ───
+
   Widget _paymentsView() {
     final payments = _payments;
     if (payments == null) return const SizedBox.shrink();
     if (payments.items.isEmpty) {
-      return _EmptyBilling(AppStrings.noPayments.tr(context));
+      return _EmptyBilling(AppStringsCatalog08.noPayments.tr(context));
     }
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
@@ -1088,7 +1196,8 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: payment.status.toLowerCase() == 'paid' ||
+                        color:
+                            payment.status.toLowerCase() == 'paid' ||
                                 payment.status.toLowerCase() == 'completed'
                             ? const Color(0xFF22C55E).withValues(alpha: 0.15)
                             : Colors.amber.withValues(alpha: 0.15),
@@ -1097,7 +1206,8 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                       child: Text(
                         payment.status,
                         style: TextStyle(
-                          color: payment.status.toLowerCase() == 'paid' ||
+                          color:
+                              payment.status.toLowerCase() == 'paid' ||
                                   payment.status.toLowerCase() == 'completed'
                               ? const Color(0xFF22C55E)
                               : Colors.amber,
@@ -1122,18 +1232,32 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                   Row(
                     children: [
                       if (payment.reel != null) ...[
-                        Icon(Icons.movie_outlined, size: 13, color: Colors.white54),
+                        Icon(
+                          Icons.movie_outlined,
+                          size: 13,
+                          color: Colors.white54,
+                        ),
                         SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            _label(payment.reel!, fallback: AppStrings.reels.tr(context)),
-                            style: TextStyle(color: Colors.white54, fontSize: 11.5),
+                            _label(
+                              payment.reel!,
+                              fallback: AppStringsCatalog01.reels.tr(context),
+                            ),
+                            style: TextStyle(
+                              color: Colors.white54,
+                              fontSize: 11.5,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                       if (payment.date != null) ...[
-                        Icon(Icons.access_time_rounded, size: 12, color: Colors.white38),
+                        Icon(
+                          Icons.access_time_rounded,
+                          size: 12,
+                          color: Colors.white38,
+                        ),
                         SizedBox(width: 4),
                         Text(
                           payment.date!,
@@ -1149,7 +1273,7 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
         if (payments.hasMore)
           TextButton(
             onPressed: _loading ? null : () => _load(next: true),
-            child: Text(AppStrings.morePayments.tr(context)),
+            child: Text(AppStringsCatalog08.morePayments.tr(context)),
           ),
       ],
     );
@@ -1206,20 +1330,22 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
     );
   }
 
+  // ─── Merged from live_billing_boost.part.dart ───
+
   Widget _boostView() {
     final offers = _boostOffers;
     if (offers == null) return const SizedBox.shrink();
     if (!offers.enabled) {
-      return _EmptyBilling(AppStrings.billingUnavailable.tr(context));
+      return _EmptyBilling(AppStringsCatalog08.billingUnavailable.tr(context));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!offers.canPurchase || offers.slots['at_limit'] == true)
-          _detailCard(AppStrings.boostUnavailable.tr(context), [
+          _detailCard(AppStringsCatalog08.boostUnavailable.tr(context), [
             if (offers.message.isNotEmpty) offers.message,
             if (offers.slots['at_limit'] == true)
-              AppStrings.boostSlotsFull.tr(context),
+              AppStringsCatalog08.boostSlotsFull.tr(context),
           ]),
         if (offers.canPurchase && offers.slots['at_limit'] != true) ...[
           for (final plan in offers.plans)
@@ -1240,50 +1366,11 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
     );
   }
 
-  Widget _detailCard(String title, List<String> lines) => _surface(
-    Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
-        ),
-        for (final line in lines)
-          if (line.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(line, style: const TextStyle(color: Colors.white70)),
-          ],
-      ],
-    ),
-  );
-
-  Widget _surface(Widget child) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: AppColors.roadikCardDark,
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: child,
-  );
-
   String _label(Map<String, dynamic>? data, {required String fallback}) {
     if (data == null) return fallback;
     return (data['name'] ?? data['title'] ?? data['label'] ?? fallback)
         .toString();
   }
-
-  List<String> _pairs(Map<String, dynamic> data) => data.entries
-      .where(
-        (entry) =>
-            entry.value != null && entry.value is! Map && entry.value is! List,
-      )
-      .map((entry) => '${entry.key.replaceAll('_', ' ')}: ${entry.value}')
-      .toList();
 
   List<String> _valueLines(dynamic data) {
     if (data is Map) return _pairs(Map<String, dynamic>.from(data));

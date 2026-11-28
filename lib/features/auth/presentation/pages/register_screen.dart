@@ -36,7 +36,7 @@ class RegisterScreen extends StatelessWidget {
         leading: canPop
             ? IconButton(
                 onPressed: () => Navigator.maybePop(context),
-                tooltip: AppStrings.back.tr(context),
+                tooltip: AppStringsCatalog07.back.tr(context),
                 padding: EdgeInsets.zero,
                 icon: Container(
                   padding: EdgeInsets.all(8.r),
@@ -157,7 +157,7 @@ class RegisterScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              AppStrings.startAccountAsCustomer.tr(context),
+                              AppStringsCatalog09.startAccountAsCustomer.tr(context),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: Colors.white,
@@ -182,7 +182,7 @@ class RegisterScreen extends StatelessWidget {
                                   ),
                                 ),
                                 child: Text(
-                                  AppStrings.continueWithEmail.tr(context),
+                                  AppStringsCatalog09.continueWithEmail.tr(context),
                                   style: TextStyle(
                                     fontSize: 14.sp,
                                     fontWeight: FontWeight.bold,
@@ -198,7 +198,7 @@ class RegisterScreen extends StatelessWidget {
                               ),
                             ] else ...[
                               Text(
-                                AppStrings.accountCreationUnavailable.tr(context),
+                                AppStringsCatalog09.accountCreationUnavailable.tr(context),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: const Color(0xFF8E95A5),

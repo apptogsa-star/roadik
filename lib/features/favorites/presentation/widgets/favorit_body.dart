@@ -28,7 +28,7 @@ class FavoritesBody extends StatelessWidget {
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () => context.read<FavoritesCubit>().loadFavorites(),
-                  child: Text(AppStrings.reLoading.tr(context)),
+                  child: Text(AppStringsCatalog03.reLoading.tr(context)),
                 ),
               ],
             ),
@@ -44,7 +44,7 @@ class FavoritesBody extends StatelessWidget {
                   Icon(Icons.favorite_border, size: 64, color: Theme.of(context).hintColor),
                   const SizedBox(height: 16),
                   Text(
-                    AppStrings.noFavoritesYet.tr(context),
+                    AppStringsCatalog04.noFavoritesYet.tr(context),
                     style: context.text.titleMedium,
                   ),
                 ],
@@ -61,7 +61,7 @@ class FavoritesBody extends StatelessWidget {
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: context.horizontalPadding, vertical: 16.0),
                     child: Text(
-                      AppStrings.theMostFav.tr(context),
+                      AppStringsCatalog02.theMostFav.tr(context),
                       style: context.text.titleLarge,
                     ),
                   ),

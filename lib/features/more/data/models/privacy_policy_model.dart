@@ -1,7 +1,11 @@
+import 'package:roadik/features/more/domain/entities/privacy_policy.dart';
+
+export 'package:roadik/features/more/domain/entities/privacy_policy.dart';
+
 class PrivacyResponse {
   final bool status;
   final String message;
-  final List<PrivacyPolicyModel> data;
+  final List<PrivacyPolicy> data;
 
   PrivacyResponse({
     required this.status,
@@ -10,8 +14,11 @@ class PrivacyResponse {
   });
 
   factory PrivacyResponse.fromJson(Map<String, dynamic> json) {
-    final data = json['data'] is Map<String, dynamic> ? json['data'] as Map<String, dynamic> : json;
-    final rawPolicies = data['privacy_policies'] ??
+    final data = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : json;
+    final rawPolicies =
+        data['privacy_policies'] ??
         data['privacy_policy'] ??
         data['privacy'] ??
         data['terms'] ??
@@ -25,37 +32,33 @@ class PrivacyResponse {
     );
   }
 
-  static List<PrivacyPolicyModel> _parsePolicies(dynamic rawPolicies) {
+  static List<PrivacyPolicy> _parsePolicies(dynamic rawPolicies) {
     if (rawPolicies is List) {
       return rawPolicies
-          .map((x) => PrivacyPolicyModel.fromJson(Map<String, dynamic>.from(x as Map)))
+          .map(
+            (x) => PrivacyPolicyModel.fromJson(
+              Map<String, dynamic>.from(x as Map),
+            ),
+          )
           .toList();
     }
     if (rawPolicies is String && rawPolicies.trim().isNotEmpty) {
-      return [
-        PrivacyPolicyModel(id: 0, title: '', description: rawPolicies),
-      ];
+      return [PrivacyPolicy(id: 0, title: '', description: rawPolicies)];
     }
     return const [];
   }
 }
 
 class PrivacyPolicyModel {
-  final int id;
-  final String title;
-  final String description;
-
-  PrivacyPolicyModel({
-    required this.id,
-    required this.title,
-    required this.description,
-  });
-
-  factory PrivacyPolicyModel.fromJson(Map<String, dynamic> json) {
-    return PrivacyPolicyModel(
+  static PrivacyPolicy fromJson(Map<String, dynamic> json) {
+    return PrivacyPolicy(
       id: json['id'] ?? 0,
       title: json['title']?.toString() ?? json['name']?.toString() ?? '',
-      description: json['description']?.toString() ?? json['content']?.toString() ?? json['body']?.toString() ?? '',
+      description:
+          json['description']?.toString() ??
+          json['content']?.toString() ??
+          json['body']?.toString() ??
+          '',
     );
   }
 }

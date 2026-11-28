@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:roadik/features/stores/data/models/store_model.dart';
+import 'package:roadik/features/stores/domain/entities/store_collection.dart';
+import 'package:roadik/features/stores/domain/entities/store.dart';
 import '../../domain/repositories/stores_repository.dart';
 
 abstract class ShopsState extends Equatable {
@@ -19,7 +20,7 @@ class ShopsLoading extends ShopsState {
 }
 
 class ShopsLoaded extends ShopsState {
-  final Stores stores;
+  final StoreCollection stores;
   const ShopsLoaded(this.stores);
   @override
   List<Object?> get props => [stores];
@@ -62,17 +63,20 @@ class ShopsCubit extends Cubit<ShopsState> {
         _isFetching = false;
         _allShops.addAll(stores.data);
         _currentPage++;
-        emit(ShopsLoaded(Stores(
-          currentPage: stores.currentPage,
-          data: List.from(_allShops),
-          lastPage: stores.lastPage,
-          perPage: stores.perPage,
-          total: stores.total,
-          nextPageUrl: stores.nextPageUrl,
-          prevPageUrl: stores.prevPageUrl,
-        )));
+        emit(
+          ShopsLoaded(
+            StoreCollection(
+              currentPage: stores.currentPage,
+              data: List.from(_allShops),
+              lastPage: stores.lastPage,
+              perPage: stores.perPage,
+              total: stores.total,
+              nextPageUrl: stores.nextPageUrl,
+              prevPageUrl: stores.prevPageUrl,
+            ),
+          ),
+        );
       },
     );
   }
 }
-

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
@@ -36,7 +37,9 @@ void main() async {
   );
 
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
   } catch (error) {
     debugPrint('Firebase initialization unavailable: $error');
   }
@@ -70,6 +73,7 @@ void main() async {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
+
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
@@ -97,7 +101,7 @@ class MyApp extends StatelessWidget {
                     title:
                         AppBootstrapService.instance.settings.appName.isNotEmpty
                         ? AppBootstrapService.instance.settings.appName
-                        : AppStrings.appName,
+                        : AppStringsCatalog01.appName,
                     debugShowCheckedModeBanner: false,
                     themeMode: themeMode,
                     locale: locale,

@@ -1,4 +1,4 @@
-import 'package:roadik/features/categories/data/models/categories_model.dart';
+import 'package:roadik/features/categories/domain/entities/category.dart';
 import 'package:roadik/features/home/data/models/banners_model.dart';
 import 'package:roadik/features/stores/data/models/store_model.dart';
 import 'package:roadik/core/app_config/models/home_contract.dart';
@@ -71,7 +71,9 @@ class HomeResponse {
         .toList();
     final storeList = <Store>[];
     for (final section in storeSections) {
-      storeList.addAll(section.items.map((item) => Store.fromJson(item.raw)));
+      storeList.addAll(
+        section.items.map((item) => StoreModel.fromJson(item.raw)),
+      );
     }
 
     return HomeResponse(

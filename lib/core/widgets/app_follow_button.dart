@@ -40,7 +40,7 @@ class AppFollowButton extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(
-              isFollowing ? AppStrings.following.tr(context) : AppStrings.follow.tr(context),
+              isFollowing ? AppStringsCatalog06.following.tr(context) : AppStringsCatalog06.follow.tr(context),
               style: context.text.labelLarge?.copyWith(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,

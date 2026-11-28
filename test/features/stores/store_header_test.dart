@@ -19,18 +19,13 @@ Widget _buildTestApp(ShopDetails store) {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        supportedLocales: const [
-          Locale('ar'),
-          Locale('en'),
-        ],
+        supportedLocales: const [Locale('ar'), Locale('en')],
         locale: const Locale('ar'),
         theme: ThemeData(
           useMaterial3: false,
           splashFactory: NoSplash.splashFactory,
         ),
-        home: Scaffold(
-          body: StoreHeader(store: store),
-        ),
+        home: Scaffold(body: StoreHeader(store: store)),
       );
     },
   );
@@ -43,10 +38,10 @@ void main() {
     id: 42,
     providerId: 10,
     categoryId: 2,
-    name: 'الأهرام للسيارات',
+    name: 'ط§ظ„ط£ظ‡ط±ط§ظ… ظ„ظ„ط³ظٹط§ط±ط§طھ',
     views: 120,
     slug: 'al-ahram-auto',
-    description: 'معرض سيارات وصيانة معتمدة',
+    description: 'ظ…ط¹ط±ط¶ ط³ظٹط§ط±ط§طھ ظˆطµظٹط§ظ†ط© ظ…ط¹طھظ…ط¯ط©',
     status: 'active',
     isActive: true,
     deliveryPrice: '0',
@@ -56,55 +51,57 @@ void main() {
     isFollowing: false,
   );
 
-  testWidgets('store header share button opens share sheet and copies store URL',
-      (tester) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 2.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
+  testWidgets(
+    'store header share button opens share sheet and copies store URL',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
 
-    String? copiedText;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copiedText =
-              (call.arguments as Map<Object?, Object?>)['text'] as String?;
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      String? copiedText;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
-        null,
-      ),
-    );
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copiedText =
+                (call.arguments as Map<Object?, Object?>)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
 
-    await tester.pumpWidget(_buildTestApp(mockStore));
-    await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpWidget(_buildTestApp(mockStore));
+      await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.byKey(const ValueKey('store-share-button')), findsOneWidget);
+      expect(find.byKey(const ValueKey('store-share-button')), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('store-share-button')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byKey(const ValueKey('store-share-button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('مشاركة المتجر'), findsOneWidget);
-    expect(find.text('نسخ الرابط'), findsOneWidget);
-    expect(
-      find.text('https://www.goroadik.com/stores/al-ahram-auto'),
-      findsOneWidget,
-    );
+      expect(find.text('مشاركة النشاط التجاري'), findsOneWidget);
+      expect(find.text('نسخ الرابط'), findsOneWidget);
+      expect(
+        find.text('https://www.goroadik.com/stores/al-ahram-auto'),
+        findsOneWidget,
+      );
 
-    await tester.tap(find.byKey(const ValueKey('copy-store-link')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byKey(const ValueKey('copy-store-link')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
 
-    expect(copiedText, 'https://www.goroadik.com/stores/al-ahram-auto');
-    expect(find.text('تم نسخ رابط النشاط التجاري'), findsOneWidget);
-  });
+      expect(copiedText, 'https://www.goroadik.com/stores/al-ahram-auto');
+      expect(find.text('تم نسخ رابط النشاط التجاري'), findsOneWidget);
+    },
+  );
 }

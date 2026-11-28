@@ -11,7 +11,7 @@ class MoreRepositoryImpl implements MoreRepository {
   MoreRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<Either<Failure, List<FAQModel>>> getFaqs() async {
+  Future<Either<Failure, List<FAQ>>> getFaqs() async {
     try {
       final faqs = await remoteDataSource.getFaqs();
       return Right(faqs);
@@ -24,7 +24,7 @@ class MoreRepositoryImpl implements MoreRepository {
   }
 
   @override
-  Future<Either<Failure, List<PrivacyPolicyModel>>> getPrivacies() async {
+  Future<Either<Failure, List<PrivacyPolicy>>> getPrivacies() async {
     try {
       final policies = await remoteDataSource.getPrivacies();
       return Right(policies);

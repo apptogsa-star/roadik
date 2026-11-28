@@ -38,7 +38,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: MainAppbar(
-            title: state.productDetails?.name ?? AppStrings.detailsTitle.tr(context),
+            title: state.productDetails?.name ?? AppStringsCatalog05.detailsTitle.tr(context),
           ),
           body: _buildBody(state),
         );
@@ -86,7 +86,7 @@ class _ProductDetailsBodyState extends State<_ProductDetailsBody> {
         }
 
         final sellerName =
-            widget.product.shop?.name ?? AppStrings.merchant.tr(context);
+            widget.product.shop?.name ?? AppStringsCatalog10.merchant.tr(context);
         final targetRef = widget.product.shop?.slug.isNotEmpty == true
             ? widget.product.shop!.slug
             : widget.product.slug;
@@ -104,7 +104,7 @@ class _ProductDetailsBodyState extends State<_ProductDetailsBody> {
               targetType: LeadTargetType.seller,
               targetReference: targetRef,
               counterpartyName: sellerName,
-              contextLabel: '${AppStrings.inquiryAboutProduct.tr(context)}: ${widget.product.name}',
+              contextLabel: '${AppStringsCatalog10.inquiryAboutProduct.tr(context)}: ${widget.product.name}',
             );
           },
           onCall: () {
@@ -115,7 +115,7 @@ class _ProductDetailsBodyState extends State<_ProductDetailsBody> {
               targetReference: targetRef,
               phoneUrl: 'tel:01000000000',
               counterpartyName: sellerName,
-              contextLabel: '${AppStrings.callAboutProduct.tr(context)}: ${widget.product.name}',
+              contextLabel: '${AppStringsCatalog10.callAboutProduct.tr(context)}: ${widget.product.name}',
             );
           },
         );

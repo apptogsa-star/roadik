@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 
 import 'api_envelope.dart';
@@ -53,9 +55,42 @@ class ApiResponseParser {
   }) {
     final response = error.response;
     final payload = _asMap(response?.data);
+    final serverMessage = payload['message']?.toString();
+
+    String resolvedMessage;
+    if (serverMessage != null && serverMessage.trim().isNotEmpty) {
+      resolvedMessage = serverMessage;
+    } else {
+      switch (error.type) {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          resolvedMessage = 'انتهت مهلة الاتصال بالخادم، يرجى المحاولة مرة أخرى';
+          break;
+        case DioExceptionType.connectionError:
+          resolvedMessage =
+              'تعذر الاتصال بالخادم، يرجى التحقق من اتصالك بالإنترنت';
+          break;
+        case DioExceptionType.cancel:
+          resolvedMessage = 'تم إلغاء الطلب';
+          break;
+        default:
+          final rawMsg = error.message ?? '';
+          if (error.error is SocketException ||
+              rawMsg.contains('SocketException') ||
+              rawMsg.contains('Failed host lookup') ||
+              rawMsg.contains('Network is unreachable')) {
+            resolvedMessage =
+                'تعذر الاتصال بالخادم، يرجى التحقق من اتصالك بالإنترنت';
+          } else {
+            resolvedMessage = error.message ?? fallbackMessage;
+          }
+      }
+    }
+
     return ApiException(
       statusCode: response?.statusCode,
-      message: payload['message']?.toString() ?? error.message ?? fallbackMessage,
+      message: resolvedMessage,
       errors: payload['errors'],
       meta: payload['meta'] is Map
           ? Map<String, dynamic>.from(payload['meta'] as Map)

@@ -115,12 +115,13 @@ void main() {
     tester,
   ) async {
     final api = fakeApi((options) {
-      if (options.path == 'billing/plans')
+      if (options.path == 'billing/plans') {
         return {
           'billing': {'enabled': true},
           'sections': [],
         };
-      if (options.path == 'billing/subscription')
+      }
+      if (options.path == 'billing/subscription') {
         return {
           'on_included_plan': true,
           'effective_plan': {'name': 'Starter'},
@@ -129,6 +130,7 @@ void main() {
             'slots': {'used': 0, 'limit': 1},
           },
         };
+      }
       return {
         'data': [
           {
@@ -157,7 +159,7 @@ void main() {
   testWidgets('reel boost screen shows server purchase gate', (tester) async {
     final requests = <String>[];
     final api = fakeApi((options) {
-      if (options.path == 'billing/reels/3/boost/plans')
+      if (options.path == 'billing/reels/3/boost/plans') {
         return {
           'billing': {'enabled': true},
           'can_purchase': false,
@@ -167,6 +169,7 @@ void main() {
             {'slug': 'boost', 'name': 'Seven days'},
           ],
         };
+      }
       return {
         'billing': {'enabled': true},
         'sections': [],

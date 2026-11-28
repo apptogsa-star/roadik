@@ -56,7 +56,7 @@ class _AllStoresScreenState extends State<AllStoresScreen> {
                 // ─── Header Section ──────────────────────
                 SliverToBoxAdapter(
                   child: CategoryHeader(
-                    title: AppStrings.stores.tr(context),
+                    title: AppStringsCatalog01.stores.tr(context),
                     imageUrl: '', // Will use default placeholder in CategoryHeader
                   ),
                 ),

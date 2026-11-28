@@ -39,17 +39,17 @@ class AppStatusBadge extends StatelessWidget {
   String _translateStatus(BuildContext context, String status) {
     switch (status.toLowerCase()) {
       case 'confirmed':
-        return AppStrings.statusConfirmed.tr(context);
+        return AppStringsCatalog05.statusConfirmed.tr(context);
       case 'pending':
-        return AppStrings.statusPending.tr(context);
+        return AppStringsCatalog05.statusPending.tr(context);
       case 'cancelled':
-        return AppStrings.statusCancelled.tr(context);
+        return AppStringsCatalog05.statusCancelled.tr(context);
       case 'delivered':
-        return AppStrings.statusDelivered.tr(context);
+        return AppStringsCatalog05.statusDelivered.tr(context);
       case 'shipped':
-        return AppStrings.statusShipped.tr(context);
+        return AppStringsCatalog05.statusShipped.tr(context);
       default:
-        return AppStrings.statusUnknown.tr(context);
+        return AppStringsCatalog05.statusUnknown.tr(context);
     }
   }
 

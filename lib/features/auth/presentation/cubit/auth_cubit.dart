@@ -6,9 +6,9 @@ import '../../../../config/shared_preference/shared_preference.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/utils/app_strings.dart';
 import '../../../../core/network/fcm_service.dart';
-import '../../data/models/auth_challenge.dart';
-import '../../data/models/login_success.dart';
-import '../../domin/repositories/auth_repository.dart';
+import '../../domain/entities/auth_challenge.dart';
+import '../../domain/entities/login_result.dart';
+import '../../domain/repositories/auth_repository.dart';
 import 'auth_state.dart';
 
 class AuthCubit extends Cubit<AuthState> {
@@ -26,7 +26,7 @@ class AuthCubit extends Cubit<AuthState> {
   bool _rejectDuringCooldown() {
     final seconds = otpCooldownRemainingSeconds;
     if (seconds == 0) return false;
-    emit(AuthError(AppStrings.otpRateLimited, retryAfterSeconds: seconds));
+    emit(AuthError(AppStringsCatalog06.otpRateLimited, retryAfterSeconds: seconds));
     return true;
   }
 
@@ -85,7 +85,7 @@ class AuthCubit extends Cubit<AuthState> {
       (failure) {
         _recordRateLimit(failure);
         if (failure.message == 'invalid_otp') {
-          emit(const AuthError(AppStrings.invalidOtp));
+          emit(const AuthError(AppStringsCatalog01.invalidOtp));
         } else {
           emit(
             AuthError(
@@ -227,10 +227,10 @@ class AuthCubit extends Cubit<AuthState> {
     if (!methodRequest) return failure.message;
     if (failure is AuthFailure) {
       if (!challenge.isEmail && failure.statusCode == 503) {
-        return AppStrings.whatsappOtpUnavailable;
+        return AppStringsCatalog01.whatsappOtpUnavailable;
       }
       if (challenge.isEmail && failure.statusCode == 403) {
-        return AppStrings.emailOtpUnavailable;
+        return AppStringsCatalog01.emailOtpUnavailable;
       }
     }
     return failure.message;

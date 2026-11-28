@@ -100,7 +100,7 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
               index: 0,
               icon: Icons.grid_view_rounded,
               activeIcon: Icons.grid_view_rounded,
-              label: AppStrings.dashboard.tr(context),
+              label: AppStringsCatalog01.dashboard.tr(context),
             ),
 
             // 1: ريلاتي (Play Circle icon - Web Parity)
@@ -108,7 +108,7 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
               index: 1,
               icon: Icons.play_circle_outline_rounded,
               activeIcon: Icons.play_circle_rounded,
-              label: isAr ? 'ريلاتي' : AppStrings.myReels.tr(context),
+              label: isAr ? 'ريلاتي' : AppStringsCatalog02.myReels.tr(context),
             ),
 
             // 2: + (Center Round Add Button - Web Parity)
@@ -156,7 +156,7 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
               index: 4,
               icon: Icons.credit_card_outlined,
               activeIcon: Icons.credit_card_rounded,
-              label: AppStrings.plansTitle.tr(context),
+              label: AppStringsCatalog07.plansTitle.tr(context),
             ),
           ],
         ),

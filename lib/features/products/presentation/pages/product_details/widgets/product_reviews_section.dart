@@ -21,12 +21,12 @@ class ProductReviewsSection extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(AppStrings.reviewsLabel.tr(context), style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            Text(AppStringsCatalog05.reviewsLabel.tr(context), style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
             TextButton.icon(
               onPressed: () => _showAddReviewBottomSheet(context),
               icon: Icon(Icons.rate_review_outlined, color: AppColors.primary, size: 20.r),
               label: Text(
-                AppStrings.writeReviewBtnLabel.tr(context),
+                AppStringsCatalog06.writeReviewBtnLabel.tr(context),
                 style: context.text.labelLarge?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
               ),
             ),
@@ -53,7 +53,7 @@ class ProductReviewsSection extends StatelessWidget {
                 Text(avg.toStringAsFixed(1), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.sp)),
                 AppSizes.w(8),
                 Text(
-                  '( ${reviews.length} ${AppStrings.reviewCountSuffix.tr(context)} )',
+                  '( ${reviews.length} ${AppStringsCatalog05.reviewCountSuffix.tr(context)} )',
                   style: context.text.labelMedium?.copyWith(color: Theme.of(context).hintColor),
                 ),
               ],
@@ -68,7 +68,7 @@ class ProductReviewsSection extends StatelessWidget {
         else
           ...reviews.map((r) => _ReviewItem(
             name: (r.user?.name ?? '').isEmpty
-                ? AppStrings.anonymousUser.tr(context)
+                ? AppStringsCatalog06.anonymousUser.tr(context)
                 : r.user!.name,
             date: r.at,
             avatar: r.user?.avatar,
@@ -93,13 +93,13 @@ class ProductReviewsSection extends StatelessWidget {
           Icon(Icons.reviews_outlined, size: 48.r, color: AppColors.primary.withValues(alpha: 0.4)),
           AppSizes.h(16),
           Text(
-            AppStrings.noReviewsPlaceholderTitle.tr(context),
+            AppStringsCatalog06.noReviewsPlaceholderTitle.tr(context),
             style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
           ),
           AppSizes.h(8),
           Text(
-            AppStrings.noReviewsPlaceholderDesc.tr(context),
+            AppStringsCatalog06.noReviewsPlaceholderDesc.tr(context),
             style: context.text.bodySmall?.copyWith(color: Theme.of(context).hintColor),
             textAlign: TextAlign.center,
           ),

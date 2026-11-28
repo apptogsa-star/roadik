@@ -28,13 +28,20 @@ class CategoryRemoteDataSourceImpl implements CategoryRemoteDataSource {
 
       final envelope = ApiResponseParser.envelope<dynamic>(response);
       if (!envelope.status) {
-        throw ServerFailure(envelope.message.isNotEmpty ? envelope.message : 'Failed to load category details');
+        throw ServerFailure(
+          envelope.message.isNotEmpty
+              ? envelope.message
+              : 'Failed to load category details',
+        );
       }
 
-      return Category.fromJson(envelope.data as Map<String, dynamic>);
+      return CategoryModel.fromJson(envelope.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw ServerFailure(
-        ApiResponseParser.exceptionFromDio(e, fallbackMessage: 'Failed to load category details').message,
+        ApiResponseParser.exceptionFromDio(
+          e,
+          fallbackMessage: 'Failed to load category details',
+        ).message,
       );
     } catch (e) {
       if (e is Failure) rethrow;
@@ -55,7 +62,11 @@ class CategoryRemoteDataSourceImpl implements CategoryRemoteDataSource {
 
       final envelope = ApiResponseParser.envelope<dynamic>(response);
       if (!envelope.status) {
-        throw ServerFailure(envelope.message.isNotEmpty ? envelope.message : 'Failed to load categories');
+        throw ServerFailure(
+          envelope.message.isNotEmpty
+              ? envelope.message
+              : 'Failed to load categories',
+        );
       }
 
       final dataMap = envelope.data;
@@ -66,10 +77,18 @@ class CategoryRemoteDataSourceImpl implements CategoryRemoteDataSource {
         categoriesJson = dataMap;
       }
 
-      return categoriesJson.map((json) => Category.fromJson(json)).toList();
+      return categoriesJson
+          .map<Category>(
+            (json) =>
+                CategoryModel.fromJson(Map<String, dynamic>.from(json as Map)),
+          )
+          .toList();
     } on DioException catch (e) {
       throw ServerFailure(
-        ApiResponseParser.exceptionFromDio(e, fallbackMessage: 'Failed to load categories').message,
+        ApiResponseParser.exceptionFromDio(
+          e,
+          fallbackMessage: 'Failed to load categories',
+        ).message,
       );
     } catch (e) {
       if (e is Failure) rethrow;

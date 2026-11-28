@@ -8,6 +8,7 @@ import 'package:roadik/core/widgets/custom_dropdown.dart';
 import '../widgets/roadik_top_header.dart';
 import 'business_verification_screen.dart';
 
+
 class CreateBusinessProfileScreen extends StatefulWidget {
   const CreateBusinessProfileScreen({super.key});
 
@@ -231,494 +232,18 @@ class _CreateBusinessProfileScreenState
     super.dispose();
   }
 
-  void _nextStep() {
-    final validationMessage = switch (_currentStep) {
-      2 =>
-        _nameController.text.trim().isEmpty
-            ? AppStrings.businessNameRequired
-            : null,
-      3 =>
-        _selectedGov == null ||
-                _selectedArea == null ||
-                (_branchPhoneController.text.trim().isEmpty &&
-                    _branchWhatsappController.text.trim().isEmpty)
-            ? AppStrings.businessLocationContactRequired
-            : null,
-      4 => !_agreedToTerms ? AppStrings.businessTermsRequired : null,
-      _ => null,
-    };
-    if (validationMessage != null) {
-      AppToast.showWarning(context, validationMessage.tr(context));
-      return;
-    }
-    if (_currentStep < 4) {
-      setState(() => _currentStep++);
-    } else {
-      _submitForm();
-    }
-  }
-
-  void _prevStep() {
-    if (_currentStep > 1) {
-      setState(() => _currentStep--);
-    } else {
-      Navigator.maybePop(context);
-    }
-  }
-
-  void _submitForm() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => BusinessVerificationScreen(
-          businessType: _selectedBusinessType,
-          businessName: _nameController.text.trim(),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0C0E12),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Top Header Bar
-            const RoadikTopHeader(showBack: true),
-
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                children: [
-                  // Breadcrumb Navigation (Screenshot 8)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'النشاط التجاري',
-                          style: TextStyle(color: Colors.grey, fontSize: 12.sp),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 6.w),
-                          child: Icon(
-                            Icons.chevron_left_rounded,
-                            color: Colors.grey,
-                            size: 16.sp,
-                          ),
-                        ),
-                        Text(
-                          'إنشاء الملف التجاري',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-
-                  // Screen Title & Subtitle
-                  Text(
-                    'إنشاء الملف التجاري',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 22.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 4.h),
-                  Text(
-                    'خطوات قليلة لإدراج نشاطك التجاري والوصول إلى العملاء.',
-                    style: TextStyle(color: Colors.white70, fontSize: 12.sp),
-                  ),
-                  SizedBox(height: 16.h),
-
-                  // 4-Step Stepper Header Card (Screenshots 8 & 10)
-                  _buildStepperCard(),
-                  SizedBox(height: 16.h),
-
-                  // Dynamic Step Content
-                  if (_currentStep == 1)
-                    _buildStep1Type()
-                  else if (_currentStep == 2)
-                    _buildStep2Details()
-                  else if (_currentStep == 3)
-                    _buildStep3Location()
-                  else
-                    _buildStep4Branding(),
-                ],
-              ),
-            ),
-
-            // Persistent Bottom Action Buttons (Screenshot 9, 10, etc.)
-            _buildBottomButtons(),
-          ],
-        ),
-      ),
-    );
-  }
-
   // 4-Step Stepper Widget
-  Widget _buildStepperCard() {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 16.h),
-      decoration: BoxDecoration(
-        color: const Color(0xFF14171E),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildStepCircle(1, AppStrings.stepBusinessType.tr(context)),
-              _buildStepDivider(1),
-              _buildStepCircle(2, AppStrings.stepBusinessDetails.tr(context)),
-              _buildStepDivider(2),
-              _buildStepCircle(3, AppStrings.stepLocationAndContact.tr(context)),
-              _buildStepDivider(3),
-              _buildStepCircle(4, AppStrings.stepBranding.tr(context)),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          Text(
-            '${AppStrings.stepWord.tr(context)} $_currentStep ${AppStrings.stepOfFour.tr(context)}',
-            style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStepCircle(int step, String label) {
-    final isDone = _currentStep > step;
-    final isCurrent = _currentStep == step;
-
-    return Column(
-      children: [
-        Container(
-          width: 32.r,
-          height: 32.r,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: isDone
-                ? const Color(0xFF0F766E)
-                : isCurrent
-                ? Colors.white
-                : const Color(0xFF1C212B),
-            border: Border.all(
-              color: isDone
-                  ? const Color(0xFF14B8A6)
-                  : isCurrent
-                  ? Colors.white
-                  : Colors.white24,
-              width: 1.5,
-            ),
-          ),
-          child: Center(
-            child: isDone
-                ? Icon(Icons.check_rounded, color: Colors.white, size: 18.sp)
-                : Text(
-                    '$step',
-                    style: TextStyle(
-                      color: isCurrent ? Colors.black : Colors.white70,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13.sp,
-                    ),
-                  ),
-          ),
-        ),
-        SizedBox(height: 6.h),
-        Text(
-          label,
-          style: TextStyle(
-            color: isCurrent ? Colors.white : Colors.grey,
-            fontSize: 10.sp,
-            fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStepDivider(int step) {
-    final isCompleted = _currentStep > step;
-    return Expanded(
-      child: Container(
-        height: 2.h,
-        margin: EdgeInsets.only(bottom: 20.h, left: 4.w, right: 4.w),
-        color: isCompleted ? const Color(0xFF14B8A6) : Colors.white12,
-      ),
-    );
-  }
 
   // STEP 1: Type Selection Grid (Screenshot 8 & 9)
-  Widget _buildStep1Type() {
-    return Container(
-      padding: EdgeInsets.all(16.r),
-      decoration: BoxDecoration(
-        color: const Color(0xFF14171E),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'نوع نشاطك التجاري',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 16.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            'اختر الفئة التي تصف عملك بشكل أفضل.',
-            style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
-          ),
-          SizedBox(height: 16.h),
-
-          Row(
-            children: [
-              Text(
-                'نوع النشاط التجاري',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(
-                ' *',
-                style: TextStyle(
-                  color: Colors.redAccent,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            'اختر النشاط الأكثر توافقًا مع نشاطك التجاري.',
-            style: TextStyle(color: Colors.grey, fontSize: 11.sp),
-          ),
-          SizedBox(height: 14.h),
-
-          // 3-Column Grid of 22 items
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _businessCategories.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 10.w,
-              mainAxisSpacing: 10.h,
-              childAspectRatio: 0.85,
-            ),
-            itemBuilder: (context, index) {
-              final cat = _businessCategories[index];
-              final isSelected = _selectedBusinessType == cat['title'];
-
-              return GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _selectedBusinessType = cat['title'];
-                  });
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1B202B),
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(
-                      color: isSelected
-                          ? AppColors.roadikYellow
-                          : Colors.white12,
-                      width: isSelected ? 2.5 : 1.0,
-                    ),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: AppColors.roadikYellow.withValues(
-                                alpha: 0.3,
-                              ),
-                              blurRadius: 10,
-                              offset: const Offset(0, 2),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Column(
-                    children: [
-                      // Photo thumbnail / Brand box
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(10.r),
-                          ),
-                          child: cat['isBrand'] == true
-                              ? Container(
-                                  color: const Color(0xFF1E232F),
-                                  child: Center(
-                                    child: Text(
-                                      'R',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 28.sp,
-                                      ),
-                                    ),
-                                  ),
-                                )
-                              : Image.asset(
-                                  cat['image'],
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(
-                                    color: Colors.grey.shade900,
-                                    child: const Icon(
-                                      Icons.directions_car_rounded,
-                                      color: Colors.white24,
-                                    ),
-                                  ),
-                                ),
-                        ),
-                      ),
-                      // Title Text
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 4.w,
-                          vertical: 6.h,
-                        ),
-                        child: Text(
-                          cat['title'],
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: isSelected
-                                ? AppColors.roadikYellow
-                                : Colors.white,
-                            fontSize: 10.5.sp,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
 
   // STEP 2: Business Details (Screenshot 10)
-  Widget _buildStep2Details() {
-    return Container(
-      padding: EdgeInsets.all(16.r),
-      decoration: BoxDecoration(
-        color: const Color(0xFF14171E),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'أخبر العملاء عن نشاطك التجاري',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 16.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            'يظهر هذا في ملفك الشخصي العام وفي نتائج البحث.',
-            style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
-          ),
-          SizedBox(height: 20.h),
-
-          // 1. Business Name *
-          Row(
-            children: [
-              Text(
-                'اسم النشاط التجاري',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(
-                ' *',
-                style: TextStyle(
-                  color: Colors.redAccent,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 8.h),
-          _buildTextField(
-            controller: _nameController,
-            hint: AppStrings.businessNameExampleHint.tr(context),
-          ),
-          SizedBox(height: 18.h),
-
-          // 2. Slogan (Optional)
-          Text(
-            'شعار النشاط (اختياري)',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 13.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          _buildTextField(
-            controller: _sloganController,
-            hint: AppStrings.sloganHint.tr(context),
-          ),
-          SizedBox(height: 14.h),
-
-          // 3. About Business (Optional)
-          Text(
-            'عن نشاطك التجاري (اختياري)',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 13.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          _buildTextField(
-            controller: _aboutController,
-            hint:
-                'أخبر العملاء بخبرتك، الخدمات المميزة، والضمانات التي تقدمها...',
-            maxLines: 3,
-          ),
-        ],
-      ),
-    );
-  }
 
   // STEP 3: Location & Contact (Screenshots 1, 2, 3, 4)
+  void _updateBusinessProfileState(VoidCallback update) => setState(update);
+
+  @override
+  Widget build(BuildContext context) => _buildBusinessProfilePage();
+
   Widget _buildStep3Location() {
     return Container(
       padding: EdgeInsets.all(16.r),
@@ -749,397 +274,637 @@ class _CreateBusinessProfileScreenState
             ),
           ),
           SizedBox(height: 20.h),
-
-          // 1. Governorate Dropdown (Screenshot 1)
-          Text(
-            'المحافظة',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 13.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          _buildDropdown(
-            value: _selectedGov,
-            hint: AppStrings.selectGovernorate.tr(context),
-            items: _governorates,
-            onChanged: (val) {
-              setState(() {
-                _selectedGov = val;
-                _selectedArea = null;
-              });
-            },
-          ),
-          SizedBox(height: 16.h),
-
-          // 2. Area Dropdown * (Screenshot 1)
-          Row(
-            children: [
-              Text(
-                'المنطقة',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(
-                ' *',
-                style: TextStyle(
-                  color: Colors.redAccent,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 8.h),
-          _buildDropdown(
-            value: _selectedArea,
-            hint: AppStrings.selectDistrictHint.tr(context),
-            items: _areasByGov[_selectedGov ?? 'القاهرة'] ?? ['كل المناطق'],
-            onChanged: (val) => setState(() => _selectedArea = val),
-          ),
-          SizedBox(height: 16.h),
-
-          // 3. Street Address (Optional) (Screenshot 1 & 2)
-          Text(
-            'عنوان الشارع (اختياري)',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 13.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          _buildTextField(
-            controller: _streetAddressController,
-            hint: AppStrings.streetAddressHint.tr(context),
-            maxLines: 3,
-          ),
-          SizedBox(height: 24.h),
-
-          // 4. Map Location Section (Screenshot 2 & 3)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'موقع الخريطة',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 3.h),
-                    Text(
-                      'اختر الحي، وأدخل عنوان الشارع، ثم اضبط الدبوس بدقة على الخريطة.',
-                      style: TextStyle(
-                        color: Colors.grey,
-                        fontSize: 11.sp,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(width: 8.w),
-              // Dark Red Button: وضع دبوس من العنوان (Screenshot 2)
-              GestureDetector(
-                onTap: () {
-                  AppToast.showSuccess(
-                    context,
-                    'تم ضبط الدبوس تلقائيًا حسب العنوان المدخل',
-                  );
-                },
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 10.w,
-                    vertical: 6.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF381418),
-                    borderRadius: BorderRadius.circular(6.r),
-                    border: Border.all(
-                      color: AppColors.roadikRed.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  child: Text(
-                    'وضع دبوس من العنوان',
-                    style: TextStyle(
-                      color: const Color(0xFFF87171),
-                      fontSize: 10.5.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-
-          // Search Field: ابحث عن مكان أو عنوان... (Screenshot 2)
-          _buildTextField(
-            controller: _mapSearchController,
-            hint: AppStrings.searchPlaceOrAddressHint.tr(context),
-          ),
-          SizedBox(height: 10.h),
-
-          // Action Buttons: [بحث] and [استخدم موقعي] (Screenshot 2)
-          Row(
-            children: [
-              // Red Button: بحث
-              Expanded(
-                flex: 1,
-                child: SizedBox(
-                  height: 38.h,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.roadikRed,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      elevation: 0,
-                    ),
-                    onPressed: () {},
-                    child: Text(
-                      'بحث',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12.sp,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(width: 10.w),
-              // Red Button: استخدم موقعي with Location Icon
-              Expanded(
-                flex: 2,
-                child: SizedBox(
-                  height: 38.h,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.roadikRed,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      elevation: 0,
-                    ),
-                    onPressed: () {
-                      AppToast.showSuccess(
-                        context,
-                        AppStrings.currentLocationSetSuccess.tr(context),
-                      );
-                    },
-                    icon: Icon(Icons.location_on_outlined, size: 16.sp),
-                    label: Text(
-                      'استخدم موقعي',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12.sp,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-
-          // Map Preview Box (Screenshot 2 & 3)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14.r),
-            child: Container(
-              height: 160.h,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: const Color(0xFF1E2430),
-                border: Border.all(color: Colors.white12),
-              ),
-              child: Stack(
-                children: [
-                  Image.asset(
-                    'assets/images/categories/cat_vehicles.webp',
-                    width: double.infinity,
-                    height: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) =>
-                        Container(color: const Color(0xFF232936)),
-                  ),
-                  Container(color: Colors.black.withValues(alpha: 0.35)),
-                  // Center Location Pin
-                  Center(
-                    child: Icon(
-                      Icons.location_pin,
-                      color: AppColors.roadikRed,
-                      size: 36.sp,
-                    ),
-                  ),
-                  // Map Hint & Attribution (Screenshot 3)
-                  Positioned(
-                    top: 12.h,
-                    left: 0,
-                    right: 0,
-                    child: Text(
-                      'Use two fingers to move the map',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.w500,
-                        shadows: const [
-                          Shadow(color: Colors.black, blurRadius: 4),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 8.h,
-                    left: 10.w,
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.info_outline_rounded,
-                          color: Colors.white70,
-                          size: 14.sp,
-                        ),
-                        SizedBox(width: 4.w),
-                        Text(
-                          'mapbox',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10.5.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SizedBox(height: 20.h),
-
-          // 5. Branch Phone (Screenshot 3)
-          Text(
-            'هاتف الفرع',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 13.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          _buildPhoneField(
-            controller: _branchPhoneController,
-            hint: AppStrings.enterPhoneNumberHint.tr(context),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            'يُعرض في ملفك الشخصي العام عندما يكون هذا الفرع رئيسيًا.',
-            style: TextStyle(color: Colors.grey, fontSize: 10.5.sp),
-          ),
-          SizedBox(height: 16.h),
-
-          // 6. Branch WhatsApp (Screenshot 3 & 4)
-          Text(
-            'واتساب الفرع',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 13.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          _buildPhoneField(
-            controller: _branchWhatsappController,
-            hint: AppStrings.enterPhoneNumberHint.tr(context),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            'يُستخدم لأزرار التواصل عبر واتساب من الريلات وملفك الشخصي.',
-            style: TextStyle(color: Colors.grey, fontSize: 10.5.sp),
-          ),
-          SizedBox(height: 22.h),
-
-          // 7. Lead Notifications Settings Card (Screenshot 4)
-          Text(
-            'تنبيهات العملاء المحتملين',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 14.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 3.h),
-          Text(
-            'عندما يتواصل شخص بشأن إعلان أو ملف شخصي.',
-            style: TextStyle(color: Colors.grey, fontSize: 11.sp),
-          ),
-          SizedBox(height: 10.h),
-
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1B202B),
-              borderRadius: BorderRadius.circular(14.r),
-              border: Border.all(color: const Color(0xFF283142)),
-            ),
-            child: Column(
-              children: [
-                // Item 1: تنبيهات داخل التطبيق
-                _buildNotificationToggle(
-                  title: AppStrings.inAppAlerts.tr(context),
-                  subtitle: AppStrings.inAppAlertsDesc.tr(context),
-                  value: _inAppNotifications,
-                  onChanged: (val) =>
-                      setState(() => _inAppNotifications = val ?? false),
-                ),
-                const Divider(color: Color(0xFF283142), height: 1),
-
-                // Item 2: نصوص البريد الإلكتروني
-                _buildNotificationToggle(
-                  title: AppStrings.emailNotifications.tr(context),
-                  subtitle:
-                      'أرسل نسخة إلى aboyasser0102381@gmail.com عند حدوث شيء مهم.',
-                  value: _emailNotifications,
-                  onChanged: (val) =>
-                      setState(() => _emailNotifications = val ?? false),
-                ),
-                const Divider(color: Color(0xFF283142), height: 1),
-
-                // Item 3: تنبيهات واتساب
-                _buildNotificationToggle(
-                  title: AppStrings.whatsappAlerts.tr(context),
-                  subtitle: AppStrings.whatsappAlertsDesc.tr(context),
-                  value: _whatsappNotifications,
-                  onChanged: (val) =>
-                      setState(() => _whatsappNotifications = val ?? false),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: 6.h),
-          Text(
-            'يمكنك تغيير هذه في أي وقت في إعدادات الإشعارات.',
-            style: TextStyle(color: Colors.grey, fontSize: 10.5.sp),
-          ),
+          ..._buildLocationFields(),
+          ..._buildBranchContactFields(),
         ],
       ),
     );
   }
 
   // STEP 4: Branding & Images (Screenshot 5)
-  Widget _buildStep4Branding() {
+
+  // Bottom Buttons Row (Screenshot 9, 10, etc.)
+
+
+  // --- Merged from create_business_location_fields.part.dart ---
+List<Widget> _buildLocationFields() {
+    return [
+      // 1. Governorate Dropdown (Screenshot 1)
+      Text(
+        'المحافظة',
+        style: TextStyle(
+          color: Colors.white70,
+          fontSize: 13.sp,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      SizedBox(height: 8.h),
+      _buildDropdown(
+        value: _selectedGov,
+        hint: AppStringsCatalog01.selectGovernorate.tr(context),
+        items: _governorates,
+        onChanged: (val) {
+          _updateBusinessProfileState(() {
+            _selectedGov = val;
+            _selectedArea = null;
+          });
+        },
+      ),
+      SizedBox(height: 16.h),
+
+      // 2. Area Dropdown * (Screenshot 1)
+      Row(
+        children: [
+          Text(
+            'المنطقة',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(
+            ' *',
+            style: TextStyle(
+              color: Colors.redAccent,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+      SizedBox(height: 8.h),
+      _buildDropdown(
+        value: _selectedArea,
+        hint: AppStringsCatalog10.selectDistrictHint.tr(context),
+        items: _areasByGov[_selectedGov ?? 'القاهرة'] ?? ['كل المناطق'],
+        onChanged: (val) =>
+            _updateBusinessProfileState(() => _selectedArea = val),
+      ),
+      SizedBox(height: 16.h),
+
+      // 3. Street Address (Optional) (Screenshot 1 & 2)
+      Text(
+        'عنوان الشارع (اختياري)',
+        style: TextStyle(
+          color: Colors.white70,
+          fontSize: 13.sp,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      SizedBox(height: 8.h),
+      _buildTextField(
+        controller: _streetAddressController,
+        hint: AppStringsCatalog10.streetAddressHint.tr(context),
+        maxLines: 3,
+      ),
+      SizedBox(height: 24.h),
+
+      // 4. Map Location Section (Screenshot 2 & 3)
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'موقع الخريطة',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 3.h),
+                Text(
+                  'اختر الحي، وأدخل عنوان الشارع، ثم اضبط الدبوس بدقة على الخريطة.',
+                  style: TextStyle(
+                    color: Colors.grey,
+                    fontSize: 11.sp,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(width: 8.w),
+          // Dark Red Button: وضع دبوس من العنوان (Screenshot 2)
+          GestureDetector(
+            onTap: () {
+              AppToast.showSuccess(
+                context,
+                'تم ضبط الدبوس تلقائيًا حسب العنوان المدخل',
+              );
+            },
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFF381418),
+                borderRadius: BorderRadius.circular(6.r),
+                border: Border.all(
+                  color: AppColors.roadikRed.withValues(alpha: 0.4),
+                ),
+              ),
+              child: Text(
+                'وضع دبوس من العنوان',
+                style: TextStyle(
+                  color: const Color(0xFFF87171),
+                  fontSize: 10.5.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      SizedBox(height: 12.h),
+
+      // Search Field: ابحث عن مكان أو عنوان... (Screenshot 2)
+      _buildTextField(
+        controller: _mapSearchController,
+        hint: AppStringsCatalog10.searchPlaceOrAddressHint.tr(context),
+      ),
+      SizedBox(height: 10.h),
+
+      // Action Buttons: [بحث] and [استخدم موقعي] (Screenshot 2)
+      Row(
+        children: [
+          // Red Button: بحث
+          Expanded(
+            flex: 1,
+            child: SizedBox(
+              height: 38.h,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.roadikRed,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  elevation: 0,
+                ),
+                onPressed: () {},
+                child: Text(
+                  'بحث',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12.sp,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(width: 10.w),
+          // Red Button: استخدم موقعي with Location Icon
+          Expanded(
+            flex: 2,
+            child: SizedBox(
+              height: 38.h,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.roadikRed,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  elevation: 0,
+                ),
+                onPressed: () {
+                  AppToast.showSuccess(
+                    context,
+                    AppStringsCatalog10.currentLocationSetSuccess.tr(context),
+                  );
+                },
+                icon: Icon(Icons.location_on_outlined, size: 16.sp),
+                label: Text(
+                  'استخدم موقعي',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12.sp,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      SizedBox(height: 12.h),
+
+      // Map Preview Box (Screenshot 2 & 3)
+      ClipRRect(
+        borderRadius: BorderRadius.circular(14.r),
+        child: Container(
+          height: 160.h,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E2430),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: Stack(
+            children: [
+              Image.asset(
+                'assets/images/categories/cat_vehicles.webp',
+                width: double.infinity,
+                height: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) =>
+                    Container(color: const Color(0xFF232936)),
+              ),
+              Container(color: Colors.black.withValues(alpha: 0.35)),
+              // Center Location Pin
+              Center(
+                child: Icon(
+                  Icons.location_pin,
+                  color: AppColors.roadikRed,
+                  size: 36.sp,
+                ),
+              ),
+              // Map Hint & Attribution (Screenshot 3)
+              Positioned(
+                top: 12.h,
+                left: 0,
+                right: 0,
+                child: Text(
+                  'Use two fingers to move the map',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w500,
+                    shadows: const [Shadow(color: Colors.black, blurRadius: 4)],
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 8.h,
+                left: 10.w,
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      color: Colors.white70,
+                      size: 14.sp,
+                    ),
+                    SizedBox(width: 4.w),
+                    Text(
+                      'mapbox',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.5.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      SizedBox(height: 20.h),
+    ];
+  }
+
+  // --- Merged from create_business_contact_fields.part.dart ---
+List<Widget> _buildBranchContactFields() {
+    return [
+      // 5. Branch Phone (Screenshot 3)
+      Text(
+        'هاتف الفرع',
+        style: TextStyle(
+          color: Colors.white70,
+          fontSize: 13.sp,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      SizedBox(height: 8.h),
+      _buildPhoneField(
+        controller: _branchPhoneController,
+        hint: AppStringsCatalog10.enterPhoneNumberHint.tr(context),
+      ),
+      SizedBox(height: 4.h),
+      Text(
+        'يُعرض في ملفك الشخصي العام عندما يكون هذا الفرع رئيسيًا.',
+        style: TextStyle(color: Colors.grey, fontSize: 10.5.sp),
+      ),
+      SizedBox(height: 16.h),
+
+      // 6. Branch WhatsApp (Screenshot 3 & 4)
+      Text(
+        'واتساب الفرع',
+        style: TextStyle(
+          color: Colors.white70,
+          fontSize: 13.sp,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      SizedBox(height: 8.h),
+      _buildPhoneField(
+        controller: _branchWhatsappController,
+        hint: AppStringsCatalog10.enterPhoneNumberHint.tr(context),
+      ),
+      SizedBox(height: 4.h),
+      Text(
+        'يُستخدم لأزرار التواصل عبر واتساب من الريلات وملفك الشخصي.',
+        style: TextStyle(color: Colors.grey, fontSize: 10.5.sp),
+      ),
+      SizedBox(height: 22.h),
+
+      // 7. Lead Notifications Settings Card (Screenshot 4)
+      Text(
+        'تنبيهات العملاء المحتملين',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 14.sp,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      SizedBox(height: 3.h),
+      Text(
+        'عندما يتواصل شخص بشأن إعلان أو ملف شخصي.',
+        style: TextStyle(color: Colors.grey, fontSize: 11.sp),
+      ),
+      SizedBox(height: 10.h),
+
+      Container(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1B202B),
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(color: const Color(0xFF283142)),
+        ),
+        child: Column(
+          children: [
+            // Item 1: تنبيهات داخل التطبيق
+            _buildNotificationToggle(
+              title: AppStringsCatalog10.inAppAlerts.tr(context),
+              subtitle: AppStringsCatalog10.inAppAlertsDesc.tr(context),
+              value: _inAppNotifications,
+              onChanged: (val) => _updateBusinessProfileState(
+                () => _inAppNotifications = val ?? false,
+              ),
+            ),
+            const Divider(color: Color(0xFF283142), height: 1),
+
+            // Item 2: نصوص البريد الإلكتروني
+            _buildNotificationToggle(
+              title: AppStringsCatalog10.emailNotifications.tr(context),
+              subtitle:
+                  'أرسل نسخة إلى aboyasser0102381@gmail.com عند حدوث شيء مهم.',
+              value: _emailNotifications,
+              onChanged: (val) => _updateBusinessProfileState(
+                () => _emailNotifications = val ?? false,
+              ),
+            ),
+            const Divider(color: Color(0xFF283142), height: 1),
+
+            // Item 3: تنبيهات واتساب
+            _buildNotificationToggle(
+              title: AppStringsCatalog10.whatsappAlerts.tr(context),
+              subtitle: AppStringsCatalog10.whatsappAlertsDesc.tr(context),
+              value: _whatsappNotifications,
+              onChanged: (val) => _updateBusinessProfileState(
+                () => _whatsappNotifications = val ?? false,
+              ),
+            ),
+          ],
+        ),
+      ),
+      SizedBox(height: 6.h),
+      Text(
+        'يمكنك تغيير هذه في أي وقت في إعدادات الإشعارات.',
+        style: TextStyle(color: Colors.grey, fontSize: 10.5.sp),
+      ),
+    ];
+  }
+
+  // --- Merged from create_business_controls.part.dart ---
+Widget _buildBottomButtons() {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+      decoration: const BoxDecoration(
+        color: Color(0xFF0C0E12),
+        border: Border(top: BorderSide(color: Color(0xFF262C3A), width: 1)),
+      ),
+      child: Row(
+        children: [
+          // Left Action (Cancel / Back) -> Red Button
+          Expanded(
+            child: SizedBox(
+              height: 44.h,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.roadikRed,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  elevation: 0,
+                ),
+                onPressed: _prevStep,
+                child: Text(
+                  _currentStep == 1
+                      ? AppStringsCatalog10.cancelBtn.tr(context)
+                      : AppStringsCatalog07.back.tr(context),
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(width: 14.w),
+
+          // Right Action (Continue / Submit) -> Yellow Button
+          Expanded(
+            child: SizedBox(
+              height: 44.h,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.roadikYellow,
+                  foregroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  elevation: 0,
+                ),
+                onPressed: _nextStep,
+                child: Text(
+                  _currentStep == 4
+                      ? AppStringsCatalog08.businessProfileTitle.tr(context)
+                      : AppStringsCatalog10.continueAction.tr(context),
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String hint,
+    int maxLines = 1,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF1B202B),
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(color: const Color(0xFF2B3344), width: 1.0),
+      ),
+      child: TextField(
+        controller: controller,
+        maxLines: maxLines,
+        keyboardType: keyboardType,
+        style: TextStyle(color: Colors.white, fontSize: 13.sp),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: TextStyle(color: Colors.grey, fontSize: 12.sp),
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: 14.w,
+            vertical: 12.h,
+          ),
+          border: InputBorder.none,
+          isDense: true,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPhoneField({
+    required TextEditingController controller,
+    required String hint,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF1B202B),
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(color: const Color(0xFF2B3344), width: 1.0),
+      ),
+      child: Row(
+        children: [
+          // +20 Prefix Box (Screenshot 3)
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+            decoration: const BoxDecoration(
+              color: Color(0xFF232A38),
+              borderRadius: BorderRadius.horizontal(right: Radius.circular(10)),
+            ),
+            child: Text(
+              '+20',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 13.sp,
+              ),
+            ),
+          ),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              keyboardType: TextInputType.phone,
+              style: TextStyle(color: Colors.white, fontSize: 13.sp),
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: TextStyle(color: Colors.grey, fontSize: 12.sp),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 14.w,
+                  vertical: 12.h,
+                ),
+                border: InputBorder.none,
+                isDense: true,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDropdown({
+    required String? value,
+    required String hint,
+    required List<String> items,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return CustomDropdown<String>(
+      hint: hint,
+      value: value,
+      fillColor: const Color(0xFF1B202B),
+      borderColor: const Color(0xFF2B3344),
+      borderRadius: BorderRadius.circular(10.r),
+      contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+      sheetTitle: hint,
+      isSearchable: items.length > 6,
+      searchHint: 'بحث...',
+      roadikItems: items
+          .map((e) => RoadikDropdownItem<String>(value: e, label: e))
+          .toList(),
+      onChanged: onChanged,
+    );
+  }
+
+  Widget _buildNotificationToggle({
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool?> onChanged,
+  }) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 8.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Checkbox(
+            value: value,
+            activeColor: const Color(0xFF3B82F6),
+            checkColor: Colors.white,
+            side: const BorderSide(color: Colors.grey, width: 1.5),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(4.r),
+            ),
+            onChanged: onChanged,
+          ),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    color: Colors.grey,
+                    fontSize: 10.5.sp,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- Merged from create_business_step4.part.dart ---
+Widget _buildStep4Branding() {
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -1411,12 +1176,13 @@ class _CreateBusinessProfileScreenState
                 value: _agreedToTerms,
                 activeColor: AppColors.roadikYellow,
                 checkColor: Colors.black,
-                onChanged: (val) =>
-                    setState(() => _agreedToTerms = val ?? false),
+                onChanged: (val) => _updateBusinessProfileState(
+                  () => _agreedToTerms = val ?? false,
+                ),
               ),
               Expanded(
                 child: Text(
-                  AppStrings.agreeToMerchantTerms.tr(context),
+                  AppStringsCatalog10.agreeToMerchantTerms.tr(context),
                   style: TextStyle(color: Colors.white70, fontSize: 11.5.sp),
                 ),
               ),
@@ -1427,223 +1193,493 @@ class _CreateBusinessProfileScreenState
     );
   }
 
-  // Bottom Buttons Row (Screenshot 9, 10, etc.)
-  Widget _buildBottomButtons() {
+  // --- Merged from create_business_step2.part.dart ---
+Widget _buildStep2Details() {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-      decoration: const BoxDecoration(
-        color: Color(0xFF0C0E12),
-        border: Border(top: BorderSide(color: Color(0xFF262C3A), width: 1)),
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: const Color(0xFF14171E),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Left Action (Cancel / Back) -> Red Button
-          Expanded(
-            child: SizedBox(
-              height: 44.h,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.roadikRed,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8.r),
-                  ),
-                  elevation: 0,
-                ),
-                onPressed: _prevStep,
-                child: Text(
-                  _currentStep == 1 ? AppStrings.cancelBtn.tr(context) : AppStrings.back.tr(context),
-                  style: TextStyle(
-                    fontSize: 13.5.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
+          Text(
+            'أخبر العملاء عن نشاطك التجاري',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 16.sp,
+              fontWeight: FontWeight.bold,
             ),
           ),
-          SizedBox(width: 14.w),
+          SizedBox(height: 4.h),
+          Text(
+            'يظهر هذا في ملفك الشخصي العام وفي نتائج البحث.',
+            style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
+          ),
+          SizedBox(height: 20.h),
 
-          // Right Action (Continue / Submit) -> Yellow Button
-          Expanded(
-            child: SizedBox(
-              height: 44.h,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.roadikYellow,
-                  foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8.r),
-                  ),
-                  elevation: 0,
-                ),
-                onPressed: _nextStep,
-                child: Text(
-                  _currentStep == 4 ? AppStrings.businessProfileTitle.tr(context) : AppStrings.continueAction.tr(context),
-                  style: TextStyle(
-                    fontSize: 13.5.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
+          // 1. Business Name *
+          Row(
+            children: [
+              Text(
+                'اسم النشاط التجاري',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
+              Text(
+                ' *',
+                style: TextStyle(
+                  color: Colors.redAccent,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 8.h),
+          _buildTextField(
+            controller: _nameController,
+            hint: AppStringsCatalog10.businessNameExampleHint.tr(context),
+          ),
+          SizedBox(height: 18.h),
+
+          // 2. Slogan (Optional)
+          Text(
+            'شعار النشاط (اختياري)',
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.bold,
             ),
+          ),
+          SizedBox(height: 8.h),
+          _buildTextField(
+            controller: _sloganController,
+            hint: AppStringsCatalog10.sloganHint.tr(context),
+          ),
+          SizedBox(height: 14.h),
+
+          // 3. About Business (Optional)
+          Text(
+            'عن نشاطك التجاري (اختياري)',
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 13.sp,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          _buildTextField(
+            controller: _aboutController,
+            hint:
+                'أخبر العملاء بخبرتك، الخدمات المميزة، والضمانات التي تقدمها...',
+            maxLines: 3,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String hint,
-    int maxLines = 1,
-    TextInputType keyboardType = TextInputType.text,
-  }) {
+  // --- Merged from create_business_step1.part.dart ---
+Widget _buildStep1Type() {
     return Container(
+      padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
-        color: const Color(0xFF1B202B),
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(color: const Color(0xFF2B3344), width: 1.0),
+        color: const Color(0xFF14171E),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
       ),
-      child: TextField(
-        controller: controller,
-        maxLines: maxLines,
-        keyboardType: keyboardType,
-        style: TextStyle(color: Colors.white, fontSize: 13.sp),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: TextStyle(color: Colors.grey, fontSize: 12.sp),
-          contentPadding: EdgeInsets.symmetric(
-            horizontal: 14.w,
-            vertical: 12.h,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'نوع نشاطك التجاري',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 16.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-          border: InputBorder.none,
-          isDense: true,
+          SizedBox(height: 4.h),
+          Text(
+            'اختر الفئة التي تصف عملك بشكل أفضل.',
+            style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
+          ),
+          SizedBox(height: 16.h),
+
+          Row(
+            children: [
+              Text(
+                'نوع النشاط التجاري',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                ' *',
+                style: TextStyle(
+                  color: Colors.redAccent,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            'اختر النشاط الأكثر توافقًا مع نشاطك التجاري.',
+            style: TextStyle(color: Colors.grey, fontSize: 11.sp),
+          ),
+          SizedBox(height: 14.h),
+
+          // 3-Column Grid of 22 items
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _businessCategories.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              crossAxisSpacing: 10.w,
+              mainAxisSpacing: 10.h,
+              childAspectRatio: 0.85,
+            ),
+            itemBuilder: (context, index) {
+              final cat = _businessCategories[index];
+              final isSelected = _selectedBusinessType == cat['title'];
+
+              return GestureDetector(
+                onTap: () {
+                  _updateBusinessProfileState(() {
+                    _selectedBusinessType = cat['title'];
+                  });
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1B202B),
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(
+                      color: isSelected
+                          ? AppColors.roadikYellow
+                          : Colors.white12,
+                      width: isSelected ? 2.5 : 1.0,
+                    ),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: AppColors.roadikYellow.withValues(
+                                alpha: 0.3,
+                              ),
+                              blurRadius: 10,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Column(
+                    children: [
+                      // Photo thumbnail / Brand box
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(10.r),
+                          ),
+                          child: cat['isBrand'] == true
+                              ? Container(
+                                  color: const Color(0xFF1E232F),
+                                  child: Center(
+                                    child: Text(
+                                      'R',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 28.sp,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : Image.asset(
+                                  cat['image'],
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(
+                                    color: Colors.grey.shade900,
+                                    child: const Icon(
+                                      Icons.directions_car_rounded,
+                                      color: Colors.white24,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                      // Title Text
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 4.w,
+                          vertical: 6.h,
+                        ),
+                        child: Text(
+                          cat['title'],
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isSelected
+                                ? AppColors.roadikYellow
+                                : Colors.white,
+                            fontSize: 10.5.sp,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- Merged from create_business_flow.part.dart ---
+void _nextStep() {
+    final validationMessage = switch (_currentStep) {
+      2 =>
+        _nameController.text.trim().isEmpty
+            ? AppStringsCatalog03.businessNameRequired
+            : null,
+      3 =>
+        _selectedGov == null ||
+                _selectedArea == null ||
+                (_branchPhoneController.text.trim().isEmpty &&
+                    _branchWhatsappController.text.trim().isEmpty)
+            ? AppStringsCatalog03.businessLocationContactRequired
+            : null,
+      4 => !_agreedToTerms ? AppStringsCatalog03.businessTermsRequired : null,
+      _ => null,
+    };
+    if (validationMessage != null) {
+      AppToast.showWarning(context, validationMessage.tr(context));
+      return;
+    }
+    if (_currentStep < 4) {
+      _updateBusinessProfileState(() => _currentStep++);
+    } else {
+      _submitForm();
+    }
+  }
+
+  void _prevStep() {
+    if (_currentStep > 1) {
+      _updateBusinessProfileState(() => _currentStep--);
+    } else {
+      Navigator.maybePop(context);
+    }
+  }
+
+  void _submitForm() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BusinessVerificationScreen(
+          businessType: _selectedBusinessType,
+          businessName: _nameController.text.trim(),
         ),
       ),
     );
   }
 
-  Widget _buildPhoneField({
-    required TextEditingController controller,
-    required String hint,
-  }) {
+  Widget _buildBusinessProfilePage() {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0C0E12),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Top Header Bar
+            const RoadikTopHeader(showBack: true),
+
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                children: [
+                  // Breadcrumb Navigation (Screenshot 8)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'النشاط التجاري',
+                          style: TextStyle(color: Colors.grey, fontSize: 12.sp),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 6.w),
+                          child: Icon(
+                            Icons.chevron_left_rounded,
+                            color: Colors.grey,
+                            size: 16.sp,
+                          ),
+                        ),
+                        Text(
+                          'إنشاء الملف التجاري',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+
+                  // Screen Title & Subtitle
+                  Text(
+                    'إنشاء الملف التجاري',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    'خطوات قليلة لإدراج نشاطك التجاري والوصول إلى العملاء.',
+                    style: TextStyle(color: Colors.white70, fontSize: 12.sp),
+                  ),
+                  SizedBox(height: 16.h),
+
+                  // 4-Step Stepper Header Card (Screenshots 8 & 10)
+                  _buildStepperCard(),
+                  SizedBox(height: 16.h),
+
+                  // Dynamic Step Content
+                  if (_currentStep == 1)
+                    _buildStep1Type()
+                  else if (_currentStep == 2)
+                    _buildStep2Details()
+                  else if (_currentStep == 3)
+                    _buildStep3Location()
+                  else
+                    _buildStep4Branding(),
+                ],
+              ),
+            ),
+
+            // Persistent Bottom Action Buttons (Screenshot 9, 10, etc.)
+            _buildBottomButtons(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStepperCard() {
     return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 16.h),
       decoration: BoxDecoration(
-        color: const Color(0xFF1B202B),
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(color: const Color(0xFF2B3344), width: 1.0),
+        color: const Color(0xFF14171E),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
       ),
-      child: Row(
+      child: Column(
         children: [
-          // +20 Prefix Box (Screenshot 3)
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-            decoration: const BoxDecoration(
-              color: Color(0xFF232A38),
-              borderRadius: BorderRadius.horizontal(right: Radius.circular(10)),
-            ),
-            child: Text(
-              '+20',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 13.sp,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildStepCircle(1, AppStringsCatalog10.stepBusinessType.tr(context)),
+              _buildStepDivider(1),
+              _buildStepCircle(2, AppStringsCatalog10.stepBusinessDetails.tr(context)),
+              _buildStepDivider(2),
+              _buildStepCircle(
+                3,
+                AppStringsCatalog10.stepLocationAndContact.tr(context),
               ),
-            ),
+              _buildStepDivider(3),
+              _buildStepCircle(4, AppStringsCatalog10.stepBranding.tr(context)),
+            ],
           ),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              keyboardType: TextInputType.phone,
-              style: TextStyle(color: Colors.white, fontSize: 13.sp),
-              decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: TextStyle(color: Colors.grey, fontSize: 12.sp),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 14.w,
-                  vertical: 12.h,
-                ),
-                border: InputBorder.none,
-                isDense: true,
-              ),
-            ),
+          SizedBox(height: 12.h),
+          Text(
+            '${AppStringsCatalog10.stepWord.tr(context)} $_currentStep ${AppStringsCatalog10.stepOfFour.tr(context)}',
+            style: TextStyle(color: Colors.grey, fontSize: 11.5.sp),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildDropdown({
-    required String? value,
-    required String hint,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return CustomDropdown<String>(
-      hint: hint,
-      value: value,
-      fillColor: const Color(0xFF1B202B),
-      borderColor: const Color(0xFF2B3344),
-      borderRadius: BorderRadius.circular(10.r),
-      contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-      sheetTitle: hint,
-      isSearchable: items.length > 6,
-      searchHint: 'بحث...',
-      roadikItems: items
-          .map((e) => RoadikDropdownItem<String>(value: e, label: e))
-          .toList(),
-      onChanged: onChanged,
+  Widget _buildStepCircle(int step, String label) {
+    final isDone = _currentStep > step;
+    final isCurrent = _currentStep == step;
+
+    return Column(
+      children: [
+        Container(
+          width: 32.r,
+          height: 32.r,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: isDone
+                ? const Color(0xFF0F766E)
+                : isCurrent
+                ? Colors.white
+                : const Color(0xFF1C212B),
+            border: Border.all(
+              color: isDone
+                  ? const Color(0xFF14B8A6)
+                  : isCurrent
+                  ? Colors.white
+                  : Colors.white24,
+              width: 1.5,
+            ),
+          ),
+          child: Center(
+            child: isDone
+                ? Icon(Icons.check_rounded, color: Colors.white, size: 18.sp)
+                : Text(
+                    '$step',
+                    style: TextStyle(
+                      color: isCurrent ? Colors.black : Colors.white70,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13.sp,
+                    ),
+                  ),
+          ),
+        ),
+        SizedBox(height: 6.h),
+        Text(
+          label,
+          style: TextStyle(
+            color: isCurrent ? Colors.white : Colors.grey,
+            fontSize: 10.sp,
+            fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildNotificationToggle({
-    required String title,
-    required String subtitle,
-    required bool value,
-    required ValueChanged<bool?> onChanged,
-  }) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 8.h),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Checkbox(
-            value: value,
-            activeColor: const Color(0xFF3B82F6),
-            checkColor: Colors.white,
-            side: const BorderSide(color: Colors.grey, width: 1.5),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(4.r),
-            ),
-            onChanged: onChanged,
-          ),
-          SizedBox(width: 8.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    color: Colors.grey,
-                    fontSize: 10.5.sp,
-                    height: 1.3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+  Widget _buildStepDivider(int step) {
+    final isCompleted = _currentStep > step;
+    return Expanded(
+      child: Container(
+        height: 2.h,
+        margin: EdgeInsets.only(bottom: 20.h, left: 4.w, right: 4.w),
+        color: isCompleted ? const Color(0xFF14B8A6) : Colors.white12,
       ),
     );
   }
+
 }

@@ -83,7 +83,7 @@ class ProductAddToCartBar extends StatelessWidget {
                     color: Colors.black,
                   ),
                   label: Text(
-                    AppStrings.messageAdvertiser.tr(context),
+                    AppStringsCatalog10.messageAdvertiser.tr(context),
                     style: TextStyle(
                       color: Colors.black,
                       fontSize: 14.sp,

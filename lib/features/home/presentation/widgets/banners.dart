@@ -1,35 +1,14 @@
-import 'package:roadik/config/routes/app_routes.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/widgets/custom_network_image.dart';
 import 'package:roadik/features/home/data/models/banners_model.dart';
-import 'package:roadik/features/home/presentation/utils/home_navigation.dart';
-
-class _CuratedBannerItem {
-  final String titleKey;
-  final String subtitleKey;
-  final String badgeTextKey;
-  final Color badgeColor;
-  final String assetPath;
-  final String categoryId;
-  final String categoryName;
-
-  const _CuratedBannerItem({
-    required this.titleKey,
-    required this.subtitleKey,
-    required this.badgeTextKey,
-    required this.badgeColor,
-    required this.assetPath,
-    required this.categoryId,
-    required this.categoryName,
-  });
-}
+import 'package:roadik/features/home/data/models/curated_banner_item.dart';
+import 'package:roadik/features/home/presentation/utils/home_banner_navigation.dart';
 
 class HomePageBanners extends StatefulWidget {
   final List<BannerModel> banners;
@@ -47,97 +26,53 @@ class HomePageBanners extends StatefulWidget {
 class _HomePageBannersState extends State<HomePageBanners> {
   int _currentIndex = 0;
 
-  static const List<_CuratedBannerItem> _curatedBanners = [
-    _CuratedBannerItem(
-      titleKey: AppStrings.curatedBanner1Title,
-      subtitleKey: AppStrings.curatedBanner1Subtitle,
-      badgeTextKey: AppStrings.curatedBanner1Badge,
+  static const List<CuratedBannerItem> _curatedBanners = [
+    CuratedBannerItem(
+      titleKey: AppStringsCatalog06.curatedBanner1Title,
+      subtitleKey: AppStringsCatalog06.curatedBanner1Subtitle,
+      badgeTextKey: AppStringsCatalog06.curatedBanner1Badge,
       badgeColor: AppColors.roadikRed,
       assetPath: 'assets/images/categories/cat_roadside.webp',
       categoryId: 'roadside-assistance',
-      categoryName: AppStrings.roadsideAssistance,
+      categoryName: AppStringsCatalog01.roadsideAssistance,
     ),
-    _CuratedBannerItem(
-      titleKey: AppStrings.curatedBanner2Title,
-      subtitleKey: AppStrings.curatedBanner2Subtitle,
-      badgeTextKey: AppStrings.curatedBanner2Badge,
+    CuratedBannerItem(
+      titleKey: AppStringsCatalog06.curatedBanner2Title,
+      subtitleKey: AppStringsCatalog06.curatedBanner2Subtitle,
+      badgeTextKey: AppStringsCatalog07.curatedBanner2Badge,
       badgeColor: AppColors.roadikYellow,
       assetPath: 'assets/images/categories/cat_maintenance.webp',
       categoryId: 'maintenance-repair',
-      categoryName: AppStrings.maintenanceAndRepair,
+      categoryName: AppStringsCatalog10.maintenanceAndRepair,
     ),
-    _CuratedBannerItem(
-      titleKey: AppStrings.curatedBanner3Title,
-      subtitleKey: AppStrings.curatedBanner3Subtitle,
-      badgeTextKey: AppStrings.curatedBanner3Badge,
+    CuratedBannerItem(
+      titleKey: AppStringsCatalog07.curatedBanner3Title,
+      subtitleKey: AppStringsCatalog07.curatedBanner3Subtitle,
+      badgeTextKey: AppStringsCatalog07.curatedBanner3Badge,
       badgeColor: Color(0xFFFF9800),
       assetPath: 'assets/images/categories/cat_tires_batteries.webp',
       categoryId: 'tires-batteries',
-      categoryName: AppStrings.tiresAndBatteries,
+      categoryName: AppStringsCatalog10.tiresAndBatteries,
     ),
-    _CuratedBannerItem(
-      titleKey: AppStrings.curatedBanner4Title,
-      subtitleKey: AppStrings.curatedBanner4Subtitle,
-      badgeTextKey: AppStrings.curatedBanner4Badge,
+    CuratedBannerItem(
+      titleKey: AppStringsCatalog07.curatedBanner4Title,
+      subtitleKey: AppStringsCatalog07.curatedBanner4Subtitle,
+      badgeTextKey: AppStringsCatalog07.curatedBanner4Badge,
       badgeColor: Color(0xFF00BCD4),
       assetPath: 'assets/images/categories/cat_detailing.webp',
       categoryId: 'detailing-protection',
-      categoryName: AppStrings.careAndDetailing,
+      categoryName: AppStringsCatalog10.careAndDetailing,
     ),
-    _CuratedBannerItem(
-      titleKey: AppStrings.curatedBanner5Title,
-      subtitleKey: AppStrings.curatedBanner5Subtitle,
-      badgeTextKey: AppStrings.curatedBanner5Badge,
+    CuratedBannerItem(
+      titleKey: AppStringsCatalog07.curatedBanner5Title,
+      subtitleKey: AppStringsCatalog07.curatedBanner5Subtitle,
+      badgeTextKey: AppStringsCatalog07.curatedBanner5Badge,
       badgeColor: AppColors.roadikYellow,
       assetPath: 'assets/images/categories/cat_vehicles.webp',
       categoryId: 'vehicles',
-      categoryName: AppStrings.showroomsAndCars,
+      categoryName: AppStringsCatalog10.showroomsAndCars,
     ),
   ];
-
-  void _handleBannerTap(BannerModel banner) {
-    if (banner.deepLink != null) {
-      handleHomeDeepLink(context, banner.deepLink);
-      return;
-    }
-    if (banner.link != null) {
-      final link = banner.link!;
-      if (link['type'] != 'url') return;
-      final value = link['url']?.toString();
-      final uri = value == null ? null : Uri.tryParse(value);
-      if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
-        launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-      return;
-    }
-    final buttonUrl = banner.buttonUrl ?? '';
-    if (buttonUrl.isEmpty) return;
-
-    final uri = Uri.tryParse(buttonUrl);
-    final segments = uri?.pathSegments ?? const <String>[];
-    final actionType = segments.contains('products')
-        ? 'product'
-        : segments.contains('categories')
-        ? 'category'
-        : (segments.contains('stores') || segments.contains('brands'))
-        ? 'brand'
-        : 'external_link';
-    final actionValue = segments.isNotEmpty ? segments.last : buttonUrl;
-
-    handleHomeAction(context, actionType: actionType, actionValue: actionValue);
-  }
-
-  void _handleCuratedTap(_CuratedBannerItem item) {
-    Navigator.pushNamed(
-      context,
-      AppRoutes.categoryScreen,
-      arguments: {
-        'category_slug': item.categoryId,
-        'category': item.categoryName,
-        'initialExploreFocus': 'businesses',
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +114,8 @@ class _HomePageBannersState extends State<HomePageBanners> {
                 items: hasValidRemoteBanners
                     ? widget.banners.map((banner) {
                         return GestureDetector(
-                          onTap: () => _handleBannerTap(banner),
+                          onTap: () =>
+                              HomeBannerNavigation.handleTap(context, banner),
                           child: CustomNetworkImage(
                             imageUrl: banner.image,
                             width: double.infinity,
@@ -189,7 +125,10 @@ class _HomePageBannersState extends State<HomePageBanners> {
                       }).toList()
                     : _curatedBanners.map((curated) {
                         return GestureDetector(
-                          onTap: () => _handleCuratedTap(curated),
+                          onTap: () => HomeBannerNavigation.openCurated(
+                            context,
+                            curated,
+                          ),
                           child: Stack(
                             fit: StackFit.expand,
                             children: [

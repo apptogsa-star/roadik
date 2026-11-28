@@ -1,149 +1,80 @@
-class ShopDetails {
-  final int id;
-  final int providerId;
-  final int categoryId;
-  final String name;
-  final int views;
-  final String slug;
-  final String description;
-  final String? address;
-  final String? city;
-  final String? latitude;
-  final String? longitude;
-  final String? bannerUrl;
-  final String? logoUrl;
-  final String status;
-  final bool isActive;
-  final String? linkFace;
-  final String? numberWhats;
-  final String? linkInsta;
-  final String? linkTiktok;
-  final String? gmail;
-  final String? phone;
-  final String? aboutTitle;
-  final String? aboutDescription;
-  final String? aboutImg;
-  final String? qrImg;
-  final String? workOur;
-  final String deliveryPrice;
-  final int reviewsCount;
-  final int productsCount;
-  final double? reviewsAvgRating;
-  final bool isFavorite;
-  final bool isFollowing;
+import 'package:roadik/features/stores/domain/entities/shop_details.dart';
 
-  ShopDetails({
-    required this.id,
-    required this.providerId,
-    required this.categoryId,
-    required this.name,
-    required this.views,
-    required this.slug,
-    required this.description,
-    this.address,
-    this.city,
-    this.latitude,
-    this.longitude,
-    this.bannerUrl,
-    this.logoUrl,
-    required this.status,
-    required this.isActive,
-    this.linkFace,
-    this.numberWhats,
-    this.linkInsta,
-    this.linkTiktok,
-    this.gmail,
-    this.phone,
-    this.aboutTitle,
-    this.aboutDescription,
-    this.aboutImg,
-    this.qrImg,
-    this.workOur,
-    required this.deliveryPrice,
-    required this.reviewsCount,
-    required this.productsCount,
-    this.reviewsAvgRating,
-    required this.isFavorite,
-    required this.isFollowing,
-  });
+export 'package:roadik/features/stores/domain/entities/shop_details.dart';
 
-  factory ShopDetails.fromJson(Map<String, dynamic> json) {
-    return ShopDetails(
-      id: json['id'] ?? 0,
-      providerId: json['provider_id'] ?? 0,
-      categoryId: json['category_id'] ?? 0,
-      name: json['name'] ?? '',
-      views: json['views'] ?? 0,
-      slug: json['slug'] ?? '',
-      description: json['description'] ?? '',
-      address: json['address'],
-      city: json['city'],
-      latitude: json['latitude']?.toString(),
-      longitude: json['longitude']?.toString(),
-      bannerUrl: json['banner_url'] ?? json['banner'],
-      logoUrl: json['logo_url'] ?? json['logo'],
-      status: json['status'] ?? 'active',
-      isActive: json['is_active'] == true || json['is_active'] == 1,
-      linkFace: json['link_face'],
-      numberWhats: json['number_whats'],
-      linkInsta: json['link_insta'],
-      linkTiktok: json['link_tiktok'],
-      gmail: json['gmail'],
-      phone: json['phone'],
-      aboutTitle: json['about_title'],
-      aboutDescription: json['about_discription'],
-      aboutImg: json['about_img'],
-      qrImg: json['QR_img'],
-      workOur: json['work_our'],
-      deliveryPrice: json['delivery_price']?.toString() ?? '0.00',
-      reviewsCount: json['reviews_count'] ?? 0,
-      productsCount: json['products_count'] ?? 0,
-      reviewsAvgRating: json['reviews_avg_rating'] != null 
-          ? double.tryParse(json['reviews_avg_rating'].toString()) 
-          : null,
-      isFavorite: json['is_favorite'] == true || json['is_favorite'] == 1,
-      isFollowing: json['is_following'] == true || json['is_following'] == 1,
-    );
-  }
+class ShopDetailsModel {
+  static ShopDetails fromJson(Map<String, dynamic> json) => ShopDetails(
+    id: _int(json['id']),
+    providerId: _int(json['provider_id']),
+    categoryId: _int(json['category_id']),
+    name: json['name']?.toString() ?? '',
+    views: _int(json['views']),
+    slug: json['slug']?.toString() ?? '',
+    description: json['description']?.toString() ?? '',
+    address: json['address']?.toString(),
+    city: json['city']?.toString(),
+    latitude: json['latitude']?.toString(),
+    longitude: json['longitude']?.toString(),
+    bannerUrl: (json['banner_url'] ?? json['banner'])?.toString(),
+    logoUrl: (json['logo_url'] ?? json['logo'])?.toString(),
+    status: json['status']?.toString() ?? 'active',
+    isActive: _bool(json['is_active']),
+    linkFace: json['link_face']?.toString(),
+    numberWhats: json['number_whats']?.toString(),
+    linkInsta: json['link_insta']?.toString(),
+    linkTiktok: json['link_tiktok']?.toString(),
+    gmail: json['gmail']?.toString(),
+    phone: json['phone']?.toString(),
+    aboutTitle: json['about_title']?.toString(),
+    aboutDescription: json['about_discription']?.toString(),
+    aboutImg: json['about_img']?.toString(),
+    qrImg: json['QR_img']?.toString(),
+    workOur: json['work_our']?.toString(),
+    deliveryPrice: json['delivery_price']?.toString() ?? '0.00',
+    reviewsCount: _int(json['reviews_count']),
+    productsCount: _int(json['products_count']),
+    reviewsAvgRating: _nullableDouble(json['reviews_avg_rating']),
+    isFavorite: _bool(json['is_favorite']),
+    isFollowing: _bool(json['is_following']),
+  );
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'provider_id': providerId,
-      'category_id': categoryId,
-      'name': name,
-      'views': views,
-      'slug': slug,
-      'description': description,
-      'address': address,
-      'city': city,
-      'latitude': latitude,
-      'longitude': longitude,
-      'banner_url': bannerUrl,
-      'logo_url': logoUrl,
-      'status': status,
-      'is_active': isActive,
-      'link_face': linkFace,
-      'number_whats': numberWhats,
-      'link_insta': linkInsta,
-      'link_tiktok': linkTiktok,
-      'gmail': gmail,
-      'phone': phone,
-      'about_title': aboutTitle,
-      'about_discription': aboutDescription,
-      'about_img': aboutImg,
-      'QR_img': qrImg,
-      'work_our': workOur,
-      'delivery_price': deliveryPrice,
-      'reviews_count': reviewsCount,
-      'products_count': productsCount,
-      'reviews_avg_rating': reviewsAvgRating,
-      'is_favorite': isFavorite,
-      'is_following': isFollowing,
-    };
-  }
+  static Map<String, dynamic> toJson(ShopDetails shop) => {
+    'id': shop.id,
+    'provider_id': shop.providerId,
+    'category_id': shop.categoryId,
+    'name': shop.name,
+    'views': shop.views,
+    'slug': shop.slug,
+    'description': shop.description,
+    'address': shop.address,
+    'city': shop.city,
+    'latitude': shop.latitude,
+    'longitude': shop.longitude,
+    'banner_url': shop.bannerUrl,
+    'logo_url': shop.logoUrl,
+    'status': shop.status,
+    'is_active': shop.isActive,
+    'link_face': shop.linkFace,
+    'number_whats': shop.numberWhats,
+    'link_insta': shop.linkInsta,
+    'link_tiktok': shop.linkTiktok,
+    'gmail': shop.gmail,
+    'phone': shop.phone,
+    'about_title': shop.aboutTitle,
+    'about_discription': shop.aboutDescription,
+    'about_img': shop.aboutImg,
+    'QR_img': shop.qrImg,
+    'work_our': shop.workOur,
+    'delivery_price': shop.deliveryPrice,
+    'reviews_count': shop.reviewsCount,
+    'products_count': shop.productsCount,
+    'reviews_avg_rating': shop.reviewsAvgRating,
+    'is_favorite': shop.isFavorite,
+    'is_following': shop.isFollowing,
+  };
 
-  // Compatibility getters for old UI
-  String get title => name;
-  String get image => logoUrl ?? bannerUrl ?? '';
+  static int _int(dynamic value) => int.tryParse(value?.toString() ?? '') ?? 0;
+  static double? _nullableDouble(dynamic value) =>
+      value == null ? null : double.tryParse(value.toString());
+  static bool _bool(dynamic value) => value == true || value == 1;
 }

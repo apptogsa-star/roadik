@@ -112,7 +112,8 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
           : (dataMap['categories'] as List<dynamic>? ?? const []);
       return categoriesJson
           .map(
-            (json) => Category.fromJson(Map<String, dynamic>.from(json as Map)),
+            (json) =>
+                CategoryModel.fromJson(Map<String, dynamic>.from(json as Map)),
           )
           .toList();
     } on DioException catch (e) {

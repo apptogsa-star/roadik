@@ -84,6 +84,7 @@ class AppToast {
     final borderColor = isDark
         ? accentColor.withValues(alpha: 0.45)
         : accentColor.withValues(alpha: 0.40);
+    final displayMessage = _cleanErrorMessage(message, context);
 
     messenger.removeCurrentSnackBar();
     messenger.showSnackBar(
@@ -150,7 +151,7 @@ class AppToast {
                       SizedBox(height: 2.h),
                     ],
                     Text(
-                      message,
+                      displayMessage,
                       style: TextStyle(
                         color: textColor,
                         fontSize: 10.5.sp,
@@ -176,5 +177,34 @@ class AppToast {
         duration: duration,
       ),
     );
+  }
+
+  static String _cleanErrorMessage(String message, BuildContext context) {
+    final lower = message.toLowerCase();
+    if (lower.contains('socketexception') ||
+        lower.contains('failed host lookup') ||
+        lower.contains('connection error') ||
+        lower.contains('network is unreachable') ||
+        lower.contains('connection refused') ||
+        lower.contains('connection closed') ||
+        lower.contains('handshakeexception') ||
+        lower.contains('os error: no address') ||
+        lower.contains('errno = 7') ||
+        lower.contains('dioexception')) {
+      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+      return isArabic
+          ? 'تعذر الاتصال بالخادم، يرجى التحقق من اتصالك بالإنترنت'
+          : 'Unable to connect to server, please check your internet connection';
+    }
+    if (lower.contains('connectiontimeout') ||
+        lower.contains('sendtimeout') ||
+        lower.contains('receivetimeout') ||
+        (lower.contains('timeout') && lower.contains('dio'))) {
+      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+      return isArabic
+          ? 'انتهت مهلة الاتصال بالخادم، يرجى المحاولة مرة أخرى'
+          : 'Connection timed out, please try again';
+    }
+    return message;
   }
 }

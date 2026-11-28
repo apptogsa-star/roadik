@@ -61,7 +61,7 @@ class RoadikGuestPlaceholder extends StatelessWidget {
 
             // Title
             Text(
-              title ?? AppStrings.loginRequired.tr(context),
+              title ?? AppStringsCatalog11.loginRequired.tr(context),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 18.sp,
@@ -73,7 +73,7 @@ class RoadikGuestPlaceholder extends StatelessWidget {
 
             // Message
             Text(
-              message ?? AppStrings.guestModeMessage.tr(context),
+              message ?? AppStringsCatalog10.guestModeMessage.tr(context),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13.sp,
@@ -103,7 +103,7 @@ class RoadikGuestPlaceholder extends StatelessWidget {
                   }
                 },
                 child: Text(
-                  AppStrings.login.tr(context),
+                  AppStringsCatalog01.login.tr(context),
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.bold,

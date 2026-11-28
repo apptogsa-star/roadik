@@ -122,7 +122,7 @@ class CustomConfirmationSheet extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    AppStrings.cancel.tr(context),
+                    AppStringsCatalog02.cancel.tr(context),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.sp),
                   ),
                 ),

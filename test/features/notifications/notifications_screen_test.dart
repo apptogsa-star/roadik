@@ -7,10 +7,12 @@ import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/network/api_client.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/features/notifications/data/notification_api.dart';
-import 'package:roadik/features/notifications/data/models/notification_models.dart';
+import 'package:roadik/features/notifications/domain/entities/notification_models.dart';
+import 'package:roadik/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:roadik/features/notifications/presentation/pages/notifications_screen.dart';
 
-class _FakeNotificationApi extends NotificationApi {
+class _FakeNotificationApi extends NotificationApi
+    implements NotificationRepository {
   _FakeNotificationApi({required this.inbox, required this.unread})
     : super(apiClient: ApiClient(dio: Dio()));
 
@@ -51,7 +53,8 @@ Widget _buildTestApp(Widget child) {
       // shader in this test backend only supports Vulkan.
       theme: ThemeData(useMaterial3: false),
       onGenerateRoute: (settings) => MaterialPageRoute(
-        builder: (_) => Scaffold(body: Center(child: Text(settings.name ?? ''))),
+        builder: (_) =>
+            Scaffold(body: Center(child: Text(settings.name ?? ''))),
         settings: settings,
       ),
       localizationsDelegates: const [
@@ -96,7 +99,9 @@ void main() {
       unread: const NotificationUnreadCount(available: true, count: 1),
     );
 
-    await tester.pumpWidget(_buildTestApp(NotificationsScreen(api: api)));
+    await tester.pumpWidget(
+      _buildTestApp(NotificationsScreen(repository: api)),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('رد جديد من الدعم'), findsOneWidget);
@@ -134,13 +139,15 @@ void main() {
         unread: const NotificationUnreadCount(available: false, count: 0),
       );
 
-      await tester.pumpWidget(_buildTestApp(NotificationsScreen(api: api)));
+      await tester.pumpWidget(
+        _buildTestApp(NotificationsScreen(repository: api)),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Support update'), findsOneWidget);
       expect(
         find.text(
-          AppStrings.notificationsUnavailable.tr(
+          AppStringsCatalog10.notificationsUnavailable.tr(
             tester.element(find.byType(NotificationsScreen)),
           ),
         ),
@@ -163,7 +170,9 @@ void main() {
         inbox: const NotificationInbox(available: false),
         unread: const NotificationUnreadCount(available: false, count: 0),
       );
-      await tester.pumpWidget(_buildTestApp(NotificationsScreen(api: api)));
+      await tester.pumpWidget(
+        _buildTestApp(NotificationsScreen(repository: api)),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('الإشعارات غير متاحة مؤقتًا'), findsOneWidget);
@@ -186,7 +195,14 @@ void main() {
         inbox: NotificationInbox(
           available: true,
           unreadCount: 3,
-          filters: const ['all', 'unread', 'leads', 'billing', 'activity', 'support'],
+          filters: const [
+            'all',
+            'unread',
+            'leads',
+            'billing',
+            'activity',
+            'support',
+          ],
           notifications: const [
             NotificationEntry(
               id: 'billing-1',
@@ -205,7 +221,9 @@ void main() {
         unread: const NotificationUnreadCount(available: true, count: 3),
       );
 
-      await tester.pumpWidget(_buildTestApp(NotificationsScreen(api: api)));
+      await tester.pumpWidget(
+        _buildTestApp(NotificationsScreen(repository: api)),
+      );
       await tester.pumpAndSettle();
 
       // Initial load filter is 'all'
@@ -214,31 +232,41 @@ void main() {
       expect(find.text('الدعم الفني'), findsWidgets);
 
       // Tap unread filter
-      await tester.ensureVisible(find.byKey(const Key('notification_filter_unread')));
+      await tester.ensureVisible(
+        find.byKey(const Key('notification_filter_unread')),
+      );
       await tester.tap(find.byKey(const Key('notification_filter_unread')));
       await tester.pumpAndSettle();
       expect(api.filters.last, 'unread');
 
       // Tap leads filter
-      await tester.ensureVisible(find.byKey(const Key('notification_filter_leads')));
+      await tester.ensureVisible(
+        find.byKey(const Key('notification_filter_leads')),
+      );
       await tester.tap(find.byKey(const Key('notification_filter_leads')));
       await tester.pumpAndSettle();
       expect(api.filters.last, 'leads');
 
       // Tap billing filter
-      await tester.ensureVisible(find.byKey(const Key('notification_filter_billing')));
+      await tester.ensureVisible(
+        find.byKey(const Key('notification_filter_billing')),
+      );
       await tester.tap(find.byKey(const Key('notification_filter_billing')));
       await tester.pumpAndSettle();
       expect(api.filters.last, 'billing');
 
       // Tap activity filter
-      await tester.ensureVisible(find.byKey(const Key('notification_filter_activity')));
+      await tester.ensureVisible(
+        find.byKey(const Key('notification_filter_activity')),
+      );
       await tester.tap(find.byKey(const Key('notification_filter_activity')));
       await tester.pumpAndSettle();
       expect(api.filters.last, 'activity');
 
       // Tap support filter
-      await tester.ensureVisible(find.byKey(const Key('notification_filter_support')));
+      await tester.ensureVisible(
+        find.byKey(const Key('notification_filter_support')),
+      );
       await tester.tap(find.byKey(const Key('notification_filter_support')));
       await tester.pumpAndSettle();
       expect(api.filters.last, 'support');

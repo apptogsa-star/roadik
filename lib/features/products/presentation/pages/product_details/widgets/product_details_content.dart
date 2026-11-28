@@ -75,7 +75,7 @@ class ProductDetailsContent extends StatelessWidget {
                         Text(
                           product.availabilityMessage.isNotEmpty
                               ? product.availabilityMessage
-                              : AppStrings.notAvailable.tr(context),
+                              : AppStringsCatalog06.notAvailable.tr(context),
                           style: context.text.bodyMedium?.copyWith(
                             color: Colors.red.shade400,
                             fontWeight: FontWeight.w600,
@@ -96,13 +96,13 @@ class ProductDetailsContent extends StatelessWidget {
                   ),
                 AppSizes.h(24),
                 Text(
-                  AppStrings.productDetailsLabel.tr(context),
+                  AppStringsCatalog05.productDetailsLabel.tr(context),
                   style: context.text.titleSmall,
                 ),
                 AppSizes.h(8),
                 product.description.isEmpty
                     ? Text(
-                        AppStrings.defaultProductDesc.tr(context),
+                        AppStringsCatalog02.defaultProductDesc.tr(context),
                         style: context.text.bodyMedium,
                       )
                     : HtmlWidget(

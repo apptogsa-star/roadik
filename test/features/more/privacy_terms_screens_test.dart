@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/features/auth/presentation/widgets/signup/signup_agreement.dart';
-import 'package:roadik/features/more/privacy/privacy_screen.dart';
-import 'package:roadik/features/more/terms_of_use/terms_of_use_screen.dart';
+import 'package:roadik/features/more/presentation/pages/privacy_screen.dart';
+import 'package:roadik/features/more/presentation/pages/terms_of_use_screen.dart';
 
 Widget _buildTestApp({required Widget child}) {
   return ScreenUtilInit(
