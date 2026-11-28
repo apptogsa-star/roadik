@@ -61,27 +61,22 @@ void main() {
     expect(find.text('GOROADIK.COM'), findsNothing);
     expect(find.text('ROADIK v1.0'), findsNothing);
 
-    // Verify Official Logo Assets
+    // Verify Official Poster Asset
     final imageFinders = find.byType(Image);
     expect(imageFinders, findsWidgets);
 
-    bool hasEmblem = false;
-    bool hasBilingualText = false;
+    bool hasPoster = false;
 
     for (final element in imageFinders.evaluate()) {
       final widget = element.widget as Image;
       if (widget.image is AssetImage) {
         final asset = widget.image as AssetImage;
-        if (asset.assetName == AppAssets.roadikEmblemWhite) {
-          hasEmblem = true;
-        }
-        if (asset.assetName == AppAssets.roadikBilingualTextWhite) {
-          hasBilingualText = true;
+        if (asset.assetName == AppAssets.splashPoster) {
+          hasPoster = true;
         }
       }
     }
 
-    expect(hasEmblem, isTrue, reason: 'Must display the official Roadik R white emblem');
-    expect(hasBilingualText, isTrue, reason: 'Must display the official bilingual wordmark');
+    expect(hasPoster, isTrue, reason: 'Must display the official Roadik splash poster image');
   });
 }

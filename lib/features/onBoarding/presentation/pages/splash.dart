@@ -4,16 +4,18 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../config/routes/app_routes.dart';
 import '../../../../config/shared_preference/shared_preference.dart';
-import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/fcm_service.dart';
 import '../../../../core/utils/app_assets.dart';
-import '../../../../core/utils/app_colors.dart';
-import '../../../../core/utils/app_strings.dart';
 import '../../../../injection_container.dart' as di;
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../widgets/splash_bottom_bar.dart';
-import '../widgets/splash_headlights.dart';
-import '../widgets/splash_speedometer_painter.dart';
+
+// Preserved imports for previous animated splash (commented below):
+// import '../../../../core/localization/app_localizations.dart';
+// import '../../../../core/utils/app_colors.dart';
+// import '../../../../core/utils/app_strings.dart';
+// import '../widgets/splash_headlights.dart';
+// import '../widgets/splash_speedometer_painter.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -25,16 +27,18 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  late Animation<double> _logoScale;
-  late Animation<double> _logoOpacity;
-  late Animation<double> _gaugeProgress;
-  late Animation<double> _textOpacity;
-  late Animation<Offset> _textSlide;
   late Animation<double> _bottomBarOpacity;
-  late Animation<double> _headlightsProgress;
-  late Animation<double> _sloganOpacity;
-  late Animation<double> _sloganScale;
-  late Animation<Offset> _sloganSlide;
+
+  // Preserved animation fields for previous animated splash:
+  // late Animation<double> _logoScale;
+  // late Animation<double> _logoOpacity;
+  // late Animation<double> _gaugeProgress;
+  // late Animation<double> _textOpacity;
+  // late Animation<Offset> _textSlide;
+  // late Animation<double> _headlightsProgress;
+  // late Animation<double> _sloganOpacity;
+  // late Animation<double> _sloganScale;
+  // late Animation<Offset> _sloganSlide;
 
   bool _ignitionHapticDone = false;
   bool _turboHapticDone = false;
@@ -47,84 +51,14 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1900),
+      duration: const Duration(milliseconds: 2100),
     );
 
-    // 1. Logo Scale & Fade (0.0 -> 0.45)
-    _logoScale = Tween<double>(begin: 0.6, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.0, 0.45, curve: Curves.easeOutBack),
-      ),
-    );
-
-    _logoOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.0, 0.30, curve: Curves.easeOut),
-      ),
-    );
-
-    // 2. Tachometer Gauge Sweep (0.25 -> 0.80)
-    _gaugeProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.25, 0.80, curve: Curves.easeInOutCubic),
-      ),
-    );
-
-    // 3. Brand Text Reveal (0.38 -> 0.70)
-    _textOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.38, 0.70, curve: Curves.easeOut),
-      ),
-    );
-
-    _textSlide = Tween<Offset>(begin: const Offset(0, 0.25), end: Offset.zero)
-        .animate(
-          CurvedAnimation(
-            parent: _controller,
-            curve: const Interval(0.38, 0.70, curve: Curves.easeOutCubic),
-          ),
-        );
-
-    // 4. Car Headlights Ignition Beam (0.65 -> 0.90)
-    _headlightsProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.65, 0.90, curve: Curves.easeOutCubic),
-      ),
-    );
-
-    // 4b. Slogan Reveal: emerges from behind when headlights ignite (0.65 -> 0.92)
-    _sloganOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.65, 0.88, curve: Curves.easeOut),
-      ),
-    );
-
-    _sloganScale = Tween<double>(begin: 0.65, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.65, 0.92, curve: Curves.easeOutBack),
-      ),
-    );
-
-    _sloganSlide = Tween<Offset>(begin: const Offset(0, 0.35), end: Offset.zero)
-        .animate(
-          CurvedAnimation(
-            parent: _controller,
-            curve: const Interval(0.65, 0.90, curve: Curves.easeOutCubic),
-          ),
-        );
-
-    // 5. Bottom Loading Bar & Counter (0.45 -> 0.85)
+    // Bottom Loading Bar & Counter (0.10 -> 0.40 fade in)
     _bottomBarOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.45, 0.85, curve: Curves.easeIn),
+        curve: const Interval(0.05, 0.35, curve: Curves.easeIn),
       ),
     );
 
@@ -132,15 +66,15 @@ class _SplashScreenState extends State<SplashScreen>
       final val = _controller.value;
       if (!_ignitionHapticDone && val >= 0.20) {
         _ignitionHapticDone = true;
-        HapticFeedback.mediumImpact();
+        HapticFeedback.lightImpact();
       }
       if (!_headlightsHapticDone && val >= 0.70) {
         _headlightsHapticDone = true;
-        HapticFeedback.heavyImpact(); // Headlights ignite & engine revs!
+        HapticFeedback.mediumImpact();
       }
-      if (!_turboHapticDone && val >= 0.88) {
+      if (!_turboHapticDone && val >= 0.90) {
         _turboHapticDone = true;
-        HapticFeedback.lightImpact();
+        HapticFeedback.heavyImpact(); // 100% Ready haptic feel
       }
     });
 
@@ -200,11 +134,51 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0E1116),
+      backgroundColor: const Color(0xFF0A0C10),
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Main Animated Centerpiece
+          // 1. High-Resolution Poster Image (Roadik Mustang & Pyramids Sunset)
+          Image.asset(
+            AppAssets.splashPoster,
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+          ),
+
+          // 2. Subtle Dark Gradient Vignette for Loading Bar Legibility
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 190.h,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.50),
+                      Colors.black.withValues(alpha: 0.85),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // 3. High-Tech Progress Bar (100% Ready)
+          SplashBottomBar(
+            controller: _controller,
+            bottomBarOpacity: _bottomBarOpacity,
+          ),
+
+          /*
+          // ===================================================================
+          // PREVIOUS ANIMATED TACHOMETER & HEADLIGHTS SPLASH (COMMENTED OUT AS REQUESTED)
+          // ===================================================================
           Center(
             child: AnimatedBuilder(
               animation: _controller,
@@ -225,15 +199,12 @@ class _SplashScreenState extends State<SplashScreen>
                           child: Stack(
                             alignment: Alignment.center,
                             children: [
-                              // Speedometer Gauge Arc Painter
                               CustomPaint(
                                 size: Size(176.r, 176.r),
                                 painter: SpeedometerArcPainter(
                                   progress: _gaugeProgress.value,
                                 ),
                               ),
-
-                              // Inner Emblem Badge
                               Container(
                                 width: 104.r,
                                 height: 104.r,
@@ -276,25 +247,19 @@ class _SplashScreenState extends State<SplashScreen>
                         ),
                       ),
                     ),
-
                     SizedBox(height: 32.h),
-
-                    // Brand Typography (Official Roadik Identity)
                     SlideTransition(
                       position: _textSlide,
                       child: FadeTransition(
                         opacity: _textOpacity,
                         child: Column(
                           children: [
-                            // Official Brand Typography: Arabic "روديك" + English "Roadik"
                             Image.asset(
                               AppAssets.roadikBilingualTextWhite,
                               height: 48.h,
                               fit: BoxFit.contain,
                             ),
                             SizedBox(height: 16.h),
-
-                            // Official Slogan: Emerges from behind when headlights ignite
                             Transform.scale(
                               scale: _sloganScale.value,
                               child: Opacity(
@@ -375,10 +340,7 @@ class _SplashScreenState extends State<SplashScreen>
                                 ),
                               ),
                             ),
-
                             SizedBox(height: 20.h),
-
-                            // Sports Car Silhouette with Dual Illuminating Headlights
                             CarHeadlightsWidget(
                               headlightsIntensity: _headlightsProgress.value,
                               speedProgress: _gaugeProgress.value,
@@ -392,11 +354,7 @@ class _SplashScreenState extends State<SplashScreen>
               },
             ),
           ),
-
-          SplashBottomBar(
-            controller: _controller,
-            bottomBarOpacity: _bottomBarOpacity,
-          ),
+          */
         ],
       ),
     );
