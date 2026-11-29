@@ -26,11 +26,12 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final effectiveAccent = accentColor ?? (isDark ? AppColors.roadikYellow : AppColors.roadikRed);
+    final primaryColor = theme.colorScheme.primary;
+    final effectiveAccent = accentColor ?? primaryColor;
     final isYellowAccent = effectiveAccent == AppColors.roadikYellow ||
         effectiveAccent == const Color(0xFFF5EE3B);
     final visualAccent = (!isDark && isYellowAccent)
-        ? AppColors.roadikRed
+        ? primaryColor
         : effectiveAccent;
     final hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
 
@@ -138,49 +139,26 @@ class SectionHeader extends StatelessWidget {
     );
   }
 
-  /// Builds the section title with the final keyword highlighted in [effectiveAccent].
+  /// Builds the section title with unified primary color (no split words).
   Widget _buildRichTitle(
     BuildContext context,
     bool isDark,
     Color effectiveAccent,
   ) {
-    final words = title.trim().split(' ').where((w) => w.isNotEmpty).toList();
-    final baseColor = textColor ?? (isDark ? Colors.white : Colors.black87);
+    final titleColor = textColor ?? Theme.of(context).colorScheme.primary;
 
-    if (words.length <= 1) {
-      return Text(
-        title,
-        style: TextStyle(
-          fontSize: 17.sp,
-          fontWeight: FontWeight.w900,
-          color: baseColor,
-          letterSpacing: -0.3,
-          height: 1.15,
-        ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      );
-    }
-
-    final firstPart = words.sublist(0, words.length - 1).join(' ');
-    final lastWord = words.last;
-
-    return RichText(
+    return Text(
+      title,
+      style: TextStyle(
+        fontSize: 17.sp,
+        fontWeight: FontWeight.w900,
+        color: titleColor,
+        letterSpacing: -0.3,
+        height: 1.15,
+        fontFamily: Theme.of(context).textTheme.titleMedium?.fontFamily,
+      ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      text: TextSpan(
-        style: TextStyle(
-          fontSize: 17.sp,
-          fontWeight: FontWeight.w900,
-          letterSpacing: -0.3,
-          height: 1.15,
-          fontFamily: Theme.of(context).textTheme.titleMedium?.fontFamily,
-        ),
-        children: [
-          TextSpan(text: '$firstPart ', style: TextStyle(color: baseColor)),
-          TextSpan(text: lastWord, style: TextStyle(color: effectiveAccent)),
-        ],
-      ),
     );
   }
 }

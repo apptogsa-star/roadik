@@ -139,37 +139,18 @@ class ExploreCarBrandsSection extends StatelessWidget {
                         width: 4.w,
                         height: 18.h,
                         decoration: BoxDecoration(
-                          color: brandDiscColor,
+                          color: Theme.of(context).colorScheme.primary,
                           borderRadius: BorderRadius.circular(2.r),
                         ),
                       ),
                       SizedBox(width: 8.w),
                       Expanded(
-                        child: Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: AppStringsCatalog01.explore.tr(context),
-                                style: TextStyle(
-                                  color: isDark
-                                      ? Colors.white
-                                      : AppColors.textPrimaryLight,
-                                ),
-                              ),
-                              const TextSpan(text: ' '),
-                              TextSpan(
-                                text: AppStringsCatalog07.yourCar.tr(context),
-                                style: TextStyle(
-                                  color: isDark
-                                      ? brandDiscColor
-                                      : AppColors.roadikRed,
-                                ),
-                              ),
-                            ],
-                          ),
+                        child: Text(
+                          '${AppStringsCatalog01.explore.tr(context)} ${AppStringsCatalog07.yourCar.tr(context)}',
                           style: TextStyle(
                             fontSize: 17.sp,
                             fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,

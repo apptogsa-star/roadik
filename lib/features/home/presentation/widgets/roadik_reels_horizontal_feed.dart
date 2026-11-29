@@ -95,7 +95,6 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       child: Column(
@@ -112,7 +111,7 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
                       width: 4.w,
                       height: 18.h,
                       decoration: BoxDecoration(
-                        color: AppColors.roadikRed,
+                        color: Theme.of(context).colorScheme.primary,
                         borderRadius: BorderRadius.circular(2.r),
                       ),
                     ),
@@ -123,9 +122,7 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 17.sp,
                           fontWeight: FontWeight.bold,
-                          color: isDark
-                              ? Colors.white
-                              : AppColors.textPrimaryLight,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
