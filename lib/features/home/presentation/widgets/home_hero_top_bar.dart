@@ -63,9 +63,9 @@ class HomeHeroTopBar extends StatelessWidget {
             ? Colors.white
             : Color.lerp(Colors.white, const Color(0xFF18181B), progress)!;
         final Color greetingColor = isDark
-            ? AppColors.roadikYellow
+            ? AppColors.secondary
             : Color.lerp(
-                AppColors.roadikYellow,
+                AppColors.secondary,
                 const Color(0xFF71717A),
                 progress,
               )!;
@@ -131,10 +131,10 @@ class HomeHeroTopBar extends StatelessWidget {
                               fontWeight: FontWeight.bold,
                               fontSize: 13.5.sp,
                               color: isDark
-                                  ? AppColors.roadikYellow
+                                  ? AppColors.secondary
                                   : Color.lerp(
-                                      AppColors.roadikYellow,
-                                      AppColors.roadikRed,
+                                      AppColors.secondary,
+                                      AppColors.primary,
                                       progress,
                                     )!,
                             ),
@@ -207,8 +207,8 @@ class HomeHeroTopBar extends StatelessWidget {
                             child: Container(
                               width: 7.r,
                               height: 7.r,
-                              decoration: const BoxDecoration(
-                                color: AppColors.roadikYellow,
+                              decoration: BoxDecoration(
+                                color: AppColors.secondary,
                                 shape: BoxShape.circle,
                               ),
                             ),

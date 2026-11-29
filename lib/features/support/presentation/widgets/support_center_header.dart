@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
-import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 
 class SupportCenterHeader extends StatelessWidget {
@@ -50,8 +49,8 @@ class SupportCenterHeader extends StatelessWidget {
           ElevatedButton.icon(
             key: const ValueKey('open-new-request-btn'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.roadikYellow,
-              foregroundColor: const Color(0xFF18181B),
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Colors.white,
               padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10.r),
@@ -62,14 +61,14 @@ class SupportCenterHeader extends StatelessWidget {
             icon: Icon(
               Icons.add_rounded,
               size: 18.sp,
-              color: const Color(0xFF18181B),
+              color: Colors.white,
             ),
             label: Text(
               AppStringsCatalog10.newRequest.tr(context),
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.bold,
-                color: const Color(0xFF18181B),
+                color: Colors.white,
               ),
             ),
           ),

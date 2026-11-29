@@ -180,7 +180,7 @@ class _ReelReportSheetState extends State<ReelReportSheet> {
                         value: reason,
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        activeColor: AppColors.roadikYellow,
+                        activeColor: Theme.of(context).colorScheme.primary,
                         title: Text(
                           _reasonLabel(reason, context),
                           style: TextStyle(
@@ -215,8 +215,8 @@ class _ReelReportSheetState extends State<ReelReportSheet> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10.r),
-                      borderSide: const BorderSide(
-                        color: AppColors.roadikYellow,
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                     isDense: true,
@@ -232,8 +232,8 @@ class _ReelReportSheetState extends State<ReelReportSheet> {
                         ? () => Navigator.pop(context, draft)
                         : null,
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.roadikYellow,
-                      foregroundColor: const Color(0xFF18181B),
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Colors.white,
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),

@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/localization/localization_cubit.dart';
-import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 
 class LoginAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -65,7 +64,7 @@ class LoginAppBar extends StatelessWidget implements PreferredSizeWidget {
                   Icon(
                     Icons.language_rounded,
                     size: 14.r,
-                    color: AppColors.roadikYellow,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                   SizedBox(width: 5.w),
                   Text(

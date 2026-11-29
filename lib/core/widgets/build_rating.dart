@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
+import 'package:roadik/core/utils/app_colors.dart';
 
 class RatingStars extends StatelessWidget {
   final double rating;
@@ -15,9 +16,9 @@ class RatingStars extends StatelessWidget {
   Widget build(BuildContext context) {
     return RatingBarIndicator(
       rating: rating,
-      itemBuilder: (context, index) => const Icon(
+      itemBuilder: (context, index) => Icon(
         Icons.star,
-        color: Colors.amber,
+        color: AppColors.secondary,
       ),
       itemCount: 5,
       itemSize: size,

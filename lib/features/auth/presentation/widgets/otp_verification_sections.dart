@@ -4,7 +4,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/localization/localization_cubit.dart';
-import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/features/auth/domain/entities/auth_challenge.dart';
@@ -64,7 +63,7 @@ class OtpVerificationHeader extends StatelessWidget {
                   Icon(
                     Icons.language_rounded,
                     size: 14.r,
-                    color: AppColors.roadikYellow,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                   SizedBox(width: 5.w),
                   Text(
@@ -105,12 +104,12 @@ class OtpVerificationIntro extends StatelessWidget {
           color: const Color(0xFF141720),
           shape: BoxShape.circle,
           border: Border.all(
-            color: AppColors.roadikYellow.withValues(alpha: 0.6),
+            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.6),
             width: 2,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.roadikYellow.withValues(alpha: 0.22),
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.22),
               blurRadius: 22,
               offset: const Offset(0, 6),
             ),
@@ -121,7 +120,7 @@ class OtpVerificationIntro extends StatelessWidget {
             challenge.isEmail
                 ? Icons.mark_email_read_outlined
                 : Icons.chat_outlined,
-            color: AppColors.roadikYellow,
+            color: Theme.of(context).colorScheme.primary,
             size: 38.r,
           ),
         ),
@@ -172,7 +171,7 @@ class OtpVerificationRecipient extends StatelessWidget {
                 challenge.isEmail
                     ? Icons.verified_user_outlined
                     : Icons.chat_outlined,
-                color: AppColors.roadikYellow,
+                color: Theme.of(context).colorScheme.primary,
                 size: 15.r,
               ),
               SizedBox(width: 8.w),

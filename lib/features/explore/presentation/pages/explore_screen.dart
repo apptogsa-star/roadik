@@ -14,7 +14,7 @@ import 'package:roadik/core/widgets/custom_dropdown.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_categories_grid.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_drawer.dart';
 import 'package:roadik/features/home/presentation/cubit/home_location_service.dart';
-import 'package:roadik/features/reels/presentation/widgets/tiktok_style_reel_player.dart';
+import 'package:roadik/features/reels/presentation/pages/reels_screen.dart';
 import 'package:roadik/features/reels/services/reel_cache_service.dart';
 import 'package:roadik/features/reels/data/feed_contract.dart';
 import 'package:roadik/features/reels/data/feed_reel_adapter.dart';
@@ -662,12 +662,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
       AppToast.showError(context, 'لا توجد ريلز لهذه التصفية حالياً');
       return;
     }
+    final reel = _displayedReels[index.clamp(0, _displayedReels.length - 1)];
+    final slug = reel.backendReference ?? reel.id;
     HapticFeedback.mediumImpact();
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => TikTokStyleReelPlayer(
-          reels: _displayedReels,
-          initialIndex: index.clamp(0, _displayedReels.length - 1),
+        builder: (_) => ReelsScreen(
+          initialReelSlug: slug,
         ),
       ),
     );
@@ -1263,8 +1264,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           height: 40.h,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.roadikYellow,
-                              foregroundColor: Colors.black,
+                              backgroundColor: Theme.of(context).colorScheme.primary,
+                              foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10.r),
                               ),
@@ -2715,7 +2716,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       body: SafeArea(
         child: RefreshIndicator(
           color: Colors.black,
-          backgroundColor: AppColors.roadikYellow,
+          backgroundColor: Theme.of(context).colorScheme.primary,
           onRefresh: () async {
             await Future.wait([
               _loadDynamicCategories(),

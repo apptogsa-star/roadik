@@ -35,10 +35,10 @@ class HomeSectionHeading extends StatelessWidget {
         section.title.contains('ظ…ط¹طھظ…ط¯') ||
         section.title.contains('ظˆط±ط´');
     final accentColor = isReels
-        ? AppColors.roadikRed
+        ? AppColors.primary
         : isBusinesses
         ? const Color(0xFF10B981)
-        : AppColors.roadikYellow;
+        : AppColors.secondary;
 
     return SectionHeader(
       title: section.title,

@@ -571,8 +571,8 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                 key: ValueKey('billing-buy-${plan.slug}'),
                 onPressed: _working ? null : onBuy,
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.roadikYellow,
-                  foregroundColor: Colors.black,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -1116,8 +1116,8 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
           height: 46,
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.roadikYellow,
-              foregroundColor: Colors.black,
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -1200,7 +1200,7 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                             payment.status.toLowerCase() == 'paid' ||
                                 payment.status.toLowerCase() == 'completed'
                             ? const Color(0xFF22C55E).withValues(alpha: 0.15)
-                            : Colors.amber.withValues(alpha: 0.15),
+                            : AppColors.secondary.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -1210,7 +1210,7 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                               payment.status.toLowerCase() == 'paid' ||
                                   payment.status.toLowerCase() == 'completed'
                               ? const Color(0xFF22C55E)
-                              : Colors.amber,
+                              : AppColors.secondary,
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1222,7 +1222,7 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                 Text(
                   payment.amountLabel,
                   style: TextStyle(
-                    color: AppColors.roadikYellow,
+                    color: AppColors.secondary,
                     fontWeight: FontWeight.w900,
                     fontSize: 18,
                   ),

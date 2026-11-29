@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:roadik/core/utils/app_colors.dart';
 import 'custom_dropdown.dart';
 import 'custom_dropdown_sheet.dart';
 
@@ -32,7 +31,7 @@ class RoadikDropdownSheetState<T> extends State<RoadikDropdownSheet<T>> {
     final borderColor = isDark
         ? const Color(0xFF2B3344)
         : const Color(0xFFE4E4E7);
-    final primaryColor = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+    final primaryColor = Theme.of(context).colorScheme.primary;
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary = isDark
         ? const Color(0xFF94A3B8)

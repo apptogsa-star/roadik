@@ -174,9 +174,9 @@ class _ReelCommentsBottomSheetState extends State<ReelCommentsBottomSheet> {
           // Comments List or Empty State
           Expanded(
             child: _isLoading
-                ? const Center(
+                ? Center(
                     child: CircularProgressIndicator(
-                      color: AppColors.roadikYellow,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   )
                 : _comments.isEmpty
@@ -218,8 +218,8 @@ class _ReelCommentsBottomSheetState extends State<ReelCommentsBottomSheet> {
                         children: [
                           CircleAvatar(
                             radius: 15.r,
-                            backgroundColor: AppColors.roadikYellow.withValues(
-                              alpha: 0.2,
+                            backgroundColor: Theme.of(context).colorScheme.primary.withValues(
+                              alpha: 0.15,
                             ),
                             child: Text(
                               comment.userName.isNotEmpty
@@ -281,8 +281,8 @@ class _ReelCommentsBottomSheetState extends State<ReelCommentsBottomSheet> {
                       Navigator.pushNamed(context, AppRoutes.login);
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.roadikYellow,
-                      foregroundColor: const Color(0xFF18181B),
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),
@@ -291,7 +291,7 @@ class _ReelCommentsBottomSheetState extends State<ReelCommentsBottomSheet> {
                     icon: const Icon(
                       Icons.login_rounded,
                       size: 16,
-                      color: Color(0xFF18181B),
+                      color: Colors.white,
                     ),
                     label: Text(
                       isArabic
@@ -300,7 +300,7 @@ class _ReelCommentsBottomSheetState extends State<ReelCommentsBottomSheet> {
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF18181B),
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -340,8 +340,8 @@ class _ReelCommentsBottomSheetState extends State<ReelCommentsBottomSheet> {
                     FilledButton(
                       onPressed: _isSubmitting ? null : _addComment,
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.roadikYellow,
-                        foregroundColor: const Color(0xFF18181B),
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Colors.white,
                         padding: EdgeInsets.symmetric(
                           horizontal: 14.w,
                           vertical: 8.h,

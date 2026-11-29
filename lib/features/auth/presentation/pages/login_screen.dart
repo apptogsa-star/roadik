@@ -5,7 +5,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/app_config/app_bootstrap_service.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
-import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
@@ -208,7 +207,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 keyboardType: TextInputType.emailAddress,
                                 prefixIcon: Icon(
                                   Icons.mail_outline_rounded,
-                                  color: AppColors.roadikYellow,
+                                  color: Theme.of(context).colorScheme.primary,
                                   size: 19.r,
                                 ),
                                 validator: (val) {

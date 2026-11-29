@@ -28,7 +28,8 @@ class SectionHeader extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = theme.colorScheme.primary;
     final effectiveAccent = accentColor ?? primaryColor;
-    final isYellowAccent = effectiveAccent == AppColors.roadikYellow ||
+    final isYellowAccent = effectiveAccent == AppColors.secondary ||
+        effectiveAccent == AppColors.roadikYellow ||
         effectiveAccent == const Color(0xFFF5EE3B);
     final visualAccent = (!isDark && isYellowAccent)
         ? primaryColor

@@ -115,8 +115,8 @@ class ExploreCarBrandsSection extends StatelessWidget {
     ),
   ];
 
-  // Soft/Lighter yellow for modern elegant contrast
-  static const Color brandDiscColor = Color(0xFFFDE047);
+  // Secondary brand accent color from backend settings
+  static Color get brandDiscColor => AppColors.secondary;
 
   @override
   Widget build(BuildContext context) {

@@ -225,8 +225,8 @@ extension _BusinessVerificationScreenUi
                     child: ElevatedButton(
                       key: const ValueKey('business-verification-submit'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.roadikYellow,
-                        foregroundColor: Colors.black,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Colors.white,
                         disabledBackgroundColor: isDark
                             ? const Color(0xFF262C3A)
                             : Colors.grey.shade300,

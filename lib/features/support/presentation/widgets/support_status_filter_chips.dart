@@ -56,7 +56,7 @@ class SupportStatusFilterChips extends StatelessWidget {
                 ),
               ),
               selected: isSelected,
-              selectedColor: AppColors.roadikYellow,
+              selectedColor: Theme.of(context).colorScheme.primary,
               backgroundColor: isDark
                   ? const Color(0xFF1E2129)
                   : const Color(0xFFF1F5F9),

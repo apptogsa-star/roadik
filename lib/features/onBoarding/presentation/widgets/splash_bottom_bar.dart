@@ -119,9 +119,7 @@ class SplashBottomBar extends StatelessWidget {
                           '$percent%',
                           style: TextStyle(
                             fontSize: 12.sp,
-                            color: isReady
-                                ? AppColors.roadikYellow
-                                : const Color(0xFFFACC15),
+                            color: AppColors.secondary,
                             fontWeight: FontWeight.w800,
                             fontFamily: 'monospace',
                             letterSpacing: 0.5,
@@ -149,17 +147,16 @@ class SplashBottomBar extends StatelessWidget {
                       widthFactor: controller.value.clamp(0.0, 1.0),
                       child: Container(
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
+                          gradient: LinearGradient(
                             colors: [
-                              AppColors.roadikRed,
-                              AppColors.roadikYellow,
-                              Color(0xFFFDE047),
+                              AppColors.primary,
+                              AppColors.secondary,
                             ],
                           ),
                           borderRadius: BorderRadius.circular(4.r),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.roadikYellow.withValues(
+                              color: AppColors.secondary.withValues(
                                 alpha: isReady ? 0.6 : 0.35,
                               ),
                               blurRadius: isReady ? 10 : 6,

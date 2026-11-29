@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:pinput/pinput.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
-import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/features/auth/presentation/cubit/auth_cubit.dart';
@@ -97,8 +96,8 @@ class OtpVerificationEntry extends StatelessWidget {
                         ? null
                         : onVerify,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.roadikYellow,
-                      foregroundColor: const Color(0xFF0F1115),
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Colors.white,
                       minimumSize: Size(double.infinity, 50.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14.r),
@@ -112,7 +111,7 @@ class OtpVerificationEntry extends StatelessWidget {
                             child: const CircularProgressIndicator(
                               strokeWidth: 2.5,
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                Color(0xFF0F1115),
+                                Colors.white,
                               ),
                             ),
                           )
@@ -157,16 +156,16 @@ class OtpVerificationEntry extends StatelessWidget {
                           icon: Icon(
                             Icons.refresh_rounded,
                             size: 15.r,
-                            color: AppColors.roadikYellow,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                           label: Text(
                             AppStringsCatalog01.resendCode.tr(context),
                             style: TextStyle(
-                              color: AppColors.roadikYellow,
+                              color: Theme.of(context).colorScheme.primary,
                               fontSize: 12.5.sp,
                               fontWeight: FontWeight.bold,
                               decoration: TextDecoration.underline,
-                              decorationColor: AppColors.roadikYellow,
+                              decorationColor: Theme.of(context).colorScheme.primary,
                             ),
                           ),
                         )
@@ -185,14 +184,14 @@ class OtpVerificationEntry extends StatelessWidget {
                             children: [
                               Icon(
                                 Icons.timer_outlined,
-                                color: AppColors.roadikYellow,
+                                color: Theme.of(context).colorScheme.primary,
                                 size: 14.r,
                               ),
                               SizedBox(width: 4.w),
                               Text(
                                 '$minutes:$seconds',
                                 style: TextStyle(
-                                  color: AppColors.roadikYellow,
+                                  color: Theme.of(context).colorScheme.primary,
                                   fontSize: 12.5.sp,
                                   fontWeight: FontWeight.bold,
                                 ),

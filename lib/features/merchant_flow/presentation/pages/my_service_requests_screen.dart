@@ -258,8 +258,8 @@ class _RequestCard extends StatelessWidget {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.roadikYellow,
-                foregroundColor: Colors.black,
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.pop(dialogContext, (
                 rating,

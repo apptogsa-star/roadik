@@ -121,7 +121,7 @@ class RoadikDrawerHeader extends StatelessWidget {
                                   ? const Color(
                                       0xFF10B981,
                                     ).withValues(alpha: 0.5)
-                                  : AppColors.roadikYellow.withValues(
+                                  : AppColors.secondary.withValues(
                                       alpha: 0.4,
                                     ))
                             : Colors.white12,
@@ -141,7 +141,7 @@ class RoadikDrawerHeader extends StatelessWidget {
                         color: isLoggedIn
                             ? (hasBusiness
                                   ? const Color(0xFF10B981)
-                                  : AppColors.roadikYellow)
+                                  : AppColors.secondary)
                             : Colors.grey,
                         fontWeight: FontWeight.bold,
                       ),
@@ -210,7 +210,7 @@ class RoadikDrawerHeader extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 10.sp,
                                 color: isLoggedIn
-                                    ? AppColors.roadikYellow
+                                    ? AppColors.secondary
                                     : Colors.grey,
                                 fontWeight: FontWeight.w500,
                               ),

@@ -11,13 +11,13 @@ import 'package:roadik/features/main_screen/presentation/pages/main_screen.dart'
 class RoadikCategoriesGrid extends StatelessWidget {
   const RoadikCategoriesGrid({super.key});
 
-  static const List<RoadikCategoryItem> categories = [
+  static final List<RoadikCategoryItem> categories = [
     RoadikCategoryItem(
       id: 'maintenance-repair',
       titleKey: AppStringsCatalog10.maintenanceAndRepair,
       descriptionKey: AppStringsCatalog09.maintenanceRepairCategoryDesc,
       imagePath: 'assets/images/categories/cat_maintenance.webp',
-      accentColor: AppColors.roadikYellow,
+      accentColor: AppColors.secondary,
     ),
     RoadikCategoryItem(
       id: 'vehicles',
@@ -58,7 +58,6 @@ class RoadikCategoriesGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
       child: Column(
@@ -75,7 +74,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
                       width: 4.w,
                       height: 18.h,
                       decoration: BoxDecoration(
-                        color: AppColors.roadikYellow,
+                        color: Theme.of(context).colorScheme.primary,
                         borderRadius: BorderRadius.circular(2.r),
                       ),
                     ),
@@ -88,9 +87,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 17.sp,
                           fontWeight: FontWeight.bold,
-                          color: isDark
-                              ? Colors.white
-                              : AppColors.textPrimaryLight,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                     ),
@@ -126,10 +123,10 @@ class RoadikCategoriesGrid extends StatelessWidget {
                       ),
 
                       decoration: BoxDecoration(
-                        color: AppColors.roadikYellow.withValues(alpha: 0.12),
+                        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20.r),
                         border: Border.all(
-                          color: AppColors.roadikYellow.withValues(alpha: 0.4),
+                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4),
                           width: 1.0,
                         ),
                       ),
@@ -141,9 +138,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 11.5.sp,
                               fontWeight: FontWeight.bold,
-                              color: isDark
-                                  ? AppColors.roadikYellow
-                                  : AppColors.textPrimaryLight,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                           ),
                           SizedBox(width: 4.w),
@@ -152,9 +147,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
                                 ? Icons.chevron_left_rounded
                                 : Icons.chevron_right_rounded,
                             size: 14.sp,
-                            color: isDark
-                                ? AppColors.roadikYellow
-                                : AppColors.textPrimaryLight,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ],
                       ),

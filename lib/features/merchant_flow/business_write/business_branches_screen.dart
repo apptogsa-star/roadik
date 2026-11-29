@@ -109,8 +109,8 @@ extension _BusinessBranchesScreenUi on _BusinessBranchesScreenState {
       floatingActionButton: _list == null
           ? null
           : FloatingActionButton.extended(
-              backgroundColor: AppColors.roadikYellow,
-              foregroundColor: Colors.black,
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Colors.white,
               onPressed: () => _edit(null),
               icon: const Icon(Icons.add_rounded),
               label: Text(
@@ -509,8 +509,8 @@ extension _BusinessBranchFormUi on BranchFormScreenState {
               height: 48.h,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.roadikYellow,
-                  foregroundColor: Colors.black,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14.r),
                   ),

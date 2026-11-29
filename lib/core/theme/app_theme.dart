@@ -84,7 +84,7 @@ class AppTheme {
         colorScheme: ColorScheme.light(
           primary: AppColors.primary,
           onPrimary: Colors.white,
-          secondary: AppColors.primary,
+          secondary: AppColors.secondary,
           surface: AppColors.surfaceLight,
           error: AppColors.error,
           onSurface: Colors.black,
@@ -92,6 +92,16 @@ class AppTheme {
           primary: _lightPrimary,
           secondary: _lightSecondary,
           surface: _lightSurface,
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _lightPrimary,
+            foregroundColor: Colors.white,
+            elevation: 0,
+          ),
+        ),
+        iconTheme: IconThemeData(
+          color: _lightPrimary,
         ),
         textTheme: TextTheme(
           // For major headings like product titles in grid
@@ -154,7 +164,7 @@ class AppTheme {
         colorScheme: ColorScheme.dark(
           primary: AppColors.primary,
           onPrimary: Colors.white,
-          secondary: AppColors.primary,
+          secondary: AppColors.secondary,
           surface: AppColors.surfaceDark,
           error: AppColors.error,
           onSurface: Colors.white,
@@ -162,6 +172,13 @@ class AppTheme {
           primary: _darkPrimary,
           secondary: _darkSecondary,
           surface: _darkSurface,
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _darkPrimary,
+            foregroundColor: Colors.white,
+            elevation: 0,
+          ),
         ),
         textTheme: TextTheme(
           bodyLarge: TextStyle(color: _darkText, fontSize: 15.sp, fontWeight: FontWeight.bold),

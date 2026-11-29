@@ -359,8 +359,8 @@ Future<void> _showLeadActions(BuildContext context, DemoLead lead) async {
                             context,
                           ),
                           style: IconButton.styleFrom(
-                            backgroundColor: AppColors.roadikYellow,
-                            foregroundColor: Colors.black,
+                            backgroundColor: Theme.of(context).colorScheme.primary,
+                            foregroundColor: Colors.white,
                           ),
                           onPressed: () async {
                             final reply = replyController.text.trim();

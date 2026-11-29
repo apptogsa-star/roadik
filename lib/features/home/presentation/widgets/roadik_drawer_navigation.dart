@@ -26,9 +26,9 @@ class RoadikDrawerNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unifiedIconColor =
-        isDark ? AppColors.roadikYellow : const Color(0xFFE52E2E);
+        isDark ? AppColors.secondary : Theme.of(context).colorScheme.primary;
     final unifiedDiscBg =
-        (isDark ? AppColors.roadikYellow : const Color(0xFFE52E2E))
+        (isDark ? AppColors.secondary : Theme.of(context).colorScheme.primary)
             .withValues(alpha: 0.12);
 
     return // 2. Navigation Items (Clean, Distinct Icons with Unified Brand Accent, Left Chevrons)

@@ -234,8 +234,8 @@ class TermsOfUseScreen extends StatelessWidget {
                 child: ElevatedButton.icon(
                   onPressed: () => Navigator.of(context).pop(),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.roadikYellow,
-                    foregroundColor: const Color(0xFF18181B),
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
@@ -250,7 +250,7 @@ class TermsOfUseScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF18181B),
+                      color: Colors.white,
                     ),
                   ),
                 ),

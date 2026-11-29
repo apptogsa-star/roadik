@@ -97,8 +97,8 @@ class RoadikDrawerItem extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6.r),
                 border: Border.all(
                   color: isDark
-                      ? AppColors.roadikYellow.withValues(alpha: 0.3)
-                      : AppColors.roadikRed.withValues(alpha: 0.25),
+                      ? AppColors.secondary.withValues(alpha: 0.3)
+                      : AppColors.primary.withValues(alpha: 0.25),
                   width: 0.8,
                 ),
               ),
@@ -106,7 +106,7 @@ class RoadikDrawerItem extends StatelessWidget {
                 trailingText!,
                 style: TextStyle(
                   fontSize: 10.sp,
-                  color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
+                  color: isDark ? AppColors.secondary : AppColors.primary,
                   fontWeight: FontWeight.bold,
                 ),
               ),

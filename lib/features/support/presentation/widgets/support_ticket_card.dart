@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/features/support/domain/entities/support_ticket.dart';
 
@@ -138,7 +139,7 @@ class SupportTicketCard extends StatelessWidget {
         AppStringsCatalog10.statusOpen.tr(context),
       ),
       SupportTicketStatus.awaitingAdmin => (
-        const Color(0xFFEAB308),
+        AppColors.secondary,
         AppStringsCatalog10.statusAwaitingAdmin.tr(context),
       ),
       SupportTicketStatus.awaitingUser => (

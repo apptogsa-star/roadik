@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/features/support/domain/entities/support_ticket.dart';
 
@@ -18,7 +19,7 @@ class SupportTicketHeaderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final statusColor = switch (ticket.parsedStatus) {
       SupportTicketStatus.open => const Color(0xFF3B82F6),
-      SupportTicketStatus.awaitingAdmin => const Color(0xFFEAB308),
+      SupportTicketStatus.awaitingAdmin => AppColors.secondary,
       SupportTicketStatus.awaitingUser => const Color(0xFFF97316),
       SupportTicketStatus.resolved => const Color(0xFF10B981),
       SupportTicketStatus.closed => Colors.grey,

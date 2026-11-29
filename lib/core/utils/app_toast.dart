@@ -61,7 +61,7 @@ class AppToast {
       context: context,
       message: message,
       title: title,
-      accentColor: AppColors.roadikYellow,
+      accentColor: AppColors.secondary,
       icon: Icons.warning_amber_rounded,
       duration: duration,
     );

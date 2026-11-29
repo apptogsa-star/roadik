@@ -211,8 +211,8 @@ class SupportRequestFormCard extends StatelessWidget {
             child: ElevatedButton(
               key: const ValueKey('support-submit-btn'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.roadikYellow,
-                foregroundColor: const Color(0xFF18181B),
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
                 ),
@@ -225,7 +225,7 @@ class SupportRequestFormCard extends StatelessWidget {
                       height: 20.r,
                       child: const CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Color(0xFF18181B),
+                        color: Colors.white,
                       ),
                     )
                   : Row(
@@ -234,7 +234,7 @@ class SupportRequestFormCard extends StatelessWidget {
                         Icon(
                           Icons.send_rounded,
                           size: 18.sp,
-                          color: const Color(0xFF18181B),
+                          color: Colors.white,
                         ),
                         SizedBox(width: 8.w),
                         Text(
@@ -242,7 +242,7 @@ class SupportRequestFormCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13.sp,
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF18181B),
+                            color: Colors.white,
                           ),
                         ),
                       ],

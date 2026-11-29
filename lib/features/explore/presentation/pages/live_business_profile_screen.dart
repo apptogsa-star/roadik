@@ -18,10 +18,9 @@ import 'package:roadik/features/explore/presentation/business_follow_coordinator
 import 'package:roadik/features/merchant_flow/business_write/business_write_api.dart'
     hide BusinessBranch;
 import 'package:roadik/features/reels/data/feed_api.dart';
-import 'package:roadik/features/reels/data/feed_reel_adapter.dart';
 import 'package:roadik/features/reels/domain/reel_report.dart';
 import 'package:roadik/features/reels/presentation/widgets/reel_report_sheet.dart';
-import 'package:roadik/features/reels/presentation/widgets/tiktok_style_reel_player.dart';
+import 'package:roadik/features/reels/presentation/pages/reels_screen.dart';
 import 'package:roadik/injection_container.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/live_business_profile_card_widgets.dart';
@@ -809,13 +808,13 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
 
   void _openReelsFeed(BusinessDetail business, {int initialIndex = 0}) {
     if (business.reels.isEmpty) return;
-    final playerItems = business.reels.map(feedReelToPlayerItem).toList();
+    final reel =
+        business.reels[initialIndex.clamp(0, business.reels.length - 1)];
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => TikTokStyleReelPlayer(
-          reels: playerItems,
-          initialIndex: initialIndex.clamp(0, playerItems.length - 1),
+        builder: (_) => ReelsScreen(
+          initialReelSlug: reel.slug,
         ),
       ),
     );

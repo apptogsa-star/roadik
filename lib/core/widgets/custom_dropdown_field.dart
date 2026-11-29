@@ -63,7 +63,7 @@ class CustomDropdownState<T> extends FormFieldState<T> {
     final defaultBorder = isDark
         ? const Color(0xFF2B3344)
         : const Color(0xFFE5E7EB);
-    final activeBorder = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+    final activeBorder = Theme.of(context).colorScheme.primary;
     final errorBorder = Theme.of(context).colorScheme.error;
 
     return Column(

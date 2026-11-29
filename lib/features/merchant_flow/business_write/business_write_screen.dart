@@ -395,8 +395,8 @@ extension _BusinessWriteScreenUi1 on _BusinessWriteScreenState {
                           child: ElevatedButton.icon(
                             key: const ValueKey('business-publish'),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.roadikYellow,
-                              foregroundColor: Colors.black,
+                              backgroundColor: Theme.of(context).colorScheme.primary,
+                              foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14.r),
                               ),

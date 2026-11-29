@@ -131,7 +131,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
       height: 56.h,
       textStyle: TextStyle(
         fontSize: 22.sp,
-        color: AppColors.roadikYellow,
+        color: Theme.of(context).colorScheme.primary,
         fontWeight: FontWeight.bold,
       ),
       decoration: BoxDecoration(
@@ -150,10 +150,10 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
 
     final focusedPinTheme = defaultPinTheme.copyWith(
       decoration: defaultPinTheme.decoration!.copyWith(
-        border: Border.all(color: AppColors.roadikYellow, width: 2.0),
+        border: Border.all(color: Theme.of(context).colorScheme.primary, width: 2.0),
         boxShadow: [
           BoxShadow(
-            color: AppColors.roadikYellow.withValues(alpha: 0.25),
+            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
             blurRadius: 12,
             offset: const Offset(0, 2),
           ),
@@ -164,7 +164,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
     final submittedPinTheme = defaultPinTheme.copyWith(
       decoration: defaultPinTheme.decoration!.copyWith(
         border: Border.all(
-          color: AppColors.roadikYellow.withValues(alpha: 0.7),
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.7),
           width: 1.5,
         ),
       ),

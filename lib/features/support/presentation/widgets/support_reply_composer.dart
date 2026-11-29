@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:roadik/core/utils/app_colors.dart';
 
 class SupportReplyComposer extends StatelessWidget {
   const SupportReplyComposer({
@@ -64,8 +63,8 @@ class SupportReplyComposer extends StatelessWidget {
             child: ElevatedButton(
               key: const ValueKey('support-send-reply-btn'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.roadikYellow,
-                foregroundColor: const Color(0xFF18181B),
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Colors.white,
                 padding: EdgeInsets.zero,
                 shape: const CircleBorder(),
                 elevation: 0,
@@ -77,13 +76,13 @@ class SupportReplyComposer extends StatelessWidget {
                       height: 18.r,
                       child: const CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Color(0xFF18181B),
+                        color: Colors.white,
                       ),
                     )
                   : Icon(
                       Icons.send_rounded,
                       size: 18.sp,
-                      color: const Color(0xFF18181B),
+                      color: Colors.white,
                     ),
             ),
           ),

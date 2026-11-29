@@ -253,14 +253,30 @@ Widget _buildTopHeader() {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // Roadik Official Brand Logo Lockup (Start-aligned)
+              // Roadik Official Brand Logo Lockup / Back Button if pushed
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: Image.asset(
-                  'assets/images/branding/roadik_logo_yellow.png',
-                  height: 26.h,
-                  fit: BoxFit.contain,
-                ),
+                child: Navigator.of(context).canPop()
+                    ? GestureDetector(
+                        onTap: () => Navigator.of(context).pop(),
+                        child: Container(
+                          padding: EdgeInsets.all(8.r),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.35),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            color: Colors.white,
+                            size: 18.r,
+                          ),
+                        ),
+                      )
+                    : Image.asset(
+                        'assets/images/branding/roadik_logo_yellow.png',
+                        height: 26.h,
+                        fit: BoxFit.contain,
+                      ),
               ),
 
               // Center TikTok-Style Segment Tabs: «لك» | «المتابعون»
@@ -463,8 +479,8 @@ Widget _buildReelsPage(BuildContext context) {
                               ElevatedButton(
                                 onPressed: () => _switchTab('for_you'),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.roadikYellow,
-                                  foregroundColor: const Color(0xFF0F1115),
+                                  backgroundColor: Theme.of(context).colorScheme.primary,
+                                  foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12.r),
                                   ),

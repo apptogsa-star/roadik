@@ -77,11 +77,11 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
   final Map<String, int> _liveLikeCounts = {};
   final Map<String, int> _commentCountDeltas = {};
 
-  // Double-tap heart animation controller
-  late AnimationController _heartAnimCtrl;
-  late Animation<double> _heartScaleAnim;
-  bool _showCenterHeart = false;
-  Offset _heartPosition = Offset.zero;
+  // Double-tap star animation controller
+  late AnimationController _starAnimCtrl;
+  late Animation<double> _starScaleAnim;
+  bool _showCenterStar = false;
+  Offset _starPosition = Offset.zero;
 
   // Rotating audio disc animation
   late AnimationController _discAnimCtrl;
@@ -104,11 +104,11 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
       if (mounted) _recordView(_currentIndex);
     });
 
-    _heartAnimCtrl = AnimationController(
+    _starAnimCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 600),
     );
-    _heartScaleAnim = TweenSequence<double>([
+    _starScaleAnim = TweenSequence<double>([
       TweenSequenceItem(
         tween: Tween(
           begin: 0.0,
@@ -130,7 +130,7 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
         ).chain(CurveTween(curve: Curves.easeIn)),
         weight: 20,
       ),
-    ]).animate(_heartAnimCtrl);
+    ]).animate(_starAnimCtrl);
 
     _discAnimCtrl = AnimationController(
       vsync: this,
@@ -173,7 +173,7 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
-    _heartAnimCtrl.dispose();
+    _starAnimCtrl.dispose();
     _discAnimCtrl.dispose();
     _breathingAnimCtrl.dispose();
     _cacheService.disposeAll();
@@ -337,13 +337,13 @@ void _recordView(int index) {
       _likedReels.add(reel.id);
     }
     _updatePlayerState(() {
-      _heartPosition = details.localPosition;
-      _showCenterHeart = true;
+      _starPosition = details.localPosition;
+      _showCenterStar = true;
     });
 
-    _heartAnimCtrl.forward(from: 0.0).then((_) {
+    _starAnimCtrl.forward(from: 0.0).then((_) {
       if (mounted) {
-        _updatePlayerState(() => _showCenterHeart = false);
+        _updatePlayerState(() => _showCenterStar = false);
       }
     });
   }
@@ -369,6 +369,10 @@ Widget _buildPlayer(BuildContext context) {
               final reel = widget.reels[index];
               final controller = _cacheService.getController(index);
               final isCurrent = index == _currentIndex;
+              final isInitialized =
+                  controller != null && controller.value.isInitialized;
+              final isWideOrSquare =
+                  isInitialized && controller.value.aspectRatio > 0.65;
 
               return Stack(
                 fit: StackFit.expand,
@@ -386,18 +390,24 @@ Widget _buildPlayer(BuildContext context) {
                             scrollDirection: Axis.horizontal,
                             itemCount: reel.photoUrls.length,
                             itemBuilder: (context, photoIndex) =>
-                                _buildThumbnail(reel.photoUrls[photoIndex]),
+                                _buildThumbnail(
+                                  reel.photoUrls[photoIndex],
+                                  fit: BoxFit.contain,
+                                ),
                           )
                         else
-                          _buildThumbnail(reel.thumbnailUrl),
+                          _buildThumbnail(
+                            reel.thumbnailUrl,
+                            fit: isWideOrSquare ? BoxFit.contain : BoxFit.cover,
+                          ),
 
                         // 2. Active Video Player Layer (Cross-faded smoothly, only when error-free)
-                        if (controller != null &&
-                            controller.value.isInitialized &&
-                            !controller.value.hasError)
+                        if (isInitialized && !controller.value.hasError)
                           SizedBox.expand(
                             child: FittedBox(
-                              fit: BoxFit.cover,
+                              fit: isWideOrSquare
+                                  ? BoxFit.contain
+                                  : BoxFit.cover,
                               child: SizedBox(
                                 width: controller.value.size.width,
                                 height: controller.value.size.height,
@@ -445,16 +455,16 @@ Widget _buildPlayer(BuildContext context) {
                           ),
 
 
-                        // 5. TikTok Center Double-Tap Pop Heart Animation
-                        if (_showCenterHeart && isCurrent)
+                        // 5. Roadik Center Double-Tap Pop Star Animation
+                        if (_showCenterStar && isCurrent)
                           Positioned(
-                            left: _heartPosition.dx - 50.r,
-                            top: _heartPosition.dy - 50.r,
+                            left: _starPosition.dx - 50.r,
+                            top: _starPosition.dy - 50.r,
                             child: ScaleTransition(
-                              scale: _heartScaleAnim,
+                              scale: _starScaleAnim,
                               child: Icon(
-                                Icons.favorite_rounded,
-                                color: AppColors.roadikRed,
+                                Icons.star_rounded,
+                                color: AppColors.secondary,
                                 size: 100.r,
                                 shadows: [
                                   Shadow(
@@ -532,7 +542,7 @@ Widget _buildPlayer(BuildContext context) {
     );
   }
 
-  Widget _buildThumbnail(String source) {
+  Widget _buildThumbnail(String source, {BoxFit fit = BoxFit.cover}) {
     final uri = Uri.tryParse(source);
     final isRemote =
         uri != null && (uri.scheme == 'https' || uri.scheme == 'http');
@@ -545,17 +555,19 @@ Widget _buildPlayer(BuildContext context) {
       ),
     );
 
-    return isRemote
-        ? Image.network(
-            source,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => errorPlaceholder,
-          )
-        : Image.asset(
-            source,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => errorPlaceholder,
-          );
+    return SizedBox.expand(
+      child: isRemote
+          ? Image.network(
+              source,
+              fit: fit,
+              errorBuilder: (_, _, _) => errorPlaceholder,
+            )
+          : Image.asset(
+              source,
+              fit: fit,
+              errorBuilder: (_, _, _) => errorPlaceholder,
+            ),
+    );
   }
 
   // --- Merged from tiktok_player_action_rail.part.dart ---
@@ -579,11 +591,11 @@ Widget _buildActionRail(ReelVideoItem reel) {
                   : AppAssets.reelLikeOutline,
               iconSize: 24.r,
               color: isLiked
-                  ? const Color(0xFFFACC15)
+                  ? AppColors.secondary
                   : const Color(0xFFFFFFFF),
               label: likeCount > 0 ? '$likeCount' : null,
               labelColor: isLiked
-                  ? const Color(0xFFFACC15)
+                  ? AppColors.secondary
                   : const Color(0xE0FFFFFF),
               onTap: () {
                 HapticFeedback.lightImpact();
@@ -958,12 +970,12 @@ Widget _buildBottomDetails(ReelVideoItem reel) {
                               decoration: BoxDecoration(
                                 color: isFollowed
                                     ? Colors.black.withValues(alpha: 0.45)
-                                    : AppColors.roadikYellow,
+                                    : Theme.of(context).colorScheme.primary,
                                 borderRadius: BorderRadius.circular(10.r),
                                 border: Border.all(
                                   color: isFollowed
                                       ? const Color(0xFF10B981)
-                                      : AppColors.roadikYellow,
+                                      : Theme.of(context).colorScheme.primary,
                                   width: 1.0,
                                 ),
                               ),
@@ -977,7 +989,7 @@ Widget _buildBottomDetails(ReelVideoItem reel) {
                                     size: 10.r,
                                     color: isFollowed
                                         ? const Color(0xFF10B981)
-                                        : Colors.black,
+                                        : Colors.white,
                                   ),
                                   SizedBox(width: 3.w),
                                   Text(
@@ -988,7 +1000,7 @@ Widget _buildBottomDetails(ReelVideoItem reel) {
                                     style: TextStyle(
                                       color: isFollowed
                                           ? const Color(0xFF10B981)
-                                          : Colors.black,
+                                          : Colors.white,
                                       fontSize: 9.5.sp,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -1095,7 +1107,7 @@ Widget _buildBottomDetails(ReelVideoItem reel) {
                             ? (isArabic ? 'أقل' : 'less')
                             : (isArabic ? 'المزيد' : 'more'),
                         style: TextStyle(
-                          color: AppColors.roadikYellow,
+                          color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.bold,
                           fontSize: 11.5.sp,
                         ),
@@ -1131,8 +1143,8 @@ Widget _buildBottomCtaButton(ReelVideoItem reel) {
             arguments: {'business_slug': reel.businessSlug, 'is_demo': false},
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.roadikYellow,
-            foregroundColor: const Color(0xFF18181B),
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            foregroundColor: Colors.white,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(9999.r),
@@ -1145,7 +1157,7 @@ Widget _buildBottomCtaButton(ReelVideoItem reel) {
             style: TextStyle(
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF18181B),
+              color: Colors.white,
             ),
           ),
         ),
@@ -1228,8 +1240,8 @@ Widget _buildBottomCtaButton(ReelVideoItem reel) {
             }
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.roadikYellow,
-            foregroundColor: const Color(0xFF18181B),
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            foregroundColor: Colors.white,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(9999.r),
@@ -1242,7 +1254,7 @@ Widget _buildBottomCtaButton(ReelVideoItem reel) {
             style: TextStyle(
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF18181B),
+              color: Colors.white,
             ),
           ),
         ),

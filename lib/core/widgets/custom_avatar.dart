@@ -82,13 +82,13 @@ class CustomAvatar extends StatelessWidget {
         name.trim().isNotEmpty ? name.trim().characters.first.toUpperCase() : '?';
     return CircleAvatar(
       radius: radius,
-      backgroundColor: AppColors.roadikYellow.withValues(alpha: 0.2),
+      backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
       child: Text(
         initial,
         style: TextStyle(
           fontSize: fontSize ?? (radius * 0.8),
           fontWeight: FontWeight.bold,
-          color: AppColors.roadikYellow,
+          color: Theme.of(context).colorScheme.primary,
         ),
       ),
     );

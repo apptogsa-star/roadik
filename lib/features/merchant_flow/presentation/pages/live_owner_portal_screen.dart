@@ -1270,8 +1270,8 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
           else
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.roadikYellow,
-                foregroundColor: Colors.black,
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10.r),
                 ),
@@ -1503,7 +1503,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: AppColors.roadikYellow.withValues(
+                  backgroundColor: Theme.of(context).colorScheme.primary.withValues(
                     alpha: 0.15,
                   ),
                   child: Text(
@@ -1653,8 +1653,8 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
                   height: 44,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.roadikYellow,
-                      foregroundColor: Colors.black,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -2224,8 +2224,8 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
                   ),
                 ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.roadikYellow,
-                  foregroundColor: Colors.black,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Colors.white,
                   padding: EdgeInsets.symmetric(horizontal: 8.w),
                   visualDensity: VisualDensity.compact,
                   shape: RoundedRectangleBorder(
@@ -2607,8 +2607,8 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
                   child: ElevatedButton(
                     key: const ValueKey('portal-upgrade'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.roadikYellow,
-                      foregroundColor: Colors.black,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),

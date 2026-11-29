@@ -44,7 +44,7 @@ class ProductReviewsSection extends StatelessWidget {
                   children: List.generate(5, (index) {
                     return Icon(
                       Icons.star_rounded,
-                      color: index < avg.round() ? Colors.amber : Colors.grey.shade400,
+                      color: index < avg.round() ? AppColors.secondary : Colors.grey.shade400,
                       size: 18.r,
                     );
                   }),

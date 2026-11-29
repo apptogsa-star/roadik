@@ -41,7 +41,7 @@ class OwnerPortalLeadCard extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 18,
-                    backgroundColor: AppColors.roadikYellow.withValues(
+                    backgroundColor: Theme.of(context).colorScheme.primary.withValues(
                       alpha: 0.15,
                     ),
                     child: Text(

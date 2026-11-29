@@ -181,7 +181,7 @@ class ProfileUserHeader extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.roadikYellow,
+                            backgroundColor: Theme.of(context).colorScheme.primary,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10.r),

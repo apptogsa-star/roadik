@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:roadik/core/utils/app_colors.dart';
 
 class EmptyStateWidget extends StatelessWidget {
   final String title;
@@ -72,7 +71,7 @@ class EmptyStateWidget extends StatelessWidget {
                   child: Icon(
                     icon,
                     size: 34.r,
-                    color: AppColors.roadikYellow,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
               ),
@@ -108,8 +107,8 @@ class EmptyStateWidget extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: onButtonPressed,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.roadikYellow,
-                    foregroundColor: const Color(0xFF0F1115),
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Colors.white,
                     elevation: 1,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12.r),

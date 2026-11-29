@@ -47,7 +47,7 @@ class HomeHeroSearchBar extends StatelessWidget {
           children: [
             FaIcon(
               FontAwesomeIcons.magnifyingGlass,
-              color: AppColors.roadikYellow,
+              color: Theme.of(context).colorScheme.primary,
               size: 16.sp,
             ),
             SizedBox(width: 10.w),

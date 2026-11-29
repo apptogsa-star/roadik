@@ -1547,7 +1547,7 @@ class _CairoMapPainter extends CustomPainter {
     canvas.drawPath(riverPath, waterPaint);
 
     final highwayPaint = Paint()
-      ..color = const Color(0xFFFDE047)
+      ..color = AppColors.secondary
       ..strokeWidth = 4.5
       ..style = PaintingStyle.stroke;
 

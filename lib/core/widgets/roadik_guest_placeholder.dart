@@ -3,7 +3,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
-import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 
 class RoadikGuestPlaceholder extends StatelessWidget {
@@ -35,15 +34,15 @@ class RoadikGuestPlaceholder extends StatelessWidget {
               width: 80.r,
               height: 80.r,
               decoration: BoxDecoration(
-                color: AppColors.roadikYellow.withValues(alpha: 0.12),
+                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: AppColors.roadikYellow.withValues(alpha: 0.35),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35),
                   width: 1.5,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.roadikYellow.withValues(alpha: 0.08),
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
                     blurRadius: 20,
                     spreadRadius: 2,
                   ),
@@ -53,7 +52,7 @@ class RoadikGuestPlaceholder extends StatelessWidget {
                 child: Icon(
                   icon,
                   size: 38.r,
-                  color: AppColors.roadikYellow,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ),
@@ -89,8 +88,8 @@ class RoadikGuestPlaceholder extends StatelessWidget {
               height: 48.h,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.roadikYellow,
-                  foregroundColor: Colors.black,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14.r),

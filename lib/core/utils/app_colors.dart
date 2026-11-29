@@ -28,9 +28,9 @@ class AppColors {
       AppBootstrapService.instance.settings.secondaryColor ??
       roadikYellow;
 
-  static const Color accentYellow = roadikYellow;
+  static Color get accentYellow => secondary;
   static const Color barby = Color.fromRGBO(229, 46, 46, 0.1);
-  static const Color lightBarby = roadikYellow;
+  static Color get lightBarby => secondary;
 
   static const Color lightBrown = Color(0xFFFEF7E9);
   static const Color brown = Color(0xFF795548);
@@ -145,8 +145,8 @@ class RoadikThemeColors {
       inputBorder: const Color(0xFFD1D5DB),
       chipBg: const Color(0xFFF3F4F6),
       chipBorder: const Color(0xFFE5E7EB),
-      primary: config?.primaryColor ?? AppColors.roadikRed,
-      secondary: config?.secondaryColor ?? AppColors.roadikYellow,
+      primary: config?.primaryColor ?? AppColors.primary,
+      secondary: config?.secondaryColor ?? AppColors.secondary,
       divider: const Color(0xFFE5E7EB),
       iconPrimary: const Color(0xFF111827),
       iconSecondary: const Color(0xFF6B7280),
@@ -170,8 +170,8 @@ class RoadikThemeColors {
       inputBorder: const Color(0xFF262C3A),
       chipBg: const Color(0xFF1E222D),
       chipBorder: const Color(0xFF2E3545),
-      primary: config?.primaryColor ?? AppColors.roadikRed,
-      secondary: config?.secondaryColor ?? AppColors.roadikYellow,
+      primary: config?.primaryColor ?? AppColors.primary,
+      secondary: config?.secondaryColor ?? AppColors.secondary,
       divider: const Color(0xFF262C3A),
       iconPrimary: Colors.white,
       iconSecondary: const Color(0xFF9CA3AF),
