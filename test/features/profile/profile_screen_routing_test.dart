@@ -54,12 +54,14 @@ Widget _buildProfileApp() {
             AppRoutes.reelPublish: (_) => const Scaffold(body: Text('LiveReelPublishMock')),
             AppRoutes.plansAndPricing: (_) => const Scaffold(body: Text('LiveBillingMock')),
             AppRoutes.planAndLimits: (_) => const Scaffold(body: Text('LiveBillingMock')),
+            AppRoutes.createBusinessProfile: (_) => const Scaffold(body: Text('BusinessWriteMock')),
             AppRoutes.businessVerification: (_) => const Scaffold(body: Text('BusinessWriteMock')),
             AppRoutes.chatsList: (_) => const Scaffold(body: Text('ChatsListMock')),
             AppRoutes.businessManagement: (_) => const Scaffold(body: Text('BusinessManagementMock')),
             AppRoutes.leads: (_) => const Scaffold(body: Text('OwnerPortalLeadsMock')),
             AppRoutes.myReels: (_) => const Scaffold(body: Text('OwnerPortalReelsMock')),
             AppRoutes.merchantReports: (_) => const Scaffold(body: Text('OwnerPortalReportsMock')),
+            AppRoutes.myServiceRequests: (_) => const Scaffold(body: Text('MyServiceRequestsMock')),
           },
         ),
       );
@@ -111,5 +113,40 @@ void main() {
     await tester.tap(find.text('إدارة النشاط التجاري').last);
     await tester.pumpAndSettle();
     expect(find.text('BusinessManagementMock'), findsOneWidget);
+  });
+
+  testWidgets('ProfileScreen displays individual start business banner and my reels for individual users', (
+    WidgetTester tester,
+  ) async {
+    await AppPreferences().clearAuthSession();
+    await AppPreferences().setLoggedIn(true);
+    await AppPreferences().saveRole('client');
+    await AppPreferences().saveHasBusinessProfile(false);
+
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(_buildProfileApp());
+    await tester.pumpAndSettle();
+
+    // Verify Start Business Banner exists for individual
+    expect(find.text('ابدأ نشاطك التجاري على روديك'), findsOneWidget);
+    expect(find.text('إنشاء الملف التجاري'), findsOneWidget);
+
+    // Verify My Reels and Inquiries tiles exist for individual
+    expect(find.text('ريلاتي'), findsOneWidget);
+    expect(find.text('استفساراتي وطلباتي'), findsOneWidget);
+
+    // Verify merchant dashboard tile is NOT shown for individual
+    expect(find.text('لوحة التحكم'), findsNothing);
+
+    // Verify clicking Start Business navigates to createBusinessProfile
+    await tester.tap(find.text('إنشاء الملف التجاري'));
+    await tester.pumpAndSettle();
+    expect(find.text('BusinessWriteMock'), findsOneWidget);
   });
 }

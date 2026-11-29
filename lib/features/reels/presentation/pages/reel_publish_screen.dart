@@ -271,19 +271,21 @@ List<Widget> _buildTopicSection(BuildContext context) => [
                             horizontal: 2.w,
                             vertical: 4.h,
                           ),
-                          child: Text(
-                            topic.tr(context),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: isSelected
-                                  ? AppColors.roadikYellow
-                                  : Colors.white,
-                              fontSize: 9.5.sp,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              topic.tr(context),
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: isSelected
+                                    ? AppColors.roadikYellow
+                                    : Colors.white,
+                                fontSize: 9.5.sp,
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                              ),
                             ),
                           ),
                         ),

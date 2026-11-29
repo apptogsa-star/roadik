@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/features/merchant_flow/presentation/pages/live_owner_portal_screen.dart';
 import 'package:roadik/features/reels/authoring/live_reel_authoring_screen.dart';
 import 'package:roadik/features/merchant_flow/billing/live_billing_screen.dart';
@@ -85,6 +86,8 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
   // Child 4 is on the far left: الخطط
   Widget _buildMerchantBottomNav() {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final c = AppColors.of(context);
+    final isDark = c.isDark;
     return Container(
       height: 66.h,
       decoration: const BoxDecoration(
@@ -121,11 +124,12 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
                     width: 44.r,
                     height: 44.r,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: isDark ? c.secondary : c.primary,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.white.withValues(alpha: 0.2),
+                          color: (isDark ? c.secondary : c.primary)
+                              .withValues(alpha: isDark ? 0.35 : 0.25),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -134,7 +138,7 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
                     child: Center(
                       child: Icon(
                         Icons.add_rounded,
-                        color: Colors.black,
+                        color: isDark ? Colors.black : Colors.white,
                         size: 24.sp,
                       ),
                     ),

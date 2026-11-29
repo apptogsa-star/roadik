@@ -166,6 +166,10 @@ class CustomBottomNavBar extends StatelessWidget {
     required int index,
     required RoadikThemeColors colors,
   }) {
+    final isDark = colors.isDark;
+    final btnBg = isDark ? colors.secondary : colors.primary;
+    final iconColor = isDark ? Colors.black : Colors.white;
+
     return Semantics(
       button: true,
       selected: selectedIndex == index,
@@ -179,20 +183,21 @@ class CustomBottomNavBar extends StatelessWidget {
             height: 44.r,
             margin: EdgeInsets.symmetric(horizontal: 4.w),
             decoration: BoxDecoration(
-              color: colors.primary,
+              color: btnBg,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: colors.isDark ? 0.25 : 0.08),
-                  blurRadius: 4,
-                  offset: const Offset(0, 1.5),
+                  color: (isDark ? colors.secondary : colors.primary)
+                      .withValues(alpha: isDark ? 0.35 : 0.25),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
             child: Center(
               child: FaIcon(
                 FontAwesomeIcons.plus,
-                color: Colors.white,
+                color: iconColor,
                 size: 18.sp,
               ),
             ),

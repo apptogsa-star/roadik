@@ -11,9 +11,11 @@ import 'package:roadik/core/widgets/main_appbar.dart';
 import 'package:roadik/features/notifications/presentation/notification_badge_coordinator.dart';
 import 'package:roadik/features/reels/presentation/pages/merchant_main_shell.dart';
 import '../cubit/profile_cubit.dart';
+import '../cubit/profile_state.dart';
 import '../widgets/profile_guest_header.dart';
 import '../widgets/profile_menu_widgets.dart';
 import '../widgets/profile_user_header.dart';
+import '../widgets/start_business_banner.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -96,6 +98,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final c = AppColors.of(context);
     final isDark = c.isDark;
     final isLoggedIn = AppPreferences().isLoggedIn;
+    final profileState = context.watch<ProfileCubit>().state;
+    final hasBusiness = isLoggedIn &&
+        (AppPreferences().role == 'merchant' ||
+            AppPreferences().role == 'seller' ||
+            AppPreferences().isProvider ||
+            AppPreferences().hasBusinessProfile ||
+            (profileState is ProfileLoaded &&
+                profileState.user.hasBusinessProfile));
 
     return Scaffold(
       backgroundColor: c.bg,
@@ -175,7 +185,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             SizedBox(height: 16.h),
 
-            // 2. Account & Activity Section (For logged-in users)
+            // 2. Start a Business Banner (For logged-in individual users without a business)
+            if (isLoggedIn && !hasBusiness) ...[
+              StartBusinessBanner(
+                onTap: () async {
+                  await Navigator.pushNamed(
+                    context,
+                    AppRoutes.createBusinessProfile,
+                  );
+                  if (mounted) _refreshProfileState();
+                },
+              ),
+              SizedBox(height: 16.h),
+            ],
+
+            // 3. Account & Activity Section (For logged-in users)
             if (isLoggedIn) ...[
               ProfileSectionHeader(
                 title: AppStringsCatalog09.accountSettings.tr(context),
@@ -189,6 +213,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: () =>
                     Navigator.pushNamed(context, AppRoutes.editProfile),
               ),
+              if (!hasBusiness)
+                ProfileMenuTile(
+                  title: AppStringsCatalog02.myReels.tr(context),
+                  icon: FontAwesomeIcons.video,
+                  isDark: isDark,
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.myReels),
+                ),
               ProfileMenuTile(
                 title: AppStringsCatalog09.savedReels.tr(context),
                 icon: FontAwesomeIcons.bookmark,
@@ -202,15 +233,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: () =>
                     Navigator.pushNamed(context, AppRoutes.followingBusinesses),
               ),
+              if (!hasBusiness)
+                ProfileMenuTile(
+                  title: 'استفساراتي وطلباتي',
+                  icon: FontAwesomeIcons.comments,
+                  isDark: isDark,
+                  onTap: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.myServiceRequests,
+                  ),
+                ),
+              if (!hasBusiness)
+                ProfileMenuTile(
+                  title: 'الخطة والحدود',
+                  icon: FontAwesomeIcons.chartPie,
+                  isDark: isDark,
+                  onTap: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.planAndLimits,
+                  ),
+                ),
               SizedBox(height: 16.h),
             ],
 
-            // 3. Merchant Options (Only for logged-in merchants)
-            if (isLoggedIn &&
-                (AppPreferences().role == 'merchant' ||
-                    AppPreferences().role == 'seller' ||
-                    AppPreferences().isProvider ||
-                    AppPreferences().hasBusinessProfile)) ...[
+            // 4. Merchant Options (Only for logged-in merchants)
+            if (isLoggedIn && hasBusiness) ...[
               ProfileSectionHeader(
                 title: AppStringsCatalog08.businessManagement.tr(context),
                 isDark: isDark,

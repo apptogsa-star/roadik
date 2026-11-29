@@ -66,6 +66,8 @@ class _LiveReelAuthoringScreenState extends State<LiveReelAuthoringScreen> {
   List<XFile> _media = const [];
 
   Object? _categoryId;
+  DiscoveryCategory? _selectedMainCategory;
+  DiscoveryCategory? _selectedSubCategory;
   ReelCatalogOption? _make;
   ReelCatalogOption? _model;
   ReelCatalogOption? _generation;
@@ -516,7 +518,7 @@ Widget _buildContentTypeSelector() {
         Expanded(
           child: _buildCompactTypeOption(
             kind: ReelContentKind.commercial,
-            title: isAr ? 'معارض وسيارات' : 'Vehicles',
+            title: isAr ? 'معارض سيارات' : 'Vehicles',
             icon: Icons.directions_car_rounded,
           ),
         ),
@@ -590,18 +592,24 @@ Widget _buildContentTypeSelector() {
                   : (isDark ? Colors.white60 : c.textSecondary),
             ),
             SizedBox(height: 6.h),
-            Text(
-              title,
-              style: TextStyle(
-                color: isSelected
-                    ? (isDark ? Colors.white : c.textPrimary)
-                    : (isDark ? Colors.white70 : c.textSecondary),
-                fontSize: 12.sp,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.center,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 2.w),
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    color: isSelected
+                        ? (isDark ? Colors.white : c.textPrimary)
+                        : (isDark ? Colors.white70 : c.textSecondary),
+                    fontSize: 11.5.sp,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                ),
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
             ),
           ],
         ),
@@ -1192,6 +1200,24 @@ Future<void> _load() async {
         _managed = results[1] as ManagedReel;
         _caption.text = _managed!.data['caption']?.toString() ?? '';
         _price.text = _managed!.data['price']?.toString() ?? '';
+        final catId = _managed!.data['category_id']?.toString();
+        if (catId != null) {
+          _categoryId = catId;
+          for (final cat in _categories) {
+            if (cat.id == catId) {
+              _selectedMainCategory = cat;
+              _selectedSubCategory = null;
+              break;
+            }
+            final sub =
+                cat.children.where((c) => c.id == catId).firstOrNull;
+            if (sub != null) {
+              _selectedMainCategory = cat;
+              _selectedSubCategory = sub;
+              break;
+            }
+          }
+        }
       } else {
         _subscription = results[1] as BillingSubscription?;
       }
@@ -1598,6 +1624,134 @@ List<Widget> _buildAuthoringBasicFields(
         ),
         SizedBox(height: 14.h),
 
+        // ─── CARD 1.1: SERVICE CATEGORY (تصنيف الخدمة والفئة الفرعية - مباشرة تحت الموضوع) ─────
+        if (_kind == ReelContentKind.service && _categories.isNotEmpty) ...[
+          _buildCard(
+            title: isAr ? 'تصنيف الخدمة' : 'Service Category',
+            subtitle: isAr
+                ? 'اختر الفئة الرئيسية والفئة الفرعية المناسبة للريل'
+                : 'Select the main and sub category for your reel',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isAr ? 'الفئة الرئيسية' : 'Main Category',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(height: 6.h),
+                _buildDropdownContainer(
+                  child: DropdownButton<DiscoveryCategory>(
+                    value: _selectedMainCategory ??
+                        _categories
+                            .where((item) =>
+                                item.id == _categoryId ||
+                                item.children.any((c) => c.id == _categoryId))
+                            .firstOrNull,
+                    hint: Text(
+                      _t(AppStringsCatalog08.chooseCategory),
+                      style: TextStyle(color: Colors.white38, fontSize: 12.sp),
+                    ),
+                    isExpanded: true,
+                    dropdownColor: const Color(0xFF14171E),
+                    underline: const SizedBox.shrink(),
+                    icon: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: AppColors.roadikYellow,
+                    ),
+                    style: TextStyle(color: Colors.white, fontSize: 13.sp),
+                    items: _categories
+                        .map(
+                          (cat) => DropdownMenuItem(
+                            value: cat,
+                            child: Text(cat.name),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: _working
+                        ? null
+                        : (val) {
+                            _updateAuthoringState(() {
+                              _selectedMainCategory = val;
+                              _selectedSubCategory = null;
+                              _categoryId = val?.id;
+                            });
+                          },
+                  ),
+                ),
+
+                // الفلاتر الفرعية (Sub-filters) تظهر عند توفر أقسام فرعية للفئة المختارة
+                if ((_selectedMainCategory?.children ?? []).isNotEmpty) ...[
+                  SizedBox(height: 12.h),
+                  Text(
+                    isAr ? 'الفئة الفرعية (التخصص)' : 'Subcategory (Specialization)',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11.5.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  SizedBox(height: 6.h),
+                  _buildDropdownContainer(
+                    child: DropdownButton<DiscoveryCategory>(
+                      value: _selectedSubCategory,
+                      hint: Text(
+                        isAr
+                            ? 'اختر الفئة الفرعية (اختياري)'
+                            : 'Choose subcategory (optional)',
+                        style: TextStyle(color: Colors.white38, fontSize: 12.sp),
+                      ),
+                      isExpanded: true,
+                      dropdownColor: const Color(0xFF14171E),
+                      underline: const SizedBox.shrink(),
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: AppColors.roadikYellow,
+                      ),
+                      style: TextStyle(color: Colors.white, fontSize: 13.sp),
+                      items: [
+                        DropdownMenuItem<DiscoveryCategory>(
+                          value: null,
+                          child: Text(
+                            isAr
+                                ? 'الكل في ${_selectedMainCategory!.name}'
+                                : 'All in ${_selectedMainCategory!.name}',
+                            style: const TextStyle(color: Colors.white70),
+                          ),
+                        ),
+                        ..._selectedMainCategory!.children.map(
+                          (sub) => DropdownMenuItem(
+                            value: sub,
+                            child: Text(sub.name),
+                          ),
+                        ),
+                      ],
+                      onChanged: _working
+                          ? null
+                          : (sub) {
+                              _updateAuthoringState(() {
+                                _selectedSubCategory = sub;
+                                _categoryId =
+                                    sub?.id ?? _selectedMainCategory?.id;
+                              });
+                            },
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          SizedBox(height: 14.h),
+        ],
+
+        // ─── CARD 1.2: VEHICLE DETAILS (تفاصيل المركبة - مباشرة تحت الموضوع) ─────
+        if (_kind == ReelContentKind.commercial) ...[
+          ..._buildAuthoringVehicleFields(c, categories, isAr),
+        ],
+
         // ─── CARD 2: MEDIA PICKER & DROP ZONE (وسائط الريل) ────────
         _buildCard(
           title: AppStringsCatalog08.reelMedia.tr(context),
@@ -1631,41 +1785,6 @@ List<Widget> _buildAuthoringBasicFields(
         ),
       ),
       SizedBox(height: 14.h),
-
-      // ─── CARD 4: SERVICE CATEGORY (تصنيف الخدمة) ─────────────────
-      if (!_editing &&
-          _kind == ReelContentKind.service &&
-          categories.isNotEmpty) ...[
-        _buildCard(
-          title: _t(AppStringsCatalog08.chooseCategory),
-          child: _buildDropdownContainer(
-            child: DropdownButton<DiscoveryCategory>(
-              value: categories
-                  .where((item) => item.id == _categoryId)
-                  .firstOrNull,
-              hint: Text(
-                _t(AppStringsCatalog08.chooseCategory),
-                style: TextStyle(color: Colors.white38, fontSize: 12.sp),
-              ),
-              isExpanded: true,
-              dropdownColor: const Color(0xFF14171E),
-              underline: const SizedBox.shrink(),
-              icon: const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: AppColors.roadikYellow,
-              ),
-              style: TextStyle(color: Colors.white, fontSize: 13.sp),
-              items: categories
-                  .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
-                  .toList(),
-              onChanged: _working
-                  ? null
-                  : (val) => _updateAuthoringState(() => _categoryId = val?.id),
-            ),
-          ),
-        ),
-        SizedBox(height: 14.h),
-      ],
     ];
   }
 
@@ -1866,8 +1985,6 @@ Widget _buildAuthoringPage() {
               ..._buildAuthoringStatusMessages(),
 
               ..._buildAuthoringBasicFields(c, categories, isAr),
-
-              ..._buildAuthoringVehicleFields(c, categories, isAr),
 
               // ─── ACTION BUTTONS (أزرار التحكم بهوية روديك) ────────────────
               SafeArea(
