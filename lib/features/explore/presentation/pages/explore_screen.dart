@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:shimmer/shimmer.dart';
@@ -564,7 +563,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Future<void> _toggleNearLocation() async {
-    HapticFeedback.selectionClick();
     if (_isNear) {
       _updateExploreState(() {
         _isNear = false;
@@ -673,7 +671,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
     final reel = _displayedReels[index.clamp(0, _displayedReels.length - 1)];
     final slug = reel.backendReference ?? reel.id;
-    HapticFeedback.mediumImpact();
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ReelsScreen(
@@ -702,7 +699,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
   // =========================================================================
 
   Future<void> _showVehicleFilterSheet() async {
-    HapticFeedback.lightImpact();
     final DiscoveryApi api = widget.discoveryApi is DiscoveryApi
         ? widget.discoveryApi as DiscoveryApi
         : sl<DiscoveryApi>();
@@ -1155,7 +1151,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
   // =========================================================================
 
   void _showInstagramFilterSheet() {
-    HapticFeedback.lightImpact();
     String tempCategory = _filterCategory;
     String? tempVehicleMake = _vehicleMake;
     bool tempNear = _isNear;
@@ -1621,37 +1616,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget _buildExploreSearchRow(RoadikThemeColors c, bool isArabic) {
     return Row(
       children: [
-        if (widget.showBackButton && Navigator.canPop(context)) ...[
-          GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Container(
-              width: 38.h,
-              height: 38.h,
-              margin: EdgeInsets.only(
-                left: Localizations.localeOf(context).languageCode == 'ar'
-                    ? 8.w
-                    : 0,
-                right: Localizations.localeOf(context).languageCode == 'ar'
-                    ? 0
-                    : 8.w,
-              ),
-              decoration: BoxDecoration(
-                color: c.inputBg,
-                borderRadius: BorderRadius.circular(10.r),
-                border: Border.all(color: c.inputBorder, width: 1.0),
-              ),
-              child: Center(
-                child: Icon(
-                  Localizations.localeOf(context).languageCode == 'ar'
-                      ? Icons.arrow_forward_ios_rounded
-                      : Icons.arrow_back_ios_rounded,
-                  size: 15.sp,
-                  color: c.textPrimary,
-                ),
-              ),
-            ),
-          ),
-        ],
         Expanded(
           child: Container(
             height: 38.h,
@@ -1883,7 +1847,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final c = AppColors.of(context);
     return GestureDetector(
       onTap: () {
-        HapticFeedback.selectionClick();
         onTap();
       },
       child: AnimatedContainer(
@@ -1943,7 +1906,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
           // Pinned "الكل" Chip
           GestureDetector(
             onTap: () {
-              HapticFeedback.selectionClick();
               _updateExploreState(() {
                 _selectedMainCategory = null;
                 _filterCategory = 'all';
@@ -2012,7 +1974,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
                 return GestureDetector(
                   onTap: () {
-                    HapticFeedback.selectionClick();
                     _updateExploreState(() {
                       if (_selectedMainCategory?.id == cat.id) {
                         _selectedMainCategory = null;
@@ -2080,7 +2041,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
               final isSelected = _selectedSubcategory == item['id'];
               return GestureDetector(
                 onTap: () {
-                  HapticFeedback.selectionClick();
                   _updateExploreState(() {
                     if (_selectedSubcategory == item['id']) {
                       _selectedSubcategory = 'all';
@@ -2270,33 +2230,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 InkWell(
                   onTap: () =>
                       _updateExploreState(() => _selectedViewTab = 'businesses'),
-                  borderRadius: BorderRadius.circular(6.r),
+                  borderRadius: BorderRadius.circular(4.r),
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          Localizations.localeOf(context).languageCode == 'ar'
-                              ? 'عرض الكل (${businesses.length})'
-                              : 'View all (${businesses.length})',
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.roadikYellow,
-                            decoration: TextDecoration.underline,
-                            decorationColor: AppColors.roadikYellow,
-                          ),
-                        ),
-                        SizedBox(width: 2.w),
-                        Icon(
-                          Directionality.of(context) == TextDirection.rtl
-                              ? Icons.chevron_left_rounded
-                              : Icons.chevron_right_rounded,
-                          size: 14.sp,
-                          color: AppColors.roadikYellow,
-                        ),
-                      ],
+                    padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 2.h),
+                    child: Text(
+                      Localizations.localeOf(context).languageCode == 'ar'
+                          ? '${businesses.length} نشاط'
+                          : '${businesses.length} businesses',
+                      style: TextStyle(
+                        fontSize: 10.5.sp,
+                        color: c.textSecondary,
+                        decoration: TextDecoration.underline,
+                        decorationColor: c.textSecondary,
+                      ),
                     ),
                   ),
                 ),
@@ -2363,33 +2309,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 InkWell(
                   onTap: () =>
                       _updateExploreState(() => _selectedViewTab = 'reels'),
-                  borderRadius: BorderRadius.circular(6.r),
+                  borderRadius: BorderRadius.circular(4.r),
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          Localizations.localeOf(context).languageCode == 'ar'
-                              ? 'عرض الكل (${reels.length})'
-                              : 'View all (${reels.length})',
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.roadikYellow,
-                            decoration: TextDecoration.underline,
-                            decorationColor: AppColors.roadikYellow,
-                          ),
-                        ),
-                        SizedBox(width: 2.w),
-                        Icon(
-                          Directionality.of(context) == TextDirection.rtl
-                              ? Icons.chevron_left_rounded
-                              : Icons.chevron_right_rounded,
-                          size: 14.sp,
-                          color: AppColors.roadikYellow,
-                        ),
-                      ],
+                    padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 2.h),
+                    child: Text(
+                      Localizations.localeOf(context).languageCode == 'ar'
+                          ? '${reels.length} ريل'
+                          : '${reels.length} reels',
+                      style: TextStyle(
+                        fontSize: 10.5.sp,
+                        color: c.textSecondary,
+                        decoration: TextDecoration.underline,
+                        decorationColor: c.textSecondary,
+                      ),
                     ),
                   ),
                 ),
@@ -2563,7 +2495,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     return GestureDetector(
       onTap: () => _openReelAt(index),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(4.r),
+        borderRadius: BorderRadius.circular(8.r),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -2606,82 +2538,88 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   end: Alignment.bottomCenter,
                   colors: [
                     Colors.transparent,
-                    Colors.black.withValues(alpha: 0.55),
+                    Colors.black.withValues(alpha: 0.65),
                   ],
                 ),
               ),
             ),
-            // Top Badges (Left: Likes count, Right: Intent/Category)
+            // Top Badges Overlay (Start: Intent badge, End: Likes badge)
             Positioned(
-              top: 4.h,
-              left: 4.w,
-              right: 4.w,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // Left Badge: Likes
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 4.w,
-                      vertical: 1.5.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(10.r),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.favorite_rounded,
-                          color: const Color(0xFFFF2D55),
-                          size: 9.sp,
-                        ),
-                        SizedBox(width: 2.5.w),
-                        Text(
-                          '${item.likesCount}',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 8.5.sp,
-                            fontWeight: FontWeight.bold,
+              top: 5.h,
+              left: 5.w,
+              right: 5.w,
+              child: Builder(
+                builder: (context) {
+                  final isArabic =
+                      Localizations.localeOf(context).languageCode == 'ar';
+                  final intentInfo = _resolveReelIntentBadge(item, isArabic);
+
+                  return Row(
+                    children: [
+                      // Intent badge (Top-Start: Right in RTL, Left in LTR)
+                      if (intentInfo != null)
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 6.w,
+                            vertical: 2.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: intentInfo.bgColor,
+                            borderRadius: BorderRadius.circular(100.r),
+                          ),
+                          child: Text(
+                            intentInfo.label,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 8.5.sp,
+                              fontWeight: FontWeight.w600,
+                              height: 1.1,
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
 
-                  // Right Badge: Type / Intent / Category
-                  if (item.authorCategory.isNotEmpty || item.brandName.isNotEmpty)
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 5.w,
-                        vertical: 1.5.h,
-                      ),
-                      constraints: BoxConstraints(maxWidth: 55.w),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
-                      child: Text(
-                        item.authorCategory.isNotEmpty
-                            ? item.authorCategory
-                            : item.brandName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 8.sp,
-                          fontWeight: FontWeight.w600,
+                      const Spacer(),
+
+                      // Likes badge (Top-End: Left in RTL, Right in LTR)
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 5.5.w,
+                          vertical: 2.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(100.r),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.favorite,
+                              color: Colors.white,
+                              size: 8.5.sp,
+                            ),
+                            SizedBox(width: 3.w),
+                            Text(
+                              '${item.likesCount}',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 8.5.sp,
+                                fontWeight: FontWeight.w600,
+                                height: 1.1,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                ],
+                    ],
+                  );
+                },
               ),
             ),
             Positioned(
-              bottom: 4.h,
-              left: 4.w,
-              right: 4.w,
+              bottom: 5.h,
+              left: 5.w,
+              right: 5.w,
               child: Text(
                 item.title,
                 maxLines: 2,
@@ -2698,6 +2636,73 @@ class _ExploreScreenState extends State<ExploreScreen> {
         ),
       ),
     );
+  }
+
+  ({String label, Color bgColor})? _resolveReelIntentBadge(
+    ReelVideoItem item,
+    bool isArabic,
+  ) {
+    final raw = (item.intent ?? '').trim().toLowerCase();
+    if (raw.isNotEmpty) {
+      if (raw == 'service' || raw == 'services') {
+        return (
+          label: isArabic ? 'خدمة' : 'Service',
+          bgColor: const Color(0xCC047857), // bg-emerald-700/80
+        );
+      }
+      if (raw == 'rental' || raw == 'rent' || raw == 'for_rent') {
+        return (
+          label: isArabic ? 'للإيجار' : 'For rent',
+          bgColor: const Color(0xB318181B), // bg-zinc-900/70
+        );
+      }
+      if (raw == 'sale' ||
+          raw == 'for_sale' ||
+          raw == 'commercial' ||
+          raw == 'sell' ||
+          raw == 'buy') {
+        return (
+          label: isArabic ? 'للبيع' : 'For sale',
+          bgColor: const Color(0xB318181B), // bg-zinc-900/70
+        );
+      }
+    }
+
+    // Fallback inference from category or title
+    final combined = '${item.authorCategory} ${item.title}'.toLowerCase();
+    if (combined.contains('خدم') ||
+        combined.contains('صيان') ||
+        combined.contains('ورش') ||
+        combined.contains('غسيل') ||
+        combined.contains('تلميع') ||
+        combined.contains('service')) {
+      return (
+        label: isArabic ? 'خدمة' : 'Service',
+        bgColor: const Color(0xCC047857),
+      );
+    }
+    if (combined.contains('إيجار') ||
+        combined.contains('ايجار') ||
+        combined.contains('rent')) {
+      return (
+        label: isArabic ? 'للإيجار' : 'For rent',
+        bgColor: const Color(0xB318181B),
+      );
+    }
+    if (combined.contains('بيع') ||
+        combined.contains('معارض') ||
+        combined.contains('جديدة') ||
+        combined.contains('مستعمل') ||
+        combined.contains('سيارات') ||
+        combined.contains('dealership') ||
+        combined.contains('sale')) {
+      return (
+        label: isArabic ? 'للبيع' : 'For sale',
+        bgColor: const Color(0xB318181B),
+      );
+    }
+
+    return null;
   }
 
   Widget _buildReelsGridShimmer(RoadikThemeColors c, {int count = 6}) {

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
@@ -130,7 +129,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _markAllAsRead() async {
-    HapticFeedback.mediumImpact();
     setState(() {
       _notifications = _notifications
           .map((notification) => notification.copyWith(readAt: DateTime.now()))
@@ -185,7 +183,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   void _selectFilter(String filter) {
-    HapticFeedback.selectionClick();
     _load(filter: filter);
   }
 

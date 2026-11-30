@@ -143,7 +143,6 @@ class _OnBoardingScreenState extends State<OnBoardingScreen>
                 OnboardingHeader(
                   isArabic: isArabic,
                   onLanguageTap: () {
-                    HapticFeedback.lightImpact();
                     final nextLang = isArabic ? 'en' : 'ar';
                     context.read<LocalizationCubit>().changeLanguage(nextLang);
                   },

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/app_colors.dart';
@@ -62,7 +61,6 @@ class OnboardingControls extends StatelessWidget {
                 // 2. Next Circular Button (renders on the LEFT in RTL)
                 GestureDetector(
                   onTap: () {
-                    HapticFeedback.selectionClick();
                     onNext();
                   },
                   child: Container(
@@ -134,7 +132,6 @@ class OnboardingControls extends StatelessWidget {
                   height: 52.h,
                   child: ElevatedButton(
                     onPressed: () {
-                      HapticFeedback.mediumImpact();
                       onStartJourney();
                     },
                     style: ElevatedButton.styleFrom(
@@ -166,7 +163,6 @@ class OnboardingControls extends StatelessWidget {
                 // Guest Mode Button
                 TextButton(
                   onPressed: () {
-                    HapticFeedback.lightImpact();
                     onContinueAsGuest();
                   },
                   style: TextButton.styleFrom(foregroundColor: Colors.white70),

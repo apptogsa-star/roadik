@@ -83,7 +83,6 @@ class NotificationInteractions {
     required VoidCallback markUnread,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    HapticFeedback.mediumImpact();
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: isDark ? const Color(0xFF161A24) : Colors.white,
@@ -161,7 +160,6 @@ class NotificationInteractions {
     BuildContext context,
     NotificationRepository repository,
   ) {
-    HapticFeedback.lightImpact();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

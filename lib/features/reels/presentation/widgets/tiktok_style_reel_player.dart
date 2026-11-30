@@ -328,7 +328,6 @@ void _recordView(int index) {
   }
 
   void _onDoubleTap(TapDownDetails details, ReelVideoItem reel) {
-    HapticFeedback.mediumImpact();
     if (reel.isLiveFeedItem) {
       if (!_likedReels.contains(reel.id)) {
         _applySocialAction(reel, ReelSocialAction.like);
@@ -598,7 +597,6 @@ Widget _buildActionRail(ReelVideoItem reel) {
                   ? AppColors.secondary
                   : const Color(0xE0FFFFFF),
               onTap: () {
-                HapticFeedback.lightImpact();
                 _applySocialAction(reel, ReelSocialAction.like);
               },
             );
@@ -954,7 +952,6 @@ Widget _buildBottomDetails(ReelVideoItem reel) {
                           GestureDetector(
                             key: ValueKey('follow-author-${reel.authorName}'),
                             onTap: () {
-                              HapticFeedback.lightImpact();
                               if (!AppPreferences().isLoggedIn &&
                                   !reel.isDemoData) {
                                 Navigator.pushNamed(context, AppRoutes.login);

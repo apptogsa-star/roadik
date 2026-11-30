@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../config/routes/app_routes.dart';
@@ -40,9 +39,6 @@ class _SplashScreenState extends State<SplashScreen>
   // late Animation<double> _sloganScale;
   // late Animation<Offset> _sloganSlide;
 
-  bool _ignitionHapticDone = false;
-  bool _turboHapticDone = false;
-  bool _headlightsHapticDone = false;
   bool _sessionCheckComplete = false;
 
   @override
@@ -61,22 +57,6 @@ class _SplashScreenState extends State<SplashScreen>
         curve: const Interval(0.05, 0.35, curve: Curves.easeIn),
       ),
     );
-
-    _controller.addListener(() {
-      final val = _controller.value;
-      if (!_ignitionHapticDone && val >= 0.20) {
-        _ignitionHapticDone = true;
-        HapticFeedback.lightImpact();
-      }
-      if (!_headlightsHapticDone && val >= 0.70) {
-        _headlightsHapticDone = true;
-        HapticFeedback.mediumImpact();
-      }
-      if (!_turboHapticDone && val >= 0.90) {
-        _turboHapticDone = true;
-        HapticFeedback.heavyImpact(); // 100% Ready haptic feel
-      }
-    });
 
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) {

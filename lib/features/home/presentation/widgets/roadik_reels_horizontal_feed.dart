@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
@@ -66,7 +65,6 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
   ];
 
   void _openReelsAt(BuildContext context, int initialIndex) {
-    HapticFeedback.mediumImpact();
     final playerItems = reels.map((r) {
       return ReelVideoItem(
         id: r.id,

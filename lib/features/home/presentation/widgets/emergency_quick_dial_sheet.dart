@@ -1,6 +1,5 @@
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/utils/app_colors.dart';
@@ -14,7 +13,6 @@ class EmergencyQuickDialFab extends StatelessWidget {
   }
 
   Future<void> _openNearestGasStation() async {
-    HapticFeedback.mediumImpact();
     // Launch Google Maps for the nearest gas station
     final Uri googleMapsUrl = Uri.parse(
       'https://www.google.com/maps/search/?api=1&query=gas+station',

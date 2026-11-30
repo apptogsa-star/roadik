@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/config/routes/app_routes.dart';
@@ -178,7 +177,6 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
           const Spacer(),
           InkWell(
             onTap: () {
-              HapticFeedback.lightImpact();
               setState(() => _isFollowing = !_isFollowing);
               AppToast.showSuccess(
                 context,
