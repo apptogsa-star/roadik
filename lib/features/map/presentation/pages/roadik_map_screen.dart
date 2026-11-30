@@ -1085,140 +1085,155 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
     List<Map<String, dynamic>> places,
     RoadikThemeColors c,
   ) {
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+      return const [];
+    }
+
+    final bottomSafe = MediaQuery.paddingOf(context).bottom;
+    final listButtonBottom = bottomSafe + 74.h;
+    final legendButtonBottom = bottomSafe + 120.h;
+    final legendMenuBottom = bottomSafe + 162.h;
+
     return [
-      if (_isLegendMenuOpen && MediaQuery.viewInsetsOf(context).bottom == 0)
+      if (_isLegendMenuOpen)
         Positioned(
-          bottom: 110.h,
+          bottom: legendMenuBottom,
           right: 16.w,
           child: _buildExpandedLegendMenu(),
         ),
-      if (MediaQuery.viewInsetsOf(context).bottom == 0)
-        Positioned(
-          bottom: 74.h,
-          right: 16.w,
+      Positioned(
+        bottom: legendButtonBottom,
+        right: 16.w,
+        child: GestureDetector(
+          onTap: () {
+            _searchFocusNode.unfocus();
+            _updateMapState(() {
+              _isLegendMenuOpen = !_isLegendMenuOpen;
+            });
+          },
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(22.r),
+              border: Border.all(color: c.border, width: 1.0),
+              boxShadow: [
+                BoxShadow(
+                  color: c.shadow,
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  _isLegendMenuOpen
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.keyboard_arrow_down_rounded,
+                  color: c.textPrimary,
+                  size: 18.sp,
+                ),
+                SizedBox(width: 4.w),
+                Text(
+                  '+10',
+                  style: TextStyle(
+                    color: c.textPrimary,
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(width: 6.w),
+                Text(
+                  AppStringsCatalog09.keyLegend.tr(context),
+                  style: TextStyle(
+                    color: c.textPrimary,
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                _buildMiniLegendIcon(
+                  Icons.directions_car_filled_rounded,
+                  const Color(0xFF14B8A6),
+                ),
+                _buildMiniLegendIcon(
+                  Icons.car_rental_rounded,
+                  const Color(0xFFF43F5E),
+                ),
+                _buildMiniLegendIcon(
+                  Icons.build_rounded,
+                  const Color(0xFF10B981),
+                ),
+                _buildMiniLegendIcon(
+                  Icons.electric_bolt_rounded,
+                  const Color(0xFFA855F7),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      Positioned(
+        bottom: listButtonBottom,
+        left: 0,
+        right: 0,
+        child: Center(
           child: GestureDetector(
             onTap: () {
               _searchFocusNode.unfocus();
-              _updateMapState(() {
-                _isLegendMenuOpen = !_isLegendMenuOpen;
-              });
+              _openPlacesSheet();
             },
             child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.5.h),
               decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(22.r),
-                border: Border.all(color: c.border, width: 1.0),
+                color: AppColors.roadikRed,
+                borderRadius: BorderRadius.circular(20.r),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.roadikRed.withValues(alpha: 0.35),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    _isLegendMenuOpen
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    color: c.textPrimary,
-                    size: 18.sp,
-                  ),
-                  SizedBox(width: 4.w),
-                  Text(
-                    '+10',
-                    style: TextStyle(
-                      color: c.textPrimary,
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.bold,
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 7.w,
+                      vertical: 2.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1B1E26),
+                      borderRadius: BorderRadius.circular(10.r),
+                    ),
+                    child: Text(
+                      '${places.length}',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   SizedBox(width: 6.w),
                   Text(
-                    AppStringsCatalog09.keyLegend.tr(context),
+                    AppStringsCatalog09.viewList.tr(context),
                     style: TextStyle(
-                      color: c.textPrimary,
-                      fontSize: 11.5.sp,
+                      color: Colors.white,
+                      fontSize: 12.sp,
                       fontWeight: FontWeight.bold,
                     ),
-                  ),
-                  SizedBox(width: 8.w),
-                  _buildMiniLegendIcon(
-                    Icons.directions_car_filled_rounded,
-                    const Color(0xFF14B8A6),
-                  ),
-                  _buildMiniLegendIcon(
-                    Icons.car_rental_rounded,
-                    const Color(0xFFF43F5E),
-                  ),
-                  _buildMiniLegendIcon(
-                    Icons.build_rounded,
-                    const Color(0xFF10B981),
-                  ),
-                  _buildMiniLegendIcon(
-                    Icons.electric_bolt_rounded,
-                    const Color(0xFFA855F7),
                   ),
                 ],
               ),
             ),
           ),
         ),
-      if (MediaQuery.viewInsetsOf(context).bottom == 0)
-        Positioned(
-          bottom: MediaQuery.paddingOf(context).bottom + 76.h,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: GestureDetector(
-              onTap: () {
-                _searchFocusNode.unfocus();
-                _openPlacesSheet();
-              },
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 8.h),
-                decoration: BoxDecoration(
-                  color: AppColors.roadikRed,
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 8.w,
-                        vertical: 2.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1B1E26),
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                      child: Text(
-                        '${places.length}',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 8.w),
-                    Icon(
-                      Icons.list_alt_rounded,
-                      color: Colors.white,
-                      size: 16.sp,
-                    ),
-                    SizedBox(width: 4.w),
-                    Text(
-                      AppStringsCatalog09.viewList.tr(context),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12.5.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+      ),
     ];
   }
 
