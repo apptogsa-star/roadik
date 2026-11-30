@@ -5,6 +5,7 @@ import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/app_config/app_bootstrap_service.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/localization/localization_cubit.dart';
+import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 
@@ -32,6 +33,7 @@ class RegisterScreen extends StatelessWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         automaticallyImplyLeading: false,
+        centerTitle: true,
         leading: canPop
             ? IconButton(
                 onPressed: () => Navigator.maybePop(context),
@@ -55,6 +57,14 @@ class RegisterScreen extends StatelessWidget {
                 ),
               )
             : null,
+        title: Text(
+          AppStringsCatalog01.createAccount.tr(context),
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 16.sp,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         actions: [
           Padding(
             padding: EdgeInsetsDirectional.only(end: 16.w),
@@ -88,7 +98,7 @@ class RegisterScreen extends StatelessWidget {
                       Icon(
                         Icons.language_rounded,
                         size: 14.r,
-                        color: Theme.of(context).colorScheme.primary,
+                        color: AppColors.secondary,
                       ),
                       SizedBox(width: 5.w),
                       Text(
@@ -172,8 +182,8 @@ class RegisterScreen extends StatelessWidget {
                                   AppRoutes.login,
                                 ),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Theme.of(context).colorScheme.primary,
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: AppColors.secondary,
+                                  foregroundColor: Colors.black,
                                   minimumSize: Size(double.infinity, 48.h),
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
@@ -185,6 +195,7 @@ class RegisterScreen extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 14.sp,
                                     fontWeight: FontWeight.bold,
+                                    color: Colors.black,
                                   ),
                                 ),
                               ),

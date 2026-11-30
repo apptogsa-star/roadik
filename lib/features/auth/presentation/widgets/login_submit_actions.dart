@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/features/auth/presentation/cubit/auth_cubit.dart';
@@ -40,13 +41,13 @@ class LoginSubmitActions extends StatelessWidget {
             ElevatedButton(
               onPressed: isLoading || cooldownSeconds > 0 ? null : onLogin,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.secondary,
+                foregroundColor: Colors.black,
                 minimumSize: Size(double.infinity, 50.h),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14.r),
                 ),
-                elevation: 2,
+                elevation: 0,
               ),
               child: isLoading
                   ? SizedBox(
@@ -55,7 +56,7 @@ class LoginSubmitActions extends StatelessWidget {
                       child: const CircularProgressIndicator(
                         strokeWidth: 2.5,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          Colors.white,
+                          Colors.black,
                         ),
                       ),
                     )
@@ -68,6 +69,7 @@ class LoginSubmitActions extends StatelessWidget {
                           fontSize: 14.5.sp,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.2,
+                          color: Colors.black,
                         ),
                       ),
                     ),

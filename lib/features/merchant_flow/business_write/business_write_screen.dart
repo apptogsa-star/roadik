@@ -5,12 +5,14 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:roadik/config/routes/app_routes.dart';
+import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/core/widgets/main_appbar.dart';
 import 'package:roadik/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:roadik/features/profile/presentation/cubit/profile_cubit.dart';
 import 'business_write_api.dart';
 import 'business_write_error_widgets.dart';
 import 'business_profile_form.dart';
@@ -68,7 +70,12 @@ class _BusinessWriteScreenState extends State<BusinessWriteScreen> {
     });
     try {
       final value = await widget.api.getProfile();
-      if (mounted) setState(() => _state = value);
+      if (mounted) {
+        setState(() => _state = value);
+        if (value.profile != null) {
+          AppPreferences().saveHasBusinessProfile(true);
+        }
+      }
     } catch (error) {
       if (mounted) {
         setState(() => _error = businessErrorText(error, context: context));
@@ -353,18 +360,28 @@ extension _BusinessWriteScreenUi1 on _BusinessWriteScreenState {
                       api: widget.api,
                       state: state,
                       onSaved: () async {
+                        await AppPreferences().saveHasBusinessProfile(true);
                         if (widget.onProfileCreated != null) {
                           await widget.onProfileCreated!.call();
-                        } else {
+                        } else if (mounted) {
                           try {
-                            await context
+                            await this.context
                                 .read<AuthCubit>()
                                 .refreshCurrentUser();
                           } on ProviderNotFoundException {
                             // Standalone previews can omit the auth scope.
                           }
+                          if (mounted) {
+                            try {
+                              await this.context
+                                  .read<ProfileCubit>()
+                                  .loadProfile();
+                            } on ProviderNotFoundException {
+                              // Standalone previews can omit the profile scope.
+                            }
+                          }
                         }
-                        await _load();
+                        if (mounted) await _load();
                       },
                     )
                   else if (state.profile == null)

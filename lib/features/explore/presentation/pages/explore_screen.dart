@@ -37,6 +37,7 @@ class ExploreScreen extends StatefulWidget {
   final Object? discoveryApi;
   final Object? locationService;
   final bool showBackButton;
+  final bool openFiltersInitially;
 
   const ExploreScreen({
     super.key,
@@ -47,6 +48,7 @@ class ExploreScreen extends StatefulWidget {
     this.discoveryApi,
     this.locationService,
     this.showBackButton = true,
+    this.openFiltersInitially = false,
   });
 
   @override
@@ -220,6 +222,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
       _loadDynamicCategories();
       _scrollToSelectedCategory();
       _fetchExploreData();
+      if (widget.openFiltersInitially) {
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (mounted) {
+            _showInstagramFilterSheet();
+          }
+        });
+      }
     });
   }
 
@@ -1147,6 +1156,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   void _showInstagramFilterSheet() {
     HapticFeedback.lightImpact();
+    String tempCategory = _filterCategory;
+    String? tempVehicleMake = _vehicleMake;
+    bool tempNear = _isNear;
+
+    final popularMakes = const [
+      ('toyota', 'تويوتا (Toyota)'),
+      ('hyundai', 'هيونداي (Hyundai)'),
+      ('mercedes', 'مرسيدس (Mercedes)'),
+      ('bmw', 'بي إم دبليو (BMW)'),
+      ('nissan', 'نيسان (Nissan)'),
+      ('kia', 'كيا (Kia)'),
+      ('mg', 'إم جي (MG)'),
+      ('chevrolet', 'شيفروليه (Chevrolet)'),
+    ];
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1154,13 +1178,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
+            final c = AppColors.of(context);
             return Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.85,
+              ),
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
               decoration: BoxDecoration(
-                color: AppColors.of(context).surface,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+                color: c.surface,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
                 border: Border.all(
-                  color: AppColors.of(context).border,
+                  color: c.border,
                   width: 1.0,
                 ),
               ),
@@ -1171,7 +1199,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   // Drag Handle
                   Center(
                     child: Container(
-                      width: 36.w,
+                      width: 40.w,
                       height: 4.h,
                       decoration: BoxDecoration(
                         color: Colors.white24,
@@ -1180,27 +1208,34 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ),
                   ),
                   SizedBox(height: 12.h),
+
                   // Header: Title + Close Button
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          FaIcon(
-                            FontAwesomeIcons.sliders,
-                            size: 14.sp,
-                            color: AppColors.roadikYellow,
-                          ),
-                          SizedBox(width: 8.w),
-                          Text(
-                            _t(AppStringsCatalog09.filtersAndCategories),
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.of(context).textPrimary,
+                      Expanded(
+                        child: Row(
+                          children: [
+                            FaIcon(
+                              FontAwesomeIcons.sliders,
+                              size: 14.sp,
+                              color: AppColors.roadikYellow,
                             ),
-                          ),
-                        ],
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              child: Text(
+                                _t(AppStringsCatalog09.filtersAndCategories),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: c.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       IconButton(
                         icon: Icon(
@@ -1214,54 +1249,228 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                     ],
                   ),
-                  Divider(color: AppColors.of(context).border, height: 20),
-                  // Section: Category
-                  Text(
-                    _t(AppStringsCatalog09.serviceOrBusinessCategory),
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.of(context).textSecondary,
+                  Divider(color: c.border, height: 20),
+
+                  // Scrollable Body
+                  Flexible(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 1. Categories Section
+                          Text(
+                            _t(AppStringsCatalog09.serviceOrBusinessCategory),
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.bold,
+                              color: c.textSecondary,
+                            ),
+                          ),
+                          SizedBox(height: 8.h),
+                          Wrap(
+                            spacing: 8.w,
+                            runSpacing: 6.h,
+                            children: [
+                              _buildFilterChoiceChip(
+                                _t(AppStringsCatalog09.allCategories),
+                                tempCategory == 'all',
+                                () {
+                                  setSheetState(() => tempCategory = 'all');
+                                },
+                              ),
+                              ..._effectiveMainCategories.map((cat) {
+                                final label =
+                                    cat.titleKey.startsWith('app_') ||
+                                        cat.titleKey.startsWith('category_')
+                                    ? _t(cat.titleKey)
+                                    : (Localizations.localeOf(context).languageCode ==
+                                              'ar'
+                                          ? _t(cat.titleKey)
+                                          : cat.titleKey);
+                                return _buildFilterChoiceChip(
+                                  label,
+                                  tempCategory == cat.id,
+                                  () {
+                                    setSheetState(() => tempCategory = cat.id);
+                                  },
+                                );
+                              }),
+                            ],
+                          ),
+                          SizedBox(height: 18.h),
+
+                          // 2. Vehicle Make Section
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.directions_car_filled_rounded,
+                                      size: 16.sp,
+                                      color: AppColors.roadikYellow,
+                                    ),
+                                    SizedBox(width: 6.w),
+                                    Expanded(
+                                      child: Text(
+                                        _t(AppStringsCatalog03.filterVehicles),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13.sp,
+                                          fontWeight: FontWeight.bold,
+                                          color: c.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              SizedBox(width: 8.w),
+                              InkWell(
+                                onTap: () {
+                                  Navigator.pop(ctx);
+                                  _showVehicleFilterSheet();
+                                },
+                                borderRadius: BorderRadius.circular(6.r),
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 6.w,
+                                    vertical: 2.h,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        Localizations.localeOf(context).languageCode == 'ar'
+                                            ? 'موديل وسنة بالتفصيل'
+                                            : 'Model & year details',
+                                        style: TextStyle(
+                                          fontSize: 11.sp,
+                                          color: AppColors.roadikYellow,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Icon(
+                                        Directionality.of(context) == TextDirection.rtl
+                                            ? Icons.chevron_left_rounded
+                                            : Icons.chevron_right_rounded,
+                                        size: 14.sp,
+                                        color: AppColors.roadikYellow,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 8.h),
+                          Wrap(
+                            spacing: 8.w,
+                            runSpacing: 6.h,
+                            children: [
+                              _buildFilterChoiceChip(
+                                _t(AppStringsCatalog09.allCategories),
+                                tempVehicleMake == null,
+                                () {
+                                  setSheetState(() => tempVehicleMake = null);
+                                },
+                              ),
+                              ...popularMakes.map((make) {
+                                return _buildFilterChoiceChip(
+                                  make.$2,
+                                  tempVehicleMake == make.$1,
+                                  () {
+                                    setSheetState(() {
+                                      tempVehicleMake =
+                                          tempVehicleMake == make.$1
+                                              ? null
+                                              : make.$1;
+                                    });
+                                  },
+                                );
+                              }),
+                            ],
+                          ),
+                          SizedBox(height: 18.h),
+
+                          // 3. Location / Near Me Section
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 12.w,
+                              vertical: 10.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: c.inputBg,
+                              borderRadius: BorderRadius.circular(12.r),
+                              border: Border.all(
+                                color: tempNear
+                                    ? AppColors.roadikYellow.withValues(alpha: 0.5)
+                                    : c.border,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.my_location_rounded,
+                                  size: 18.sp,
+                                  color: tempNear
+                                      ? AppColors.roadikYellow
+                                      : c.textSecondary,
+                                ),
+                                SizedBox(width: 10.w),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        Localizations.localeOf(context).languageCode == 'ar'
+                                            ? 'ترتيب حسب الأقرب لموقعي (GPS)'
+                                            : 'Sort by nearest to my location',
+                                        style: TextStyle(
+                                          fontSize: 12.5.sp,
+                                          fontWeight: FontWeight.bold,
+                                          color: c.textPrimary,
+                                        ),
+                                      ),
+                                      SizedBox(height: 2.h),
+                                      Text(
+                                        Localizations.localeOf(context).languageCode == 'ar'
+                                            ? 'إظهار الورش والخدمات الأقرب لك أولاً'
+                                            : 'Show closest businesses and services first',
+                                        style: TextStyle(
+                                          fontSize: 10.5.sp,
+                                          color: c.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Switch.adaptive(
+                                  value: tempNear,
+                                  activeTrackColor: AppColors.roadikYellow,
+                                  onChanged: (val) {
+                                    setSheetState(() => tempNear = val);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(height: 16.h),
+                        ],
+                      ),
                     ),
                   ),
-                  SizedBox(height: 8.h),
-                  Wrap(
-                    spacing: 8.w,
-                    runSpacing: 6.h,
-                    children: [
-                      _buildFilterChoiceChip(
-                        _t(AppStringsCatalog09.allCategories),
-                        _filterCategory == 'all',
-                        () {
-                          setSheetState(() => _filterCategory = 'all');
-                        },
-                      ),
-                      ..._effectiveMainCategories.map((cat) {
-                        final label =
-                            cat.titleKey.startsWith('app_') ||
-                                cat.titleKey.startsWith('category_')
-                            ? _t(cat.titleKey)
-                            : (Localizations.localeOf(context).languageCode ==
-                                      'ar'
-                                  ? _t(cat.titleKey)
-                                  : cat.titleKey);
-                        return _buildFilterChoiceChip(
-                          label,
-                          _filterCategory == cat.id,
-                          () {
-                            setSheetState(() => _filterCategory = cat.id);
-                          },
-                        );
-                      }),
-                    ],
-                  ),
-                  SizedBox(height: 18.h),
+
                   // Action Buttons: Apply & Reset
+                  Divider(color: c.border, height: 16),
                   Row(
                     children: [
                       Expanded(
                         child: SizedBox(
-                          height: 40.h,
+                          height: 42.h,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Theme.of(context).colorScheme.primary,
@@ -1273,6 +1482,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             onPressed: () {
                               Navigator.pop(ctx);
                               _updateExploreState(() {
+                                _filterCategory = tempCategory;
                                 if (_filterCategory == 'all') {
                                   _selectedMainCategory = null;
                                 } else {
@@ -1282,16 +1492,25 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                           .firstOrNull;
                                 }
                                 _selectedSubcategory = 'all';
+                                _vehicleMake = tempVehicleMake;
+                                if (_vehicleMake == null) {
+                                  _clearVehicleFilters();
+                                }
+                                _isNear = tempNear;
                               });
                               WidgetsBinding.instance.addPostFrameCallback((_) {
                                 _scrollToSelectedCategory();
                               });
-                              _fetchExploreData(clearOnLoad: true);
+                              if (_isNear && _deviceLat == null) {
+                                _toggleNearLocation();
+                              } else {
+                                _fetchExploreData(clearOnLoad: true);
+                              }
                             },
                             child: Text(
-                              _t(AppStringsCatalog06.applyFilters),
+                              _t(AppStringsCatalog05.applyFiltersLabel),
                               style: TextStyle(
-                                fontSize: 12.5.sp,
+                                fontSize: 13.sp,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -1300,7 +1519,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                       SizedBox(width: 10.w),
                       SizedBox(
-                        height: 40.h,
+                        height: 42.h,
                         child: OutlinedButton(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.white70,
@@ -1311,15 +1530,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           ),
                           onPressed: () {
                             setSheetState(() {
-                              _filterCategory = 'all';
+                              tempCategory = 'all';
+                              tempVehicleMake = null;
+                              tempNear = false;
                             });
                             _updateExploreState(() {
                               _selectedMainCategory = null;
                               _selectedSubcategory = 'all';
                               _filterCategory = 'all';
                               _clearVehicleFilters();
+                              _isNear = false;
+                              _deviceLat = null;
+                              _deviceLng = null;
                             });
                             Navigator.pop(ctx);
+                            _fetchExploreData(clearOnLoad: true);
                           },
                           child: Text(
                             _t(AppStringsCatalog06.reset),
@@ -1329,7 +1554,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                     ],
                   ),
-                  SizedBox(height: 8.h),
+                  SizedBox(height: 6.h),
                 ],
               ),
             );
@@ -1459,9 +1684,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     },
                     style: TextStyle(fontSize: 12.sp, color: c.textPrimary),
                     decoration: InputDecoration(
-                      hintText: isArabic
-                          ? 'البحث في الريلز'
-                          : 'Search in reels',
+                      hintText: switch (_selectedViewTab) {
+                        'businesses' => isArabic
+                            ? 'ابحث عن ورشة، مركز خدمة، أو نشاط...'
+                            : 'Search businesses, services, or workshops...',
+                        'reels' => isArabic
+                            ? 'البحث في ريلز وفيديوهات السيارات...'
+                            : 'Search car reels & videos...',
+                        _ => isArabic
+                            ? 'ابحث في الأنشطة، الخدمات، والريلز...'
+                            : 'Search businesses, services, or reels...',
+                      },
                       hintStyle: TextStyle(
                         fontSize: 11.5.sp,
                         color: c.textMuted,

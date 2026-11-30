@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import '../widgets/roadik_top_header.dart';
-import 'create_business_profile_screen.dart';
+import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 
@@ -109,12 +109,9 @@ Widget _buildPlansAndPricing(BuildContext context) {
                               elevation: 0,
                             ),
                             onPressed: () {
-                              Navigator.push(
+                              Navigator.pushNamed(
                                 context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      const CreateBusinessProfileScreen(),
-                                ),
+                                AppRoutes.createBusinessProfile,
                               );
                             },
                             child: Text(

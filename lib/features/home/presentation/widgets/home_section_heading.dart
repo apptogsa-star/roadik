@@ -6,6 +6,7 @@ import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/widgets/section_header.dart';
 import 'package:roadik/features/home/presentation/utils/home_navigation.dart';
+import 'package:roadik/features/main_screen/presentation/pages/main_screen.dart';
 import 'package:roadik/features/reels/presentation/pages/reels_screen.dart';
 
 class HomeSectionHeading extends StatelessWidget {
@@ -48,19 +49,35 @@ class HomeSectionHeading extends StatelessWidget {
           ? section.viewAllLabel
           : AppStringsCatalog07.seeAll.tr(context),
       onActionPressed: () {
+        final switcher = MainTabSwitcher.of(context);
         if (viewAll != null) {
           handleHomeDeepLink(context, viewAll);
         } else if (isReels) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const ReelsScreen()),
-          );
+          if (switcher != null) {
+            switcher.switchToTab(3);
+          } else {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ReelsScreen()),
+            );
+          }
         } else {
-          Navigator.pushNamed(
-            context,
-            AppRoutes.categoryScreen,
-            arguments: {'initialExploreFocus': 'businesses'},
-          );
+          if (switcher != null) {
+            switcher.switchToTab(
+              1,
+              focus: 'businesses',
+              openFilters: true,
+            );
+          } else {
+            Navigator.pushNamed(
+              context,
+              AppRoutes.categoryScreen,
+              arguments: {
+                'initialExploreFocus': 'businesses',
+                'openFilters': true,
+              },
+            );
+          }
         }
       },
     );

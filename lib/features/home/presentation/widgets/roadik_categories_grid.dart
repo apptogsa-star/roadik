@@ -104,13 +104,19 @@ class RoadikCategoriesGrid extends StatelessWidget {
                   onTap: () {
                     final switcher = MainTabSwitcher.of(context);
                     if (switcher != null) {
-                      switcher.switchToTab(1, focus: 'businesses');
+                      switcher.switchToTab(
+                        1,
+                        focus: 'businesses',
+                        openFilters: true,
+                      );
                     } else {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) =>
-                              const ExploreScreen(initialFocus: 'businesses'),
+                          builder: (_) => const ExploreScreen(
+                            initialFocus: 'businesses',
+                            openFiltersInitially: true,
+                          ),
                         ),
                       );
                     }

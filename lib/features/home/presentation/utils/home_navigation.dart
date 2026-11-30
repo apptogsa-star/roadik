@@ -4,6 +4,7 @@ import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/app_config/models/home_contract.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/features/main_screen/presentation/pages/main_screen.dart';
 
 Future<void> handleHomeDeepLink(
   BuildContext context,
@@ -16,34 +17,55 @@ Future<void> handleHomeDeepLink(
       ? Map<String, dynamic>.from(rawParams)
       : <String, dynamic>{};
 
+  final switcher = MainTabSwitcher.of(context);
+
   switch (screen) {
     case 'explore':
-      Navigator.pushNamed(
-        context,
-        AppRoutes.main,
-        arguments: {
-          'initialIndex': 1,
-          'initialExploreFocus': params['focus']?.toString() ?? 'all',
-          'initialExploreCategory': params['category']?.toString(),
-        },
-      );
+      if (switcher != null) {
+        switcher.switchToTab(
+          1,
+          focus: params['focus']?.toString() ?? 'businesses',
+          categorySlug: params['category']?.toString(),
+          openFilters: true,
+        );
+      } else {
+        Navigator.pushNamed(
+          context,
+          AppRoutes.categoryScreen,
+          arguments: {
+            'initialExploreFocus':
+                params['focus']?.toString() ?? 'businesses',
+            'category_slug': params['category']?.toString(),
+            'openFilters': true,
+          },
+        );
+      }
       return;
     case 'feed':
-      Navigator.pushNamed(
-        context,
-        AppRoutes.main,
-        arguments: {
-          'initialIndex': 3,
-          'initialReelSlug': (params['reel'] ?? params['slug'])?.toString(),
-        },
-      );
+      if (switcher != null) {
+        switcher.switchToTab(3);
+      } else {
+        Navigator.pushNamed(
+          context,
+          AppRoutes.main,
+          arguments: {
+            'initialIndex': 3,
+            'initialReelSlug':
+                (params['reel'] ?? params['slug'])?.toString(),
+          },
+        );
+      }
       return;
     case 'map':
-      Navigator.pushNamed(
-        context,
-        AppRoutes.main,
-        arguments: {'initialIndex': 4},
-      );
+      if (switcher != null) {
+        switcher.switchToTab(4);
+      } else {
+        Navigator.pushNamed(
+          context,
+          AppRoutes.main,
+          arguments: {'initialIndex': 4},
+        );
+      }
       return;
     case 'business':
       final slug = params['slug']?.toString();

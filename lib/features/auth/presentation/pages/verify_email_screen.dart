@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:pinput/pinput.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/localization/localization_cubit.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
@@ -125,46 +126,32 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Ultra-luxury Dark Pinput Themes
+    // Ultra-luxury Flat Dark Pinput Themes (No excessive glow)
     final defaultPinTheme = PinTheme(
       width: 48.w,
       height: 56.h,
       textStyle: TextStyle(
         fontSize: 22.sp,
-        color: Theme.of(context).colorScheme.primary,
+        color: AppColors.secondary,
         fontWeight: FontWeight.bold,
       ),
       decoration: BoxDecoration(
         color: const Color(0xFF141720),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: const Color(0xFF262C3A), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
     );
 
     final focusedPinTheme = defaultPinTheme.copyWith(
       decoration: defaultPinTheme.decoration!.copyWith(
-        border: Border.all(color: Theme.of(context).colorScheme.primary, width: 2.0),
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
-            blurRadius: 12,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: AppColors.secondary, width: 2.0),
       ),
     );
 
     final submittedPinTheme = defaultPinTheme.copyWith(
       decoration: defaultPinTheme.decoration!.copyWith(
         border: Border.all(
-          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.7),
+          color: AppColors.secondary.withValues(alpha: 0.7),
           width: 1.5,
         ),
       ),
@@ -178,14 +165,106 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
 
     final String minutes = (_timerCountdown ~/ 60).toString().padLeft(2, '0');
     final String seconds = (_timerCountdown % 60).toString().padLeft(2, '0');
+    final canPop = Navigator.of(context).canPop();
 
     return Scaffold(
       backgroundColor: const Color(0xFF090A0E),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        automaticallyImplyLeading: false,
+        centerTitle: true,
+        leading: canPop
+            ? IconButton(
+                onPressed: () => Navigator.maybePop(context),
+                tooltip: AppStringsCatalog07.back.tr(context),
+                padding: EdgeInsets.zero,
+                icon: Container(
+                  padding: EdgeInsets.all(8.r),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF141720),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFF262C3A),
+                      width: 1,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 16.r,
+                  ),
+                ),
+              )
+            : null,
+        title: Text(
+          AppStringsCatalog09.confirmAccount.tr(context),
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 16.sp,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        actions: [
+          Padding(
+            padding: EdgeInsetsDirectional.only(end: 16.w),
+            child: Center(
+              child: InkWell(
+                onTap: () {
+                  final currentLang =
+                      Localizations.localeOf(context).languageCode;
+                  final nextLang = currentLang == 'ar' ? 'en' : 'ar';
+                  try {
+                    context.read<LocalizationCubit>().changeLanguage(nextLang);
+                  } catch (_) {}
+                },
+                borderRadius: BorderRadius.circular(20.r),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 5.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF141720),
+                    borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(
+                      color: const Color(0xFF262C3A),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.language_rounded,
+                        size: 14.r,
+                        color: AppColors.secondary,
+                      ),
+                      SizedBox(width: 5.w),
+                      Text(
+                        Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'English'
+                            : 'العربية',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: RoadikAuthBackground(
         child: Center(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
             child: Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 420.w),

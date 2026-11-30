@@ -168,6 +168,7 @@ class AuthCubit extends Cubit<AuthState> {
         image: refreshed.image,
         role: refreshed.role.toLowerCase(),
         token: refreshed.token,
+        hasBusinessProfile: refreshed.hasBusinessProfile,
       );
       if (!isClosed) emit(Authenticated(refreshed));
     });

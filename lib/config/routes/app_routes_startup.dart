@@ -33,10 +33,12 @@ class StartupRouteBuilder {
         final catArgs = setting.arguments as Map<String, dynamic>?;
         return MaterialPageRoute(
           builder: (_) => ExploreScreen(
-            initialFocus: 'businesses',
+            initialFocus:
+                catArgs?['initialExploreFocus']?.toString() ?? 'businesses',
             initialCategorySlug:
                 catArgs?['category_slug']?.toString() ??
                 catArgs?['category']?.toString(),
+            openFiltersInitially: catArgs?['openFilters'] == true,
           ),
         );
 

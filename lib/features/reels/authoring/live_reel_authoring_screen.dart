@@ -503,117 +503,266 @@ Widget _buildMediaSection() {
   }
 
   // --- Merged from live_reel_authoring_content_type.part.dart ---
-Widget _buildContentTypeSelector() {
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    return Row(
-      children: [
-        Expanded(
-          child: _buildCompactTypeOption(
-            kind: ReelContentKind.general,
-            title: isAr ? 'عام' : 'General',
-            icon: Icons.chat_bubble_outline_rounded,
-          ),
-        ),
-        SizedBox(width: 8.w),
-        Expanded(
-          child: _buildCompactTypeOption(
-            kind: ReelContentKind.commercial,
-            title: isAr ? 'معارض سيارات' : 'Vehicles',
-            icon: Icons.directions_car_rounded,
-          ),
-        ),
-        SizedBox(width: 8.w),
-        Expanded(
-          child: _buildCompactTypeOption(
-            kind: ReelContentKind.service,
-            title: isAr ? 'مراكز الخدمة' : 'Services',
-            icon: Icons.build_circle_rounded,
-          ),
-        ),
-      ],
-    );
+  // --- Dynamic Topic and Category Selector matching Web Parity (goroadik.com/dashboard/reels/create) ---
+  IconData _iconForCategory(DiscoveryCategory cat) {
+    final slug = cat.slug.toLowerCase();
+    if (slug.contains('vehicle') || slug.contains('car') || cat.id == '1') {
+      return Icons.directions_car_rounded;
+    }
+    if (slug.contains('maint') || slug.contains('repair')) {
+      return Icons.build_circle_rounded;
+    }
+    if (slug.contains('roadside') || slug.contains('assist')) {
+      return Icons.car_crash_rounded;
+    }
+    if (slug.contains('detail') || slug.contains('protect')) {
+      return Icons.auto_awesome_rounded;
+    }
+    if (slug.contains('tire') || slug.contains('batter')) {
+      return Icons.tire_repair_rounded;
+    }
+    return Icons.category_rounded;
   }
 
-  Widget _buildCompactTypeOption({
-    required ReelContentKind kind,
-    required String title,
-    required IconData icon,
-  }) {
-    final isSelected = _kind == kind;
+  Widget _buildContentTypeSelector() {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final c = AppColors.of(context);
     final isDark = c.isDark;
     final activeColor = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+    final isGeneral = _selectedMainCategory == null;
 
-    return InkWell(
-      onTap: _working
-          ? null
-          : () {
-              _updateAuthoringState(() => _kind = kind);
-              if (kind == ReelContentKind.commercial) {
-                _loadVehicleCatalogs();
-              }
-            },
-      borderRadius: BorderRadius.circular(12.r),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 4.w),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? (isDark
-                    ? const Color(0xFF1E2330)
-                    : AppColors.roadikRed.withValues(alpha: 0.08))
-              : (isDark ? const Color(0xFF161922) : c.surfaceSecondary),
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(
-            color: isSelected
-                ? activeColor
-                : (isDark ? const Color(0xFF262C3A) : c.border),
-            width: isSelected ? 1.5 : 1.0,
-          ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: activeColor.withValues(alpha: isDark ? 0.15 : 0.08),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 1. Horizontal Scrollable Row: [عام] | [الفئات من الباك إند: معارض وسيارات، الصيانة، إلخ]
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            children: [
+              // زر عام (Globe Icon - مساوي لـ clearCategory() في الويب)
+              InkWell(
+                onTap: _working
+                    ? null
+                    : () {
+                        _updateAuthoringState(() {
+                          _selectedMainCategory = null;
+                          _selectedSubCategory = null;
+                          _categoryId = null;
+                          _kind = ReelContentKind.general;
+                        });
+                      },
+                borderRadius: BorderRadius.circular(12.r),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                  decoration: BoxDecoration(
+                    color: isGeneral
+                        ? (isDark
+                            ? const Color(0xFF1E2330)
+                            : AppColors.roadikRed.withValues(alpha: 0.08))
+                        : (isDark
+                            ? const Color(0xFF161922)
+                            : c.surfaceSecondary),
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(
+                      color: isGeneral
+                          ? activeColor
+                          : (isDark ? const Color(0xFF262C3A) : c.border),
+                      width: isGeneral ? 1.5 : 1.0,
+                    ),
                   ),
-                ]
-              : null,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 22.sp,
-              color: isSelected
-                  ? activeColor
-                  : (isDark ? Colors.white60 : c.textSecondary),
-            ),
-            SizedBox(height: 6.h),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.center,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 2.w),
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    color: isSelected
-                        ? (isDark ? Colors.white : c.textPrimary)
-                        : (isDark ? Colors.white70 : c.textSecondary),
-                    fontSize: 11.5.sp,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.public_rounded,
+                        size: 18.sp,
+                        color: isGeneral
+                            ? activeColor
+                            : (isDark ? Colors.white60 : c.textSecondary),
+                      ),
+                      SizedBox(width: 6.w),
+                      Text(
+                        isAr ? 'عام' : 'General',
+                        style: TextStyle(
+                          color: isGeneral
+                              ? (isDark ? Colors.white : c.textPrimary)
+                              : (isDark ? Colors.white70 : c.textSecondary),
+                          fontSize: 12.sp,
+                          fontWeight:
+                              isGeneral ? FontWeight.bold : FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
-                  maxLines: 1,
-                  textAlign: TextAlign.center,
                 ),
               ),
-            ),
-          ],
+
+              // فاصل عمودي مطابق تماماً للويب
+              Container(
+                width: 1.w,
+                height: 26.h,
+                margin: EdgeInsets.symmetric(horizontal: 8.w),
+                color: isDark ? const Color(0xFF2B3344) : c.border,
+              ),
+
+              // الفئات القادمة 100% ديناميكياً من الباك إند
+              ..._categories.map((cat) {
+                final isSelected = _selectedMainCategory?.id == cat.id;
+                final isVehicles = cat.slug == 'vehicles' || cat.id == '1';
+
+                return Padding(
+                  padding: EdgeInsetsDirectional.only(end: 8.w),
+                  child: InkWell(
+                    onTap: _working
+                        ? null
+                        : () {
+                            _updateAuthoringState(() {
+                              _selectedMainCategory = cat;
+                              if (cat.children.isNotEmpty) {
+                                _selectedSubCategory = cat.children.first;
+                                _categoryId = _selectedSubCategory!.id;
+                              } else {
+                                _selectedSubCategory = null;
+                                _categoryId = cat.id;
+                              }
+
+                              if (isVehicles) {
+                                _kind = ReelContentKind.commercial;
+                                _loadVehicleCatalogs();
+                              } else {
+                                _kind = ReelContentKind.service;
+                              }
+                            });
+                          },
+                    borderRadius: BorderRadius.circular(12.r),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 14.w, vertical: 8.h),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? (isDark
+                                ? const Color(0xFF1E2330)
+                                : AppColors.roadikRed.withValues(alpha: 0.08))
+                            : (isDark
+                                ? const Color(0xFF161922)
+                                : c.surfaceSecondary),
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(
+                          color: isSelected
+                              ? activeColor
+                              : (isDark ? const Color(0xFF262C3A) : c.border),
+                          width: isSelected ? 1.5 : 1.0,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _iconForCategory(cat),
+                            size: 18.sp,
+                            color: isSelected
+                                ? activeColor
+                                : (isDark ? Colors.white60 : c.textSecondary),
+                          ),
+                          SizedBox(width: 6.w),
+                          Text(
+                            cat.name,
+                            style: TextStyle(
+                              color: isSelected
+                                  ? (isDark ? Colors.white : c.textPrimary)
+                                  : (isDark ? Colors.white70 : c.textSecondary),
+                              fontSize: 12.sp,
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
         ),
-      ),
+
+        // 2. الفئات الفرعية (نوع الإعلان / نوع الخدمة) القادمة من الباك إند
+        if (_selectedMainCategory != null &&
+            _selectedMainCategory!.children.isNotEmpty) ...[
+          SizedBox(height: 14.h),
+          Text(
+            _selectedMainCategory!.slug == 'vehicles' ||
+                    _selectedMainCategory!.id == '1'
+                ? (isAr ? 'نوع الإعلان' : 'Listing Type')
+                : (isAr ? 'نوع الخدمة' : 'Service Type'),
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 11.5.sp,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            child: Row(
+              children: _selectedMainCategory!.children.map((sub) {
+                final isSubSelected = _selectedSubCategory?.id == sub.id;
+                return Padding(
+                  padding: EdgeInsetsDirectional.only(end: 8.w),
+                  child: InkWell(
+                    onTap: _working
+                        ? null
+                        : () {
+                            _updateAuthoringState(() {
+                              _selectedSubCategory = sub;
+                              _categoryId = sub.id;
+                            });
+                          },
+                    borderRadius: BorderRadius.circular(20.r),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 14.w, vertical: 6.h),
+                      decoration: BoxDecoration(
+                        color: isSubSelected
+                            ? activeColor.withValues(alpha: isDark ? 0.2 : 0.12)
+                            : (isDark
+                                ? const Color(0xFF14171E)
+                                : c.surfaceSecondary),
+                        borderRadius: BorderRadius.circular(20.r),
+                        border: Border.all(
+                          color: isSubSelected
+                              ? activeColor
+                              : (isDark ? const Color(0xFF262C3A) : c.border),
+                          width: isSubSelected ? 1.4 : 1.0,
+                        ),
+                      ),
+                      child: Text(
+                        sub.name,
+                        style: TextStyle(
+                          color: isSubSelected
+                              ? (isDark ? AppColors.roadikYellow : activeColor)
+                              : (isDark ? Colors.white70 : c.textSecondary),
+                          fontSize: 11.5.sp,
+                          fontWeight: isSubSelected
+                              ? FontWeight.bold
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -1656,38 +1805,35 @@ List<Widget> _buildAuthoringBasicFields(
                       style: TextStyle(color: Colors.white38, fontSize: 12.sp),
                     ),
                     isExpanded: true,
-                    dropdownColor: const Color(0xFF14171E),
+                    dropdownColor: const Color(0xFF141720),
                     underline: const SizedBox.shrink(),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.roadikYellow,
+                      color: AppColors.secondary,
                     ),
                     style: TextStyle(color: Colors.white, fontSize: 13.sp),
                     items: _categories
-                        .map(
-                          (cat) => DropdownMenuItem(
-                            value: cat,
-                            child: Text(cat.name),
-                          ),
-                        )
+                        .map((cat) => DropdownMenuItem(
+                              value: cat,
+                              child: Text(cat.name),
+                            ))
                         .toList(),
                     onChanged: _working
                         ? null
-                        : (val) {
+                        : (cat) {
                             _updateAuthoringState(() {
-                              _selectedMainCategory = val;
+                              _selectedMainCategory = cat;
                               _selectedSubCategory = null;
-                              _categoryId = val?.id;
+                              _categoryId = cat?.id;
                             });
                           },
                   ),
                 ),
-
-                // الفلاتر الفرعية (Sub-filters) تظهر عند توفر أقسام فرعية للفئة المختارة
-                if ((_selectedMainCategory?.children ?? []).isNotEmpty) ...[
+                if (_selectedMainCategory != null &&
+                    _selectedMainCategory!.children.isNotEmpty) ...[
                   SizedBox(height: 12.h),
                   Text(
-                    isAr ? 'الفئة الفرعية (التخصص)' : 'Subcategory (Specialization)',
+                    isAr ? 'الفئة الفرعية' : 'Sub-Category',
                     style: TextStyle(
                       color: Colors.white70,
                       fontSize: 11.5.sp,
@@ -1701,34 +1847,26 @@ List<Widget> _buildAuthoringBasicFields(
                       hint: Text(
                         isAr
                             ? 'اختر الفئة الفرعية (اختياري)'
-                            : 'Choose subcategory (optional)',
-                        style: TextStyle(color: Colors.white38, fontSize: 12.sp),
+                            : 'Choose sub-category (optional)',
+                        style: TextStyle(
+                          color: Colors.white38,
+                          fontSize: 12.sp,
+                        ),
                       ),
                       isExpanded: true,
-                      dropdownColor: const Color(0xFF14171E),
+                      dropdownColor: const Color(0xFF141720),
                       underline: const SizedBox.shrink(),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.keyboard_arrow_down_rounded,
-                        color: AppColors.roadikYellow,
+                        color: AppColors.secondary,
                       ),
                       style: TextStyle(color: Colors.white, fontSize: 13.sp),
-                      items: [
-                        DropdownMenuItem<DiscoveryCategory>(
-                          value: null,
-                          child: Text(
-                            isAr
-                                ? 'الكل في ${_selectedMainCategory!.name}'
-                                : 'All in ${_selectedMainCategory!.name}',
-                            style: const TextStyle(color: Colors.white70),
-                          ),
-                        ),
-                        ..._selectedMainCategory!.children.map(
-                          (sub) => DropdownMenuItem(
-                            value: sub,
-                            child: Text(sub.name),
-                          ),
-                        ),
-                      ],
+                      items: _selectedMainCategory!.children
+                          .map((sub) => DropdownMenuItem(
+                                value: sub,
+                                child: Text(sub.name),
+                              ))
+                          .toList(),
                       onChanged: _working
                           ? null
                           : (sub) {

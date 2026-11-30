@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:pinput/pinput.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/features/auth/presentation/cubit/auth_cubit.dart';
@@ -49,13 +50,6 @@ class OtpVerificationEntry extends StatelessWidget {
           color: const Color(0xFF141720),
           borderRadius: BorderRadius.circular(22.r),
           border: Border.all(color: const Color(0xFF262C3A), width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.5),
-              blurRadius: 24,
-              offset: const Offset(0, 10),
-            ),
-          ],
         ),
         child: BlocConsumer<AuthCubit, AuthState>(
           listener: onStateChanged,
@@ -96,13 +90,13 @@ class OtpVerificationEntry extends StatelessWidget {
                         ? null
                         : onVerify,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: AppColors.secondary,
+                      foregroundColor: Colors.black,
                       minimumSize: Size(double.infinity, 50.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14.r),
                       ),
-                      elevation: 2,
+                      elevation: 0,
                     ),
                     child: isLoading
                         ? SizedBox(
@@ -111,7 +105,7 @@ class OtpVerificationEntry extends StatelessWidget {
                             child: const CircularProgressIndicator(
                               strokeWidth: 2.5,
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
+                                Colors.black,
                               ),
                             ),
                           )
@@ -125,13 +119,14 @@ class OtpVerificationEntry extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 14.5.sp,
                                   fontWeight: FontWeight.bold,
+                                  color: Colors.black,
                                 ),
                               ),
                               SizedBox(width: 8.w),
                               Icon(
                                 Icons.check_circle_outline_rounded,
                                 size: 19.r,
-                                color: const Color(0xFF0F1115),
+                                color: Colors.black,
                               ),
                             ],
                           ),
@@ -156,16 +151,16 @@ class OtpVerificationEntry extends StatelessWidget {
                           icon: Icon(
                             Icons.refresh_rounded,
                             size: 15.r,
-                            color: Theme.of(context).colorScheme.primary,
+                            color: AppColors.secondary,
                           ),
                           label: Text(
                             AppStringsCatalog01.resendCode.tr(context),
                             style: TextStyle(
-                              color: Theme.of(context).colorScheme.primary,
+                              color: AppColors.secondary,
                               fontSize: 12.5.sp,
                               fontWeight: FontWeight.bold,
                               decoration: TextDecoration.underline,
-                              decorationColor: Theme.of(context).colorScheme.primary,
+                              decorationColor: AppColors.secondary,
                             ),
                           ),
                         )

@@ -13,6 +13,7 @@ import 'package:roadik/features/home/presentation/cubit/home_cubit_filters.dart'
 import 'package:roadik/features/home/presentation/utils/home_navigation.dart';
 import 'package:roadik/features/home/presentation/widgets/home_section_cards.dart';
 import 'package:roadik/features/home/presentation/widgets/home_section_heading.dart';
+import 'package:roadik/features/main_screen/presentation/pages/main_screen.dart';
 
 class HomeSectionCategories extends StatelessWidget {
   final HomeSection section;
@@ -54,11 +55,23 @@ class HomeSectionCategories extends StatelessWidget {
                 : null,
             onActionPressed: () {
               context.read<HomeCubit>().selectCategory(0);
-              Navigator.pushNamed(
-                context,
-                AppRoutes.categoryScreen,
-                arguments: {'initialExploreFocus': 'businesses'},
-              );
+              final switcher = MainTabSwitcher.of(context);
+              if (switcher != null) {
+                switcher.switchToTab(
+                  1,
+                  focus: 'businesses',
+                  openFilters: true,
+                );
+              } else {
+                Navigator.pushNamed(
+                  context,
+                  AppRoutes.categoryScreen,
+                  arguments: {
+                    'initialExploreFocus': 'businesses',
+                    'openFilters': true,
+                  },
+                );
+              }
             },
           ),
         if (mode == 'grid')

@@ -15,7 +15,12 @@ import 'package:roadik/features/profile/presentation/cubit/profile_cubit.dart';
 import 'package:roadik/features/reels/presentation/pages/reels_screen.dart';
 
 class MainTabSwitcher extends InheritedWidget {
-  final void Function(int index, {String? categorySlug, String? focus}) switchToTab;
+  final void Function(
+    int index, {
+    String? categorySlug,
+    String? focus,
+    bool? openFilters,
+  }) switchToTab;
 
   const MainTabSwitcher({
     super.key,
@@ -54,6 +59,7 @@ class _MainScreenState extends State<MainScreen> {
   late PageController _pageController;
   String? _exploreCategorySlug;
   String _exploreFocus = 'all';
+  bool _exploreOpenFilters = false;
 
   @override
   void initState() {
@@ -84,11 +90,17 @@ class _MainScreenState extends State<MainScreen> {
         _exploreFocus = 'all';
         _exploreCategorySlug = null;
       }
+      _exploreOpenFilters = false;
     });
     _pageController.jumpToPage(index);
   }
 
-  void _switchToTab(int index, {String? categorySlug, String? focus}) {
+  void _switchToTab(
+    int index, {
+    String? categorySlug,
+    String? focus,
+    bool? openFilters,
+  }) {
     setState(() {
       _selectedIndex = index.clamp(0, 4);
       if (categorySlug != null) {
@@ -97,6 +109,7 @@ class _MainScreenState extends State<MainScreen> {
       if (focus != null) {
         _exploreFocus = focus;
       }
+      _exploreOpenFilters = openFilters ?? false;
     });
     _pageController.jumpToPage(_selectedIndex);
   }
@@ -142,9 +155,12 @@ class _MainScreenState extends State<MainScreen> {
               const HomeScreen(),
               // 1: استكشاف (Explore - includes businesses and reels toggle)
               ExploreScreen(
-                key: ValueKey('explore_${_exploreCategorySlug}_$_exploreFocus'),
+                key: ValueKey(
+                  'explore_${_exploreCategorySlug}_${_exploreFocus}_$_exploreOpenFilters',
+                ),
                 initialFocus: _exploreFocus,
                 initialCategorySlug: _exploreCategorySlug,
+                openFiltersInitially: _exploreOpenFilters,
               ),
               // 2: إضافة (Add / Request)
               const AddRequestScreen(),

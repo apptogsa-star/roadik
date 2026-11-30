@@ -193,6 +193,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     context,
                     AppRoutes.createBusinessProfile,
                   );
+                  if (!mounted) return;
+                  try {
+                    await this.context.read<ProfileCubit>().loadProfile();
+                  } catch (_) {}
                   if (mounted) _refreshProfileState();
                 },
               ),
