@@ -76,7 +76,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
                   children: [
                     Container(
                       width: 4.w,
-                      height: 18.h,
+                      height: 16.h,
                       decoration: BoxDecoration(
                         color: accentColor,
                         borderRadius: BorderRadius.circular(2.r),
@@ -89,7 +89,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
                           context,
                         ),
                         style: TextStyle(
-                          fontSize: 17.sp,
+                          fontSize: 15.sp,
                           fontWeight: FontWeight.bold,
                           color: accentColor,
                         ),
@@ -128,10 +128,9 @@ class RoadikCategoriesGrid extends StatelessWidget {
                   child: ExcludeSemantics(
                     child: Container(
                       padding: EdgeInsets.symmetric(
-                        horizontal: 12.w,
-                        vertical: 4.h,
+                        horizontal: 9.w,
+                        vertical: 3.h,
                       ),
-
                       decoration: BoxDecoration(
                         color: accentColor.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20.r),
@@ -146,7 +145,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
                           Text(
                             AppStringsCatalog07.browseBusinesses.tr(context),
                             style: TextStyle(
-                              fontSize: 11.5.sp,
+                              fontSize: 10.5.sp,
                               fontWeight: FontWeight.bold,
                               color: accentColor,
                             ),
@@ -156,7 +155,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
                             Directionality.of(context) == TextDirection.rtl
                                 ? Icons.chevron_left_rounded
                                 : Icons.chevron_right_rounded,
-                            size: 14.sp,
+                            size: 13.sp,
                             color: accentColor,
                           ),
                         ],

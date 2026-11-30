@@ -6,7 +6,6 @@ import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/widgets/section_header.dart';
 import 'package:roadik/features/home/presentation/utils/home_navigation.dart';
-import 'package:roadik/features/home/presentation/widgets/roadik_categories_modal.dart';
 import 'package:roadik/features/main_screen/presentation/pages/main_screen.dart';
 import 'package:roadik/features/reels/presentation/pages/reels_screen.dart';
 
@@ -36,18 +35,10 @@ class HomeSectionHeading extends StatelessWidget {
         section.type == 'sale_reels' ||
         section.title.contains('ريلز') ||
         section.title.contains('فيديو');
-    final isBusinesses =
-        section.type == 'featured_businesses' ||
-        section.type == 'nearby_businesses' ||
-        section.title.contains('تجار') ||
-        section.title.contains('موثوق') ||
-        section.title.contains('معتمد') ||
-        section.title.contains('ورش');
-    final accentColor = isReels
-        ? AppColors.primary
-        : isBusinesses
-        ? const Color(0xFF10B981)
-        : AppColors.secondary;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentColor = isDark
+        ? AppColors.secondary
+        : Theme.of(context).colorScheme.primary;
 
     return SectionHeader(
       title: section.title,
@@ -59,7 +50,22 @@ class HomeSectionHeading extends StatelessWidget {
       onActionPressed: () {
         final switcher = MainTabSwitcher.of(context);
         if (isCategories) {
-          showRoadikCategoriesModal(context);
+          if (switcher != null) {
+            switcher.switchToTab(
+              1,
+              focus: 'all',
+              openFilters: true,
+            );
+          } else {
+            Navigator.pushNamed(
+              context,
+              AppRoutes.categoryScreen,
+              arguments: {
+                'initialExploreFocus': 'all',
+                'openFilters': true,
+              },
+            );
+          }
         } else if (viewAll != null) {
           handleHomeDeepLink(context, viewAll);
         } else if (isReels) {

@@ -167,7 +167,7 @@ class CustomBottomNavBar extends StatelessWidget {
     required RoadikThemeColors colors,
   }) {
     final isDark = colors.isDark;
-    final btnBg = isDark ? colors.secondary : colors.primary;
+    final btnBg = isDark ? AppColors.secondary : AppColors.primary;
     final iconColor = isDark ? Colors.black : Colors.white;
 
     return Semantics(
@@ -187,8 +187,7 @@ class CustomBottomNavBar extends StatelessWidget {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: (isDark ? colors.secondary : colors.primary)
-                      .withValues(alpha: isDark ? 0.35 : 0.25),
+                  color: btnBg.withValues(alpha: isDark ? 0.35 : 0.25),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),

@@ -27,7 +27,7 @@ class SectionHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = isDark ? AppColors.secondary : theme.colorScheme.primary;
-    final effectiveAccent = accentColor ?? primaryColor;
+    final effectiveAccent = isDark ? AppColors.secondary : (accentColor ?? primaryColor);
     final visualAccent = effectiveAccent;
     final hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
 
@@ -53,7 +53,7 @@ class SectionHeader extends StatelessWidget {
                   children: [
                     Container(
                       width: 3.5.w,
-                      height: 18.h,
+                      height: 16.h,
                       decoration: BoxDecoration(
                         color: visualAccent,
                         borderRadius: BorderRadius.circular(2.r),
@@ -97,8 +97,8 @@ class SectionHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(20.r),
               child: Container(
                 padding: EdgeInsets.symmetric(
-                  horizontal: 10.w,
-                  vertical: 3.5.h,
+                  horizontal: 9.w,
+                  vertical: 3.h,
                 ),
                 decoration: BoxDecoration(
                   color: visualAccent.withValues(alpha: isDark ? 0.12 : 0.08),
@@ -114,15 +114,17 @@ class SectionHeader extends StatelessWidget {
                     Text(
                       actionLabel!,
                       style: TextStyle(
-                        fontSize: 11.5.sp,
+                        fontSize: 10.5.sp,
                         fontWeight: FontWeight.bold,
                         color: visualAccent,
                       ),
                     ),
                     SizedBox(width: 3.w),
                     Icon(
-                      Icons.chevron_right_rounded,
-                      size: 15.sp,
+                      Directionality.of(context) == TextDirection.rtl
+                          ? Icons.chevron_left_rounded
+                          : Icons.chevron_right_rounded,
+                      size: 13.5.sp,
                       color: visualAccent,
                     ),
                   ],
@@ -147,7 +149,7 @@ class SectionHeader extends StatelessWidget {
     return Text(
       title,
       style: TextStyle(
-        fontSize: 17.sp,
+        fontSize: 15.sp,
         fontWeight: FontWeight.w900,
         color: titleColor,
         letterSpacing: -0.3,

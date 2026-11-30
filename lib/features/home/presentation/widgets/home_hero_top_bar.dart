@@ -202,14 +202,38 @@ class HomeHeroTopBar extends StatelessWidget {
                         builder: (context, count, _) {
                           if (count <= 0) return const SizedBox.shrink();
                           return Positioned(
-                            right: -1,
-                            top: -1,
+                            right: -3.w,
+                            top: -3.h,
                             child: Container(
-                              width: 7.r,
-                              height: 7.r,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 4.w,
+                                vertical: 1.h,
+                              ),
+                              constraints: BoxConstraints(
+                                minWidth: 15.r,
+                                minHeight: 15.r,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.secondary,
-                                shape: BoxShape.circle,
+                                color: AppColors.roadikYellow,
+                                shape: count > 9 ? BoxShape.rectangle : BoxShape.circle,
+                                borderRadius: count > 9
+                                    ? BorderRadius.circular(8.r)
+                                    : null,
+                                border: Border.all(
+                                  color: Colors.black,
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  count > 99 ? '99+' : '$count',
+                                  style: TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 8.5.sp,
+                                    fontWeight: FontWeight.bold,
+                                    height: 1.1,
+                                  ),
+                                ),
                               ),
                             ),
                           );
@@ -221,7 +245,7 @@ class HomeHeroTopBar extends StatelessWidget {
               ),
               SizedBox(width: 4.w),
 
-              // 5. Notifications Bell Icon with Dot
+              // 5. Notifications Bell Icon with Badge Count
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () async {
@@ -246,14 +270,38 @@ class HomeHeroTopBar extends StatelessWidget {
                         builder: (context, count, _) {
                           if (count <= 0) return const SizedBox.shrink();
                           return Positioned(
-                            right: 0,
-                            top: -1,
+                            right: -3.w,
+                            top: -3.h,
                             child: Container(
-                              width: 7.r,
-                              height: 7.r,
-                              decoration: const BoxDecoration(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 4.w,
+                                vertical: 1.h,
+                              ),
+                              constraints: BoxConstraints(
+                                minWidth: 15.r,
+                                minHeight: 15.r,
+                              ),
+                              decoration: BoxDecoration(
                                 color: AppColors.roadikRed,
-                                shape: BoxShape.circle,
+                                shape: count > 9 ? BoxShape.rectangle : BoxShape.circle,
+                                borderRadius: count > 9
+                                    ? BorderRadius.circular(8.r)
+                                    : null,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  count > 99 ? '99+' : '$count',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 8.5.sp,
+                                    fontWeight: FontWeight.bold,
+                                    height: 1.1,
+                                  ),
+                                ),
                               ),
                             ),
                           );
