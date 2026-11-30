@@ -106,8 +106,8 @@ class NotificationInteractions {
                 ),
                 title: Text(
                   item.isRead
-                      ? 'طھط­ط¯ظٹط¯ ظƒط؛ظٹط± ظ…ظ‚ط±ظˆط،'
-                      : 'طھط­ط¯ظٹط¯ ظƒظ…ظ‚ط±ظˆط،',
+                      ? 'تحديد كغير مقروء'
+                      : 'تحديد كمقروء',
                   style: TextStyle(
                     color: isDark ? Colors.white : Colors.black87,
                     fontWeight: FontWeight.w600,
@@ -173,19 +173,19 @@ class NotificationInteractions {
   static String filterTitle(String key) {
     switch (key) {
       case 'all':
-        return 'ط§ظ„ظƒظ„';
+        return 'الكل';
       case 'unread':
-        return 'ط؛ظٹط± ظ…ظ‚ط±ظˆط،ط©';
+        return 'غير مقروءة';
       case 'leads':
-        return 'ط§ظ„ط¹ظ…ظ„ط§ط، ط§ظ„ظ…ط­طھظ…ظ„ظˆظ†';
+        return 'العملاء المحتملون';
       case 'billing':
         return 'الفوترة';
       case 'activity':
-        return 'ط§ظ„ظ†ط´ط§ط·ط§طھ';
+        return 'النشاطات';
       case 'support':
         return 'الدعم الفني';
       case 'emergency':
-        return 'ط§ظ„ط·ظˆط§ط±ط¦';
+        return 'الطوارئ';
       default:
         return key;
     }
@@ -194,13 +194,13 @@ class NotificationInteractions {
   static String timeLabel(DateTime? dateTime) {
     if (dateTime == null) return '';
     final difference = DateTime.now().difference(dateTime);
-    if (difference.inMinutes < 1) return 'ط§ظ„ط¢ظ†';
+    if (difference.inMinutes < 1) return 'الآن';
     if (difference.inMinutes < 60) {
-      return 'ظ…ظ†ط° ${difference.inMinutes} ط¯ظ‚ظٹظ‚ط©';
+      return 'منذ ${difference.inMinutes} دقيقة';
     }
-    if (difference.inHours < 24) return 'ظ…ظ†ط° ${difference.inHours} ط³ط§ط¹ط©';
-    if (difference.inDays == 1) return 'ط£ظ…ط³';
-    if (difference.inDays < 7) return 'ظ…ظ†ط° ${difference.inDays} ط£ظٹط§ظ…';
+    if (difference.inHours < 24) return 'منذ ${difference.inHours} ساعة';
+    if (difference.inDays == 1) return 'أمس';
+    if (difference.inDays < 7) return 'منذ ${difference.inDays} أيام';
     return '${dateTime.year}/${dateTime.month}/${dateTime.day}';
   }
 }

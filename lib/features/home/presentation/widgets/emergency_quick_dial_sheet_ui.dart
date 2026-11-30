@@ -168,7 +168,7 @@ class EmergencyQuickDialSheet {
                   ),
                   SizedBox(height: 10.h),
 
-                  // 3. ط´ط­ظ† ط£ظˆ طھط¨ط¯ظٹظ„ ط¨ط·ط§ط±ظٹط©
+                  // 3. شحن أو تبديل بطارية
                   EmergencyQuickActionTile.build(
                     context,
                     icon: Icons.battery_charging_full_rounded,
@@ -195,7 +195,7 @@ class EmergencyQuickDialSheet {
                   ),
                   SizedBox(height: 10.h),
 
-                  // 4. ط¥طµظ„ط§ط­ ظˆطھط؛ظٹظٹط± ط¥ط·ط§ط±ط§طھ (ط¨ظ†ط´ط± ظ…طھظ†ظ‚ظ„)
+                  // 4. إصلاح وتغيير إطارات (بنشر متنقل)
                   EmergencyQuickActionTile.build(
                     context,
                     icon: Icons.tire_repair_rounded,

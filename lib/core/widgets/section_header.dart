@@ -26,14 +26,9 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final primaryColor = theme.colorScheme.primary;
+    final primaryColor = isDark ? AppColors.secondary : theme.colorScheme.primary;
     final effectiveAccent = accentColor ?? primaryColor;
-    final isYellowAccent = effectiveAccent == AppColors.secondary ||
-        effectiveAccent == AppColors.roadikYellow ||
-        effectiveAccent == const Color(0xFFF5EE3B);
-    final visualAccent = (!isDark && isYellowAccent)
-        ? primaryColor
-        : effectiveAccent;
+    final visualAccent = effectiveAccent;
     final hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
 
     return Padding(
@@ -146,7 +141,8 @@ class SectionHeader extends StatelessWidget {
     bool isDark,
     Color effectiveAccent,
   ) {
-    final titleColor = textColor ?? Theme.of(context).colorScheme.primary;
+    final titleColor =
+        textColor ?? (isDark ? AppColors.secondary : Theme.of(context).colorScheme.primary);
 
     return Text(
       title,

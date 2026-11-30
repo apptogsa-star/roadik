@@ -203,20 +203,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               SizedBox(height: 16.h),
             ],
 
-            // 3. Account & Activity Section (For logged-in users)
+            // 3. Activity & Listings Section (For logged-in users)
             if (isLoggedIn) ...[
               ProfileSectionHeader(
-                title: AppStringsCatalog09.accountSettings.tr(context),
+                title: 'النشاط والمحتوى',
                 isDark: isDark,
               ),
               SizedBox(height: 8.h),
-              ProfileMenuTile(
-                title: AppStringsCatalog01.editProfileTitle.tr(context),
-                icon: FontAwesomeIcons.userPen,
-                isDark: isDark,
-                onTap: () =>
-                    Navigator.pushNamed(context, AppRoutes.editProfile),
-              ),
               if (!hasBusiness)
                 ProfileMenuTile(
                   title: AppStringsCatalog02.myReels.tr(context),
@@ -224,19 +217,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   isDark: isDark,
                   onTap: () => Navigator.pushNamed(context, AppRoutes.myReels),
                 ),
-              ProfileMenuTile(
-                title: AppStringsCatalog09.savedReels.tr(context),
-                icon: FontAwesomeIcons.bookmark,
-                isDark: isDark,
-                onTap: () => Navigator.pushNamed(context, AppRoutes.savedReels),
-              ),
-              ProfileMenuTile(
-                title: AppStringsCatalog07.followingBusinesses.tr(context),
-                icon: FontAwesomeIcons.store,
-                isDark: isDark,
-                onTap: () =>
-                    Navigator.pushNamed(context, AppRoutes.followingBusinesses),
-              ),
               if (!hasBusiness)
                 ProfileMenuTile(
                   title: 'استفساراتي وطلباتي',
@@ -257,6 +237,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     AppRoutes.planAndLimits,
                   ),
                 ),
+              ProfileMenuTile(
+                title: AppStringsCatalog09.savedReels.tr(context),
+                icon: FontAwesomeIcons.bookmark,
+                isDark: isDark,
+                onTap: () => Navigator.pushNamed(context, AppRoutes.savedReels),
+              ),
+              ProfileMenuTile(
+                title: AppStringsCatalog07.followingBusinesses.tr(context),
+                icon: FontAwesomeIcons.store,
+                isDark: isDark,
+                onTap: () =>
+                    Navigator.pushNamed(context, AppRoutes.followingBusinesses),
+              ),
+              SizedBox(height: 16.h),
+
+              // 4. Account Settings & Support Section
+              ProfileSectionHeader(
+                title: AppStringsCatalog09.accountSettings.tr(context),
+                isDark: isDark,
+              ),
+              SizedBox(height: 8.h),
+              ProfileMenuTile(
+                title: AppStringsCatalog01.editProfileTitle.tr(context),
+                icon: FontAwesomeIcons.userPen,
+                isDark: isDark,
+                onTap: () =>
+                    Navigator.pushNamed(context, AppRoutes.editProfile),
+              ),
+              ProfileMenuTile(
+                title: AppStringsCatalog10.supportCenterTitle.tr(context),
+                icon: FontAwesomeIcons.headset,
+                isDark: isDark,
+                onTap: () =>
+                    Navigator.pushNamed(context, AppRoutes.supportCenter),
+              ),
               SizedBox(height: 16.h),
             ],
 

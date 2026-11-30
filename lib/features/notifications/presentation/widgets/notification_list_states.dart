@@ -95,22 +95,22 @@ class NotificationsUnavailableState extends StatelessWidget {
             ),
             SizedBox(height: 8.h),
             Text(
-              'طھط¹ط°ط± ط§ظ„ط§طھطµط§ظ„ ط¨ط®ط¯ظ…ط© ط§ظ„ط¥ط´ط¹ط§ط±ط§طھ ظ…ط¤ظ‚طھط§ظ‹طŒ ظٹط±ط¬ظ‰ ط§ظ„ظ…ط­ط§ظˆظ„ط© ظ„ط§ط­ظ‚ط§ظ‹',
+              'تعذر الاتصال بخدمة الإشعارات مؤقتاً، يرجى المحاولة لاحقاً',
               style: TextStyle(fontSize: 12.sp, color: Colors.grey),
               textAlign: TextAlign.center,
             ),
             SizedBox(height: 20.h),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.roadikYellow,
-                side: const BorderSide(color: AppColors.roadikYellow),
+                foregroundColor: AppColors.secondary,
+                side: BorderSide(color: AppColors.secondary),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10.r),
                 ),
               ),
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('ط¥ط¹ط§ط¯ط© ط§ظ„ظ…ط­ط§ظˆظ„ط©'),
+              label: const Text('إعادة المحاولة'),
             ),
           ],
         ),

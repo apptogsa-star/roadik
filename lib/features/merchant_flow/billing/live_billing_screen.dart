@@ -24,7 +24,7 @@ class LiveBillingScreen extends StatefulWidget {
   const LiveBillingScreen({
     super.key,
     this.api,
-    this.initialTab = LiveBillingTab.plans,
+    this.initialTab = LiveBillingTab.subscription,
     this.reelId,
     this.embedded = false,
   });
@@ -598,9 +598,20 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
 
   Widget _subscriptionView() {
     final subscription = _subscription;
-    if (subscription == null) return const SizedBox.shrink();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
+
+    if (subscription == null) {
+      return _EmptyBilling(
+        isAr
+            ? 'لا توجد بيانات اشتراك نشطة لحسابك حالياً. يمكنك استعراض الخطط واختيار الباقة المناسبة.'
+            : 'No active subscription found for your account. You can view and choose from available plans.',
+        title: isAr ? 'لا يوجد اشتراك نشط' : 'No Active Subscription',
+        icon: Icons.card_membership_rounded,
+        actionLabel: isAr ? 'عرض الخطط المتاحة' : 'View Available Plans',
+        onAction: () => _select(LiveBillingTab.plans),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1116,7 +1127,7 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
           height: 46,
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.primary,
+              backgroundColor: AppColors.roadikRed,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -1380,18 +1391,90 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
 }
 
 class _EmptyBilling extends StatelessWidget {
-  const _EmptyBilling(this.message);
+  const _EmptyBilling(
+    this.message, {
+    this.title,
+    this.icon,
+    this.actionLabel,
+    this.onAction,
+  });
+
   final String message;
+  final String? title;
+  final IconData? icon;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 16),
-    child: Center(
-      child: Text(
-        message,
-        textAlign: TextAlign.center,
-        style: const TextStyle(color: Colors.white70),
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1E2330) : const Color(0xFFF1F5F9),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isDark ? const Color(0xFF2E3648) : const Color(0xFFE2E8F0),
+                  width: 1.5,
+                ),
+              ),
+              child: Icon(
+                icon ?? Icons.inbox_outlined,
+                size: 28,
+                color: isDark ? Colors.white54 : Colors.black45,
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (title != null) ...[
+              Text(
+                title!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+            ],
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: isDark ? Colors.white60 : Colors.black54,
+                fontSize: 13,
+                height: 1.5,
+              ),
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 18),
+              ElevatedButton(
+                onPressed: onAction,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.roadikRed,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  elevation: 0,
+                ),
+                child: Text(
+                  actionLabel!,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

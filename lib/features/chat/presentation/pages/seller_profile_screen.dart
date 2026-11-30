@@ -193,10 +193,10 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
               decoration: BoxDecoration(
                 color: _isFollowing
                     ? const Color(0xFF1B1E26)
-                    : AppColors.roadikYellow,
+                    : AppColors.secondary,
                 borderRadius: BorderRadius.circular(20.r),
                 border: Border.all(
-                  color: _isFollowing ? Colors.white24 : AppColors.roadikYellow,
+                  color: _isFollowing ? Colors.white24 : AppColors.secondary,
                   width: 1.0,
                 ),
               ),

@@ -6,6 +6,7 @@ import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/widgets/section_header.dart';
 import 'package:roadik/features/home/presentation/utils/home_navigation.dart';
+import 'package:roadik/features/home/presentation/widgets/roadik_categories_modal.dart';
 import 'package:roadik/features/main_screen/presentation/pages/main_screen.dart';
 import 'package:roadik/features/reels/presentation/pages/reels_screen.dart';
 
@@ -23,18 +24,25 @@ class HomeSectionHeading extends StatelessWidget {
     final viewAll = rawViewAll is Map
         ? Map<String, dynamic>.from(rawViewAll)
         : null;
+    final isCategories =
+        section.type == 'category_chips' ||
+        section.type == 'categories' ||
+        section.type == 'category' ||
+        section.type == 'product_categories' ||
+        section.title.contains('فئة') ||
+        section.title.contains('فئات');
     final isReels =
         section.type == 'reels_rail' ||
         section.type == 'sale_reels' ||
-        section.title.contains('ط±ظٹظ„ط²') ||
-        section.title.contains('ظپظٹط¯ظٹظˆ');
+        section.title.contains('ريلز') ||
+        section.title.contains('فيديو');
     final isBusinesses =
         section.type == 'featured_businesses' ||
         section.type == 'nearby_businesses' ||
-        section.title.contains('طھط¬ط§ط±') ||
-        section.title.contains('ظ…ظˆط«ظˆظ‚') ||
-        section.title.contains('ظ…ط¹طھظ…ط¯') ||
-        section.title.contains('ظˆط±ط´');
+        section.title.contains('تجار') ||
+        section.title.contains('موثوق') ||
+        section.title.contains('معتمد') ||
+        section.title.contains('ورش');
     final accentColor = isReels
         ? AppColors.primary
         : isBusinesses
@@ -50,7 +58,9 @@ class HomeSectionHeading extends StatelessWidget {
           : AppStringsCatalog07.seeAll.tr(context),
       onActionPressed: () {
         final switcher = MainTabSwitcher.of(context);
-        if (viewAll != null) {
+        if (isCategories) {
+          showRoadikCategoriesModal(context);
+        } else if (viewAll != null) {
           handleHomeDeepLink(context, viewAll);
         } else if (isReels) {
           if (switcher != null) {

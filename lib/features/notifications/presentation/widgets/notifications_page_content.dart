@@ -170,7 +170,7 @@ class _NotificationsAppBar extends StatelessWidget
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Text(
-              '$unreadCount ط¬ط¯ظٹط¯ط©',
+              '$unreadCount جديدة',
               style: TextStyle(
                 fontSize: 10.sp,
                 color: Colors.white,
@@ -185,7 +185,7 @@ class _NotificationsAppBar extends StatelessWidget
       IconButton(
         key: const Key('notification_preferences_btn'),
         icon: _AppBarActionIcon(isDark: isDark, icon: Icons.tune_rounded),
-        tooltip: 'طھظپط¶ظٹظ„ط§طھ ط§ظ„ط¥ط´ط¹ط§ط±ط§طھ',
+        tooltip: 'تفضيلات الإشعارات',
         onPressed: onPreferences,
       ),
       PopupMenuButton<String>(
@@ -228,7 +228,7 @@ class _NotificationsAppBar extends StatelessWidget
                   color: isDark ? Colors.white70 : Colors.black87,
                 ),
                 SizedBox(width: 10.w),
-                const Text('طھط­ط¯ظٹط« ط§ظ„ظ‚ط§ط¦ظمط©'),
+                const Text('تحديث القائمة'),
               ],
             ),
           ),

@@ -95,6 +95,10 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentColor = isDark
+        ? AppColors.secondary
+        : Theme.of(context).colorScheme.primary;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       child: Column(
@@ -111,7 +115,7 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
                       width: 4.w,
                       height: 18.h,
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary,
+                        color: accentColor,
                         borderRadius: BorderRadius.circular(2.r),
                       ),
                     ),
@@ -122,7 +126,7 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 17.sp,
                           fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.primary,
+                          color: accentColor,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -147,10 +151,10 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
                       ),
 
                       decoration: BoxDecoration(
-                        color: AppColors.roadikRed.withValues(alpha: 0.12),
+                        color: accentColor.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20.r),
                         border: Border.all(
-                          color: AppColors.roadikRed.withValues(alpha: 0.4),
+                          color: accentColor.withValues(alpha: 0.4),
                           width: 1.0,
                         ),
                       ),
@@ -162,7 +166,7 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 11.5.sp,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.roadikRed,
+                              color: accentColor,
                             ),
                           ),
                           SizedBox(width: 5.w),
@@ -171,7 +175,7 @@ class RoadikReelsHorizontalFeed extends StatelessWidget {
                                 ? Icons.chevron_left_rounded
                                 : Icons.chevron_right_rounded,
                             size: 15.sp,
-                            color: AppColors.roadikRed,
+                            color: accentColor,
                           ),
                         ],
                       ),

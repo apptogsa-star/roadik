@@ -1680,9 +1680,9 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
         ? const Color(0xFFA1A1AA)
         : const Color(0xFF71717A);
     final accentColor = isDark
-        ? const Color(0xFFF5EE3B)
-        : const Color(0xFFED2127);
-    final accentContrast = isDark ? const Color(0xFF18181B) : Colors.white;
+        ? AppColors.secondary
+        : AppColors.primary;
+    final accentContrast = isDark ? Colors.black : Colors.white;
     final secondaryBtnBg = isDark
         ? const Color(0xFF18181B)
         : const Color(0xFFFAFAFA);

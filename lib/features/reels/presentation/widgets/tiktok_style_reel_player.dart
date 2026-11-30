@@ -1240,8 +1240,8 @@ Widget _buildBottomCtaButton(ReelVideoItem reel) {
             }
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Colors.white,
+            backgroundColor: AppColors.secondary,
+            foregroundColor: Colors.black,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(9999.r),
@@ -1254,7 +1254,7 @@ Widget _buildBottomCtaButton(ReelVideoItem reel) {
             style: TextStyle(
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
-              color: Colors.white,
+              color: Colors.black,
             ),
           ),
         ),

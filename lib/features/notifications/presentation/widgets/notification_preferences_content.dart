@@ -71,7 +71,7 @@ class _PreferencesLoadingIndicator extends StatelessWidget {
       const CircularProgressIndicator(color: AppColors.roadikYellow),
       SizedBox(height: 20.h),
       Text(
-        'ط¬ط§ط±ظٹ طھط­ظ…ظٹظ„ طھظپط¶ظٹظ„ط§طھ ط§ظ„ظ‚ظ†ظˆط§طھ...',
+        'جاري تحميل تفضيلات القنوات...',
         style: TextStyle(color: Colors.grey, fontSize: 13.sp),
       ),
       SizedBox(height: 20.h),
@@ -117,38 +117,38 @@ class _PreferencesForm extends StatelessWidget {
   );
 
   Widget _leadsSection() => NotificationPreferenceSectionCard(
-    title: 'طھظ†ط¨ظٹظ‡ط§طھ ط§ظ„ط¹ظ…ظ„ط§ط، ط§ظ„ظ…ط­طھظ…ظ„ظٹظ† (Leads & CRM)',
+    title: 'تنبيهات العملاء المحتملين (Leads & CRM)',
     icon: Icons.groups_rounded,
     iconColor: const Color(0xFF29B6F6),
     isDark: isDark,
     children: [
-      _tile('ط¥ط´ط¹ط§ط±ط§طھ ط¯ط§ط®ظ„ ط§ظ„طھط·ط¨ظٹظ‚', 'notify_leads_in_app'),
+      _tile('إشعارات داخل التطبيق', 'notify_leads_in_app'),
       _tile(
-        'طھظ†ط¨ظٹظ‡ ظ…ط¨ط§ط´ط± ظپظˆط±ظٹ (Live Alert)',
+        'تنبيه مباشر فوري (Live Alert)',
         'notify_leads_live_alert',
       ),
-      _tile('ط¥ط´ط¹ط§ط±ط§طھ ط§ظ„ظ‡ط§طھظپ (Push)', 'notify_leads_push'),
+      _tile('إشعارات الهاتف (Push)', 'notify_leads_push'),
       _tile(
-        'ط±ط³ط§ط¦ظ„ ط§ظ„ط¨ط±ظٹط¯ ط§ظ„طإظ„ظƒطھط±ظˆظ†ظٹ',
+        'رسائل البريد الإلكتروني',
         'notify_leads_email',
       ),
-      _tile('ط±ط³ط§ط¦ظ„ ظˆط§طھط³ط§ط¨', 'notify_leads_whatsapp'),
+      _tile('رسائل واتساب', 'notify_leads_whatsapp'),
     ],
   );
 
   Widget _billingSection() => NotificationPreferenceSectionCard(
-    title: 'طھظ†ط¨ظٹظ‡ط§طھ ط§ظ„ظپظˆطھط±ط© ظˆط§ظ„ط§ط´طھط±ط§ظƒط§طھ (Billing)',
+    title: 'تنبيهات الفوترة والاشتراكات (Billing)',
     icon: Icons.receipt_long_rounded,
-    iconColor: AppColors.roadikYellow,
+    iconColor: AppColors.secondary,
     isDark: isDark,
     children: [
-      _tile('ط¥ط´ط¹ط§ط±ط§طھ ط¯ط§ط®ظ„ ط§ظ„طھط·ط¨ظٹظ‚', 'notify_billing_in_app'),
+      _tile('إشعارات داخل التطبيق', 'notify_billing_in_app'),
       _tile(
-        'ظپظˆط§طھظٹط± ط¨ط§ظ„ط¨ط±ظٹط¯ ط§ظ„طإظ„ظƒطھط±ظˆظ†ظٹ',
+        'فواتير بالبريد الإلكتروني',
         'notify_billing_email',
       ),
       _tile(
-        'طھظ†ط¨ظٹظ‡ط§طھ ظˆط§طھط³ط§ط¨ ظ„ظ„ظپظˆطھط±ط©',
+        'تنبيهات واتساب للفوترة',
         'notify_billing_whatsapp',
       ),
     ],
@@ -168,8 +168,8 @@ class _PreferencesForm extends StatelessWidget {
     height: 48.h,
     child: ElevatedButton(
       style: ElevatedButton.styleFrom(
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: isDark ? AppColors.secondary : Theme.of(context).colorScheme.primary,
+        foregroundColor: isDark ? Colors.black : Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14.r),
         ),
@@ -177,17 +177,21 @@ class _PreferencesForm extends StatelessWidget {
       ),
       onPressed: isSaving ? null : onSave,
       child: isSaving
-          ? const SizedBox(
+          ? SizedBox(
               width: 22,
               height: 22,
               child: CircularProgressIndicator(
                 strokeWidth: 2.2,
-                color: Colors.black,
+                color: isDark ? Colors.black : Colors.white,
               ),
             )
           : Text(
-              'ط­ظپط¸ ط§ظ„طھظپط¶ظٹظ„ط§طھ',
-              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
+              'حفظ التفضيلات',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.black : Colors.white,
+              ),
             ),
     ),
   );
@@ -235,7 +239,7 @@ class _PreferencesTitle extends StatelessWidget {
       SizedBox(width: 10.w),
       Expanded(
         child: Text(
-          'طھظپط¶ظٹظ„ط§طھ ظ‚ظ†ظˆط§طھ ط§ظ„طإظ„ط¥ط´ط¹ط§ط±ط§طھ',
+          'تفضيلات قنوات الإشعارات',
           style: TextStyle(
             fontSize: 16.sp,
             fontWeight: FontWeight.bold,

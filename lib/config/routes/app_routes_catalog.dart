@@ -38,7 +38,7 @@ class CatalogRouteBuilder {
       case AppRoutes.planAndLimits:
         return MaterialPageRoute(
           builder: (_) =>
-              const LiveBillingScreen(initialTab: LiveBillingTab.plans),
+              const LiveBillingScreen(initialTab: LiveBillingTab.subscription),
         );
 
       case AppRoutes.paymentHistory:

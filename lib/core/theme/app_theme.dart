@@ -40,12 +40,12 @@ class AppTheme {
 
   static Color get _darkPrimary =>
       AppBootstrapService.instance.settings.darkTheme?.primaryColor ??
-      AppBootstrapService.instance.settings.primaryColor ??
-      AppColors.roadikRed;
-  static Color get _darkSecondary =>
-      AppBootstrapService.instance.settings.darkTheme?.secondaryColor ??
       AppBootstrapService.instance.settings.secondaryColor ??
       AppColors.roadikYellow;
+  static Color get _darkSecondary =>
+      AppBootstrapService.instance.settings.darkTheme?.secondaryColor ??
+      AppBootstrapService.instance.settings.primaryColor ??
+      AppColors.roadikRed;
   static Color get _darkBackground =>
       AppBootstrapService.instance.settings.darkTheme?.backgroundColor ?? const Color(0xFF0E1116);
   static Color get _darkSurface =>
@@ -162,9 +162,9 @@ class AppTheme {
           centerTitle: true,
         ),
         colorScheme: ColorScheme.dark(
-          primary: AppColors.primary,
-          onPrimary: Colors.white,
-          secondary: AppColors.secondary,
+          primary: _darkPrimary,
+          onPrimary: Colors.black,
+          secondary: _darkSecondary,
           surface: AppColors.surfaceDark,
           error: AppColors.error,
           onSurface: Colors.white,
@@ -176,7 +176,7 @@ class AppTheme {
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
             backgroundColor: _darkPrimary,
-            foregroundColor: Colors.white,
+            foregroundColor: Colors.black,
             elevation: 0,
           ),
         ),

@@ -1684,17 +1684,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     },
                     style: TextStyle(fontSize: 12.sp, color: c.textPrimary),
                     decoration: InputDecoration(
-                      hintText: switch (_selectedViewTab) {
-                        'businesses' => isArabic
-                            ? 'ابحث عن ورشة، مركز خدمة، أو نشاط...'
-                            : 'Search businesses, services, or workshops...',
-                        'reels' => isArabic
-                            ? 'البحث في ريلز وفيديوهات السيارات...'
-                            : 'Search car reels & videos...',
-                        _ => isArabic
-                            ? 'ابحث في الأنشطة، الخدمات، والريلز...'
-                            : 'Search businesses, services, or reels...',
-                      },
+                      hintText: isArabic
+                          ? 'ابحث في روديك...'
+                          : 'Search Roadik...',
                       hintStyle: TextStyle(
                         fontSize: 11.5.sp,
                         color: c.textMuted,
@@ -2245,7 +2237,102 @@ class _ExploreScreenState extends State<ExploreScreen> {
   ) {
     return [
       if (_selectedViewTab == 'all') ...[
-        // Reels Section Header
+        // 1. Businesses Section Header (On Top)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 6.h),
+            child: Row(
+              children: [
+                Container(
+                  width: 3.w,
+                  height: 13.h,
+                  decoration: BoxDecoration(
+                    color: c.isDark
+                        ? AppColors.roadikYellow
+                        : AppColors.roadikRed,
+                    borderRadius: BorderRadius.circular(2.r),
+                  ),
+                ),
+                SizedBox(width: 6.w),
+                Expanded(
+                  child: Text(
+                    _t(AppStringsCatalog09.trustedBusinessesAndMerchants),
+                    style: TextStyle(
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.bold,
+                      color: c.textPrimary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                InkWell(
+                  onTap: () =>
+                      _updateExploreState(() => _selectedViewTab = 'businesses'),
+                  borderRadius: BorderRadius.circular(6.r),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          Localizations.localeOf(context).languageCode == 'ar'
+                              ? 'عرض الكل (${businesses.length})'
+                              : 'View all (${businesses.length})',
+                          style: TextStyle(
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.roadikYellow,
+                            decoration: TextDecoration.underline,
+                            decorationColor: AppColors.roadikYellow,
+                          ),
+                        ),
+                        SizedBox(width: 2.w),
+                        Icon(
+                          Directionality.of(context) == TextDirection.rtl
+                              ? Icons.chevron_left_rounded
+                              : Icons.chevron_right_rounded,
+                          size: 14.sp,
+                          color: AppColors.roadikYellow,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        if (_isLoadingBusinesses && businesses.isEmpty)
+          _buildBusinessesListShimmer(c, count: 4)
+        else if (businesses.isEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(16.w),
+              child: Text(
+                'لا توجد أنشطة تجارية مطابقة',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: c.textSecondary, fontSize: 12.sp),
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: 14.w),
+            sliver: SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) =>
+                    _buildVerifiedBusinessCard(businesses[index]),
+                childCount: businesses.length > 6 ? 6 : businesses.length,
+              ),
+            ),
+          ),
+
+        const SliverToBoxAdapter(child: SizedBox(height: 16)),
+
+        // 2. Reels Section Header
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 6.h),
@@ -2273,9 +2360,38 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                 ),
                 const Spacer(),
-                Text(
-                  '${reels.length} ${_t(AppStringsCatalog09.reelsCount)}',
-                  style: TextStyle(fontSize: 10.5.sp, color: c.textSecondary),
+                InkWell(
+                  onTap: () =>
+                      _updateExploreState(() => _selectedViewTab = 'reels'),
+                  borderRadius: BorderRadius.circular(6.r),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          Localizations.localeOf(context).languageCode == 'ar'
+                              ? 'عرض الكل (${reels.length})'
+                              : 'View all (${reels.length})',
+                          style: TextStyle(
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.roadikYellow,
+                            decoration: TextDecoration.underline,
+                            decorationColor: AppColors.roadikYellow,
+                          ),
+                        ),
+                        SizedBox(width: 2.w),
+                        Icon(
+                          Directionality.of(context) == TextDirection.rtl
+                              ? Icons.chevron_left_rounded
+                              : Icons.chevron_right_rounded,
+                          size: 14.sp,
+                          color: AppColors.roadikYellow,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -2309,72 +2425,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 (context, index) =>
                     _buildInstagramReelGridTile(reels[index], index),
                 childCount: reels.length > 6 ? 6 : reels.length,
-              ),
-            ),
-          ),
-
-        const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-        // Businesses Section Header
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 6.h),
-            child: Row(
-              children: [
-                Container(
-                  width: 3.w,
-                  height: 13.h,
-                  decoration: BoxDecoration(
-                    color: c.isDark
-                        ? AppColors.roadikYellow
-                        : AppColors.roadikRed,
-                    borderRadius: BorderRadius.circular(2.r),
-                  ),
-                ),
-                SizedBox(width: 6.w),
-                Expanded(
-                  child: Text(
-                    _t(AppStringsCatalog09.trustedBusinessesAndMerchants),
-                    style: TextStyle(
-                      fontSize: 13.5.sp,
-                      fontWeight: FontWeight.bold,
-                      color: c.textPrimary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                SizedBox(width: 8.w),
-                Text(
-                  '${businesses.length} ${_t(AppStringsCatalog09.activitiesCount)}',
-                  style: TextStyle(fontSize: 10.5.sp, color: c.textSecondary),
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        if (_isLoadingBusinesses && businesses.isEmpty)
-          _buildBusinessesListShimmer(c, count: 4)
-        else if (businesses.isEmpty)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.all(16.w),
-              child: Text(
-                'لا توجد أنشطة تجارية مطابقة',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: c.textSecondary, fontSize: 12.sp),
-              ),
-            ),
-          )
-        else
-          SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: 14.w),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) =>
-                    _buildVerifiedBusinessCard(businesses[index]),
-                childCount: businesses.length > 6 ? 6 : businesses.length,
               ),
             ),
           ),
@@ -2559,6 +2609,73 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     Colors.black.withValues(alpha: 0.55),
                   ],
                 ),
+              ),
+            ),
+            // Top Badges (Left: Likes count, Right: Intent/Category)
+            Positioned(
+              top: 4.h,
+              left: 4.w,
+              right: 4.w,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Left Badge: Likes
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 4.w,
+                      vertical: 1.5.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(10.r),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.favorite_rounded,
+                          color: const Color(0xFFFF2D55),
+                          size: 9.sp,
+                        ),
+                        SizedBox(width: 2.5.w),
+                        Text(
+                          '${item.likesCount}',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 8.5.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Right Badge: Type / Intent / Category
+                  if (item.authorCategory.isNotEmpty || item.brandName.isNotEmpty)
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 5.w,
+                        vertical: 1.5.h,
+                      ),
+                      constraints: BoxConstraints(maxWidth: 55.w),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                      child: Text(
+                        item.authorCategory.isNotEmpty
+                            ? item.authorCategory
+                            : item.brandName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 8.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
             Positioned(

@@ -75,8 +75,8 @@ class _NotificationPreferencesSheetState
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Row(
-            children: [
+          content: Row(
+            children: const [
               Icon(
                 Icons.check_circle_rounded,
                 color: AppColors.roadikYellow,
@@ -84,7 +84,7 @@ class _NotificationPreferencesSheetState
               ),
               SizedBox(width: 8),
               Text(
-                'طھظ… ط­ظپط¸ طھظپط¶ظٹظ„ط§طھ ظ‚ظ†ظˆط§طھ ط§ظ„ط¥ط´ط¹ط§ط±ط§طھ ط¨ظ†ط¬ط§ط­',
+                'تم حفظ تفضيلات قنوات الإشعارات بنجاح',
               ),
             ],
           ),
@@ -100,7 +100,7 @@ class _NotificationPreferencesSheetState
       setState(() => _isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('ظپط´ظ„ ط­ظپط¸ ط§ظ„طھظپط¶ظٹظ„ط§طھ: $error'),
+          content: Text('فشل حفظ التفضيلات: $error'),
           backgroundColor: AppColors.roadikRed,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(

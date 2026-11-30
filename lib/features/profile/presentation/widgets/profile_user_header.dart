@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
@@ -157,99 +156,43 @@ class ProfileUserHeader extends StatelessWidget {
                   ),
                 ],
               ),
-              SizedBox(height: 14.h),
-              Row(
-                children: [
-                  if (hasBusiness) ...[
-                    Expanded(
-                      child: SizedBox(
-                        height: 40.h,
-                        child: ElevatedButton.icon(
-                          icon: Icon(
-                            Icons.storefront_outlined,
-                            size: 16.sp,
-                            color: Colors.black,
-                          ),
-                          label: Text(
-                            AppStringsCatalog11.viewPublicProfile.tr(context),
-                            style: TextStyle(
-                              color: Colors.black,
-                              fontSize: 12.5.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Theme.of(context).colorScheme.primary,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10.r),
-                            ),
-                          ),
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const LiveBusinessProfileScreen(),
-                            ),
-                          ),
-                        ),
+              if (hasBusiness) ...[
+                SizedBox(height: 12.h),
+                SizedBox(
+                  width: double.infinity,
+                  height: 38.h,
+                  child: ElevatedButton.icon(
+                    icon: Icon(
+                      Icons.storefront_outlined,
+                      size: 16.sp,
+                      color: Colors.black,
+                    ),
+                    label: Text(
+                      AppStringsCatalog11.viewPublicProfile.tr(context),
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
                       ),
                     ),
-                    SizedBox(width: 8.w),
-                    SizedBox(
-                      height: 40.h,
-                      width: 44.w,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          foregroundColor: c.textPrimary,
-                          side: BorderSide(color: c.border),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10.r),
-                          ),
-                        ),
-                        onPressed: () =>
-                            Navigator.pushNamed(context, AppRoutes.editProfile),
-                        child: Icon(
-                          Icons.edit_outlined,
-                          size: 18.sp,
-                          color: c.textPrimary,
-                        ),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const LiveBusinessProfileScreen(),
                       ),
                     ),
-                  ] else ...[
-                    Expanded(
-                      child: SizedBox(
-                        height: 40.h,
-                        child: OutlinedButton.icon(
-                          icon: Icon(Icons.edit_outlined, size: 16.sp),
-                          label: Text(
-                            AppStringsCatalog01.editProfileTitle.tr(context),
-                            style: TextStyle(
-                              fontSize: 12.5.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: c.textPrimary,
-                            side: BorderSide(color: c.border),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10.r),
-                            ),
-                          ),
-                          onPressed: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.editProfile,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+                  ),
+                ),
+              ],
             ],
           ),
         );

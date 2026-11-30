@@ -22,42 +22,42 @@ class StartBusinessBanner extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
           color: AppColors.roadikYellow.withValues(alpha: isDark ? 0.35 : 0.6),
-          width: 1.2,
+          width: 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.roadikYellow.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+            color: AppColors.roadikYellow.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(14.r),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16.r),
+          borderRadius: BorderRadius.circular(14.r),
           onTap: onTap,
           child: Padding(
-            padding: EdgeInsets.all(16.r),
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
-                      width: 44.r,
-                      height: 44.r,
+                      width: 36.r,
+                      height: 36.r,
                       decoration: BoxDecoration(
                         color: AppColors.roadikYellow.withValues(alpha: 0.18),
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: AppColors.roadikYellow,
-                          width: 1.5,
+                          width: 1.2,
                         ),
                       ),
                       child: Center(
@@ -66,23 +66,23 @@ class StartBusinessBanner extends StatelessWidget {
                           color: isDark
                               ? AppColors.roadikYellow
                               : const Color(0xFFB45309),
-                          size: 18.sp,
+                          size: 15.sp,
                         ),
                       ),
                     ),
-                    SizedBox(width: 12.w),
+                    SizedBox(width: 10.w),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              Expanded(
+                              Flexible(
                                 child: Text(
                                   'ابدأ نشاطك التجاري على روديك',
                                   style: TextStyle(
                                     color: c.textPrimary,
-                                    fontSize: 14.5.sp,
+                                    fontSize: 13.5.sp,
                                     fontWeight: FontWeight.bold,
                                   ),
                                   maxLines: 1,
@@ -92,49 +92,50 @@ class StartBusinessBanner extends StatelessWidget {
                               SizedBox(width: 6.w),
                               Container(
                                 padding: EdgeInsets.symmetric(
-                                  horizontal: 6.w,
-                                  vertical: 2.h,
+                                  horizontal: 5.w,
+                                  vertical: 1.5.h,
                                 ),
                                 decoration: BoxDecoration(
                                   color: AppColors.roadikYellow,
-                                  borderRadius: BorderRadius.circular(6.r),
+                                  borderRadius: BorderRadius.circular(4.r),
                                 ),
                                 child: Text(
-                                  'جديد',
+                                  'شريك',
                                   style: TextStyle(
                                     color: Colors.black,
-                                    fontSize: 9.sp,
+                                    fontSize: 8.5.sp,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                               ),
                             ],
                           ),
-                          SizedBox(height: 4.h),
+                          SizedBox(height: 2.h),
                           Text(
-                            'هل تمتلك معرض سيارات أو مركز صيانة أو خدمة إنقاذ؟ أنشئ ملفك التجاري الآن لتصل لآلاف العملاء.',
+                            'سجّل معرضك أو ورشتك للوصول لآلاف العملاء',
                             style: TextStyle(
                               color: c.textSecondary,
-                              fontSize: 11.5.sp,
-                              height: 1.4,
+                              fontSize: 11.sp,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
-                SizedBox(height: 12.h),
+                SizedBox(height: 8.h),
                 Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: Container(
                     padding: EdgeInsets.symmetric(
-                      horizontal: 14.w,
-                      vertical: 7.h,
+                      horizontal: 10.w,
+                      vertical: 5.h,
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.roadikYellow,
-                      borderRadius: BorderRadius.circular(10.r),
+                      borderRadius: BorderRadius.circular(8.r),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -143,16 +144,16 @@ class StartBusinessBanner extends StatelessWidget {
                           'إنشاء الملف التجاري',
                           style: TextStyle(
                             color: Colors.black,
-                            fontSize: 12.sp,
+                            fontSize: 11.sp,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        SizedBox(width: 6.w),
+                        SizedBox(width: 4.w),
                         Icon(
                           Directionality.of(context) == TextDirection.rtl
-                              ? Icons.arrow_back_rounded
-                              : Icons.arrow_forward_rounded,
-                          size: 14.sp,
+                              ? Icons.chevron_left_rounded
+                              : Icons.chevron_right_rounded,
+                          size: 16.sp,
                           color: Colors.black,
                         ),
                       ],

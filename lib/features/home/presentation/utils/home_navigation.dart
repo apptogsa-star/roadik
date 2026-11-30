@@ -24,19 +24,22 @@ Future<void> handleHomeDeepLink(
       if (switcher != null) {
         switcher.switchToTab(
           1,
-          focus: params['focus']?.toString() ?? 'businesses',
+          focus: params['focus']?.toString() ??
+              (params['tab']?.toString() == 'businesses'
+                  ? 'businesses'
+                  : 'all'),
           categorySlug: params['category']?.toString(),
-          openFilters: true,
         );
       } else {
         Navigator.pushNamed(
           context,
           AppRoutes.categoryScreen,
           arguments: {
-            'initialExploreFocus':
-                params['focus']?.toString() ?? 'businesses',
+            'initialExploreFocus': params['focus']?.toString() ??
+                (params['tab']?.toString() == 'businesses'
+                    ? 'businesses'
+                    : 'all'),
             'category_slug': params['category']?.toString(),
-            'openFilters': true,
           },
         );
       }

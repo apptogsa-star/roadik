@@ -100,8 +100,8 @@ class RoadikThemeColors {
   Color get onBackground => textPrimary;
   Color get error => const Color(0xFFEF4444);
   Color get onError => Colors.white;
-  Color get onPrimary => Colors.white;
-  Color get onSecondary => Colors.black;
+  Color get onPrimary => isDark ? Colors.black : Colors.white;
+  Color get onSecondary => isDark ? Colors.white : Colors.black;
   Color get cardBackground => surface;
   Color get surfaceVariant => surfaceSecondary;
   Color get outline => border;
@@ -155,6 +155,16 @@ class RoadikThemeColors {
   }
 
   factory RoadikThemeColors.dark([AppThemeConfig? config]) {
+    final bootstrap = AppBootstrapService.instance.settings;
+    final primaryYellow = config?.primaryColor ??
+        bootstrap.darkTheme?.primaryColor ??
+        bootstrap.secondaryColor ??
+        AppColors.roadikYellow;
+    final secondaryRed = config?.secondaryColor ??
+        bootstrap.darkTheme?.secondaryColor ??
+        bootstrap.primaryColor ??
+        AppColors.roadikRed;
+
     return RoadikThemeColors(
       isDark: true,
       bg: config?.backgroundColor ?? const Color(0xFF0E1116),
@@ -170,8 +180,8 @@ class RoadikThemeColors {
       inputBorder: const Color(0xFF262C3A),
       chipBg: const Color(0xFF1E222D),
       chipBorder: const Color(0xFF2E3545),
-      primary: config?.primaryColor ?? AppColors.primary,
-      secondary: config?.secondaryColor ?? AppColors.secondary,
+      primary: primaryYellow,
+      secondary: secondaryRed,
       divider: const Color(0xFF262C3A),
       iconPrimary: Colors.white,
       iconSecondary: const Color(0xFF9CA3AF),

@@ -145,7 +145,7 @@ class BusinessVerificationDocumentCard extends StatelessWidget {
           ),
           SizedBox(height: 14.h),
 
-          // Red Full-Width Button: ط±ظپط¹ طµظˆط±ط© (Screenshot 4, 1, 2)
+          // Red Full-Width Button: رفع صورة (Screenshot 4, 1, 2)
           SizedBox(
             width: double.infinity,
             height: 40.h,
@@ -167,7 +167,7 @@ class BusinessVerificationDocumentCard extends StatelessWidget {
           ),
           SizedBox(height: 10.h),
 
-          // Small Yellow Button: ط­ظپط¸ ط§ظ„ظ…ط³طھظ†ط¯ (Screenshot 4, 1, 2)
+          // Small Yellow Button: حفظ المستند (Screenshot 4, 1, 2)
           Align(
             alignment: Alignment.centerLeft,
             child: SizedBox(

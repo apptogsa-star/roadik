@@ -121,6 +121,9 @@ class ExploreCarBrandsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentColor = isDark
+        ? AppColors.secondary
+        : Theme.of(context).colorScheme.primary;
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 8.h),
       child: Column(
@@ -139,7 +142,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
                         width: 4.w,
                         height: 18.h,
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary,
+                          color: accentColor,
                           borderRadius: BorderRadius.circular(2.r),
                         ),
                       ),
@@ -150,7 +153,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 17.sp,
                             fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.primary,
+                            color: accentColor,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -183,10 +186,10 @@ class ExploreCarBrandsSection extends StatelessWidget {
                         ),
 
                         decoration: BoxDecoration(
-                          color: brandDiscColor.withValues(alpha: 0.12),
+                          color: accentColor.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(20.r),
                           border: Border.all(
-                            color: brandDiscColor.withValues(alpha: 0.4),
+                            color: accentColor.withValues(alpha: 0.4),
                             width: 1.0,
                           ),
                         ),
@@ -198,9 +201,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11.5.sp,
                                 fontWeight: FontWeight.bold,
-                                color: isDark
-                                    ? brandDiscColor
-                                    : AppColors.textPrimaryLight,
+                                color: accentColor,
                               ),
                             ),
                             SizedBox(width: 5.w),
@@ -209,9 +210,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
                                   ? Icons.chevron_left_rounded
                                   : Icons.chevron_right_rounded,
                               size: 15.sp,
-                              color: isDark
-                                  ? brandDiscColor
-                                  : AppColors.textPrimaryLight,
+                              color: accentColor,
                             ),
                           ],
                         ),
