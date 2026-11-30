@@ -11,6 +11,8 @@ import 'package:roadik/features/explore/presentation/pages/explore_screen.dart';
 import 'package:roadik/features/home/presentation/pages/home_screen.dart';
 import 'package:roadik/features/map/presentation/pages/roadik_map_screen.dart';
 import 'package:roadik/features/main_screen/presentation/widgets/custom_bottom_nav_bar.dart';
+import 'package:roadik/features/chat/presentation/chat_badge_coordinator.dart';
+import 'package:roadik/features/notifications/presentation/notification_badge_coordinator.dart';
 import 'package:roadik/features/profile/presentation/cubit/profile_cubit.dart';
 import 'package:roadik/features/reels/presentation/pages/reels_screen.dart';
 
@@ -44,7 +46,7 @@ class MainScreen extends StatefulWidget {
 
   const MainScreen({
     super.key,
-    this.initialIndex = 1,
+    this.initialIndex = 0,
     this.initialExploreFocus = 'all',
     this.initialExploreCategory,
     this.initialReelSlug,
@@ -55,7 +57,7 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int _selectedIndex = 1;
+  int _selectedIndex = 0;
   late PageController _pageController;
   String? _exploreCategorySlug;
   String _exploreFocus = 'all';
@@ -69,10 +71,12 @@ class _MainScreenState extends State<MainScreen> {
     _exploreFocus = widget.initialExploreFocus;
     _pageController = PageController(initialPage: _selectedIndex);
 
-    // Trigger profile load if logged in
+    // Trigger profile load and refresh badges if logged in
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (AppPreferences().isLoggedIn) {
         context.read<ProfileCubit>().loadProfile();
+        NotificationBadgeCoordinator.instance.refresh();
+        ChatBadgeCoordinator.instance.refresh();
       }
     });
   }
@@ -123,8 +127,8 @@ class _MainScreenState extends State<MainScreen> {
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
 
-        if (_selectedIndex != 1) {
-          _onItemTapped(1);
+        if (_selectedIndex != 0) {
+          _onItemTapped(0);
           return;
         }
 

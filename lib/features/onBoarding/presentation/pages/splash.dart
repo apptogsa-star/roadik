@@ -88,20 +88,10 @@ class _SplashScreenState extends State<SplashScreen>
   void _navigate() {
     if (!mounted || !_sessionCheckComplete) return;
 
-    final prefs = AppPreferences();
-    String targetRoute = AppRoutes.onBoarding;
-
-    if (prefs.isLoggedIn || prefs.isGuest) {
-      targetRoute = AppRoutes.main;
-    } else if (prefs.isOnboardingCompleted) {
-      targetRoute = AppRoutes.login;
-    }
-
-    Navigator.pushReplacementNamed(context, targetRoute);
-    if (targetRoute == AppRoutes.main) {
-      if (di.sl.isRegistered<FcmService>()) {
-        di.sl<FcmService>().openPendingNotification();
-      }
+    // The app always opens directly to the Home screen (AppRoutes.main)
+    Navigator.pushReplacementNamed(context, AppRoutes.main);
+    if (di.sl.isRegistered<FcmService>()) {
+      di.sl<FcmService>().openPendingNotification();
     }
   }
 

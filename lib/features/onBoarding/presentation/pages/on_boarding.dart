@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../config/routes/app_routes.dart';
@@ -64,7 +63,7 @@ class _OnBoardingScreenState extends State<OnBoardingScreen>
     if (!mounted) return;
 
     if (navigateToLogin) {
-      Navigator.pushReplacementNamed(context, AppRoutes.login);
+      Navigator.pushReplacementNamed(context, AppRoutes.main);
     } else {
       // Guest mode entry
       await context.read<AuthCubit>().loginAsGuest();

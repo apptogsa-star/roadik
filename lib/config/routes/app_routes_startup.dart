@@ -21,7 +21,7 @@ class StartupRouteBuilder {
           builder: (_) => MainScreen(
             initialIndex: args?['initialIndex'] is int
                 ? args!['initialIndex'] as int
-                : 1,
+                : 0,
             initialExploreFocus:
                 args?['initialExploreFocus']?.toString() ?? 'all',
             initialExploreCategory: args?['initialExploreCategory']?.toString(),
