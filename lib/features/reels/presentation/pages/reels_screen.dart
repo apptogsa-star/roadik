@@ -253,30 +253,39 @@ Widget _buildTopHeader() {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // Roadik Official Brand Logo Lockup / Back Button if pushed
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Navigator.of(context).canPop()
-                    ? GestureDetector(
-                        onTap: () => Navigator.of(context).pop(),
-                        child: Container(
-                          padding: EdgeInsets.all(8.r),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.35),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.arrow_back_ios_new_rounded,
-                            color: Colors.white,
-                            size: 18.r,
-                          ),
-                        ),
-                      )
-                    : Image.asset(
-                        'assets/images/branding/roadik_logo_yellow.png',
-                        height: 26.h,
-                        fit: BoxFit.contain,
+              // Back Button (Start: Right in RTL Arabic, Left in LTR)
+              if (Navigator.of(context).canPop())
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: GestureDetector(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Container(
+                      padding: EdgeInsets.all(7.r),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.35),
+                        shape: BoxShape.circle,
                       ),
+                      child: Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        color: Colors.white,
+                        size: 16.r,
+                      ),
+                    ),
+                  ),
+                ),
+
+              // Roadik Logo:
+              // When canPop() is true: placed at the opposite end (Left / أقصى الشمال in RTL Arabic)
+              // When canPop() is false: placed at Start
+              Align(
+                alignment: Navigator.of(context).canPop()
+                    ? AlignmentDirectional.centerEnd
+                    : AlignmentDirectional.centerStart,
+                child: Image.asset(
+                  'assets/images/branding/roadik_logo_yellow.png',
+                  height: 26.h,
+                  fit: BoxFit.contain,
+                ),
               ),
 
               // Center TikTok-Style Segment Tabs: «لك» | «المتابعون»

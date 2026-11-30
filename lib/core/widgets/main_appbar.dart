@@ -75,7 +75,13 @@ class MainAppbar extends StatelessWidget implements PreferredSizeWidget {
                   size: 17,
                 ),
               ),
-              onPressed: onBack ?? () => Navigator.maybePop(context),
+              onPressed: onBack ??
+                  () {
+                    final nav = Navigator.of(context);
+                    if (nav.canPop()) {
+                      nav.pop();
+                    }
+                  },
             )
           : const SizedBox(),
       actions: actions,

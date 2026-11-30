@@ -30,13 +30,17 @@ class RoadikTopHeader extends StatelessWidget {
               if (showBack) ...[
                 IconButton(
                   icon: Icon(
-                    Directionality.of(context) == TextDirection.rtl
-                        ? Icons.chevron_right_rounded
-                        : Icons.chevron_left_rounded,
+                    Icons.arrow_back_ios_new_rounded,
                     color: Colors.white70,
-                    size: 22.sp,
+                    size: 18.sp,
                   ),
-                  onPressed: onBack ?? () => Navigator.maybePop(context),
+                  onPressed: onBack ??
+                      () {
+                        final nav = Navigator.of(context);
+                        if (nav.canPop()) {
+                          nav.pop();
+                        }
+                      },
                   tooltip: AppStringsCatalog07.back.tr(context),
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
@@ -70,14 +74,38 @@ class RoadikTopHeader extends StatelessWidget {
                       builder: (context, count, _) {
                         if (count <= 0) return const SizedBox.shrink();
                         return Positioned(
-                          top: -1,
-                          right: -1,
+                          top: -3.h,
+                          right: -3.w,
                           child: Container(
-                            width: 7.r,
-                            height: 7.r,
-                            decoration: const BoxDecoration(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 4.w,
+                              vertical: 1.h,
+                            ),
+                            constraints: BoxConstraints(
+                              minWidth: 15.r,
+                              minHeight: 15.r,
+                            ),
+                            decoration: BoxDecoration(
                               color: AppColors.roadikRed,
-                              shape: BoxShape.circle,
+                              shape: count > 9 ? BoxShape.rectangle : BoxShape.circle,
+                              borderRadius: count > 9
+                                  ? BorderRadius.circular(8.r)
+                                  : null,
+                              border: Border.all(
+                                color: Colors.white,
+                                width: 1.0,
+                              ),
+                            ),
+                            child: Center(
+                              child: Text(
+                                count > 99 ? '99+' : '$count',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 8.5.sp,
+                                  fontWeight: FontWeight.bold,
+                                  height: 1.1,
+                                ),
+                              ),
                             ),
                           ),
                         );

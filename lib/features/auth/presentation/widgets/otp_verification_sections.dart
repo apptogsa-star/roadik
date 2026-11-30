@@ -130,9 +130,7 @@ class OtpVerificationFooter extends StatelessWidget {
       (route) => false,
     ),
     icon: Icon(
-      Directionality.of(context) == TextDirection.rtl
-          ? Icons.arrow_forward_rounded
-          : Icons.arrow_back_rounded,
+      Icons.arrow_back_rounded,
       color: const Color(0xFF8E95A5),
       size: 16.r,
     ),

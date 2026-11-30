@@ -45,13 +45,22 @@ class PaymentHistoryScreen extends StatelessWidget {
                 children: [
                   // Breadcrumb Back Link
                   Align(
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerStart,
                     child: GestureDetector(
-                      onTap: () => Navigator.maybePop(context),
+                      onTap: () {
+                        final nav = Navigator.of(context);
+                        if (nav.canPop()) {
+                          nav.pop();
+                        }
+                      },
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.arrow_forward_rounded, color: Colors.grey, size: 16.sp),
+                          Icon(
+                            Icons.arrow_back_rounded,
+                            color: Colors.grey,
+                            size: 16.sp,
+                          ),
                           SizedBox(width: 4.w),
                           Text(
                             AppStringsCatalog07.back.tr(context),

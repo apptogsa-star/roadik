@@ -85,11 +85,9 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
           backgroundColor: Colors.black.withValues(alpha: 0.65),
           child: IconButton(
             icon: Icon(
-              Directionality.of(context) == TextDirection.rtl
-                  ? Icons.chevron_right_rounded
-                  : Icons.chevron_left_rounded,
+              Icons.arrow_back_ios_new_rounded,
               color: Colors.white,
-              size: 22.sp,
+              size: 18.sp,
             ),
             onPressed: () => Navigator.pop(context),
           ),
