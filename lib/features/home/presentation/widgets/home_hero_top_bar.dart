@@ -64,11 +64,7 @@ class HomeHeroTopBar extends StatelessWidget {
             : Color.lerp(Colors.white, const Color(0xFF18181B), progress)!;
         final Color greetingColor = isDark
             ? AppColors.secondary
-            : Color.lerp(
-                AppColors.secondary,
-                const Color(0xFF71717A),
-                progress,
-              )!;
+            : AppColors.primary;
 
         return ConstrainedBox(
           constraints: BoxConstraints(minHeight: 40.h, maxHeight: 52.h),
@@ -87,20 +83,22 @@ class HomeHeroTopBar extends StatelessWidget {
                         ? const Color(0xFF1B1E26).withValues(alpha: 0.85)
                         : (progress > 0.4
                               ? const Color(0xFFF4F4F5)
-                              : Colors.white),
+                              : Colors.black.withValues(alpha: 0.28)),
                     borderRadius: BorderRadius.circular(12.r),
                     border: Border.all(
                       color: isDark
                           ? AppColors.borderDark
                           : (progress > 0.4
                                 ? const Color(0xFFE4E4E7)
-                                : Colors.grey.withValues(alpha: 0.15)),
+                                : Colors.white.withValues(alpha: 0.22)),
                     ),
                   ),
                   alignment: Alignment.center,
                   child: FaIcon(
                     FontAwesomeIcons.bars,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: isDark || progress <= 0.4
+                        ? Colors.white
+                        : const Color(0xFF18181B),
                     size: 16.sp,
                   ),
                 ),
@@ -113,7 +111,28 @@ class HomeHeroTopBar extends StatelessWidget {
                   context,
                   isLoggedIn ? AppRoutes.profile : AppRoutes.login,
                 ),
-                child: UserAvatar(imageUrl: imageUrl, radius: 18.r),
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isDark
+                          ? AppColors.borderDark
+                          : (progress > 0.4
+                                ? const Color(0xFFE4E4E7)
+                                : Colors.white.withValues(alpha: 0.28)),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: UserAvatar(
+                    imageUrl: imageUrl,
+                    radius: 18.r,
+                    backgroundColor: isDark
+                        ? const Color(0xFF1B1E26)
+                        : (progress > 0.4
+                              ? const Color(0xFFF4F4F5)
+                              : Colors.black.withValues(alpha: 0.2)),
+                  ),
+                ),
               ),
               SizedBox(width: 10.w),
 
@@ -132,11 +151,7 @@ class HomeHeroTopBar extends StatelessWidget {
                               fontSize: 13.5.sp,
                               color: isDark
                                   ? AppColors.secondary
-                                  : Color.lerp(
-                                      AppColors.secondary,
-                                      AppColors.primary,
-                                      progress,
-                                    )!,
+                                  : AppColors.primary,
                             ),
                           ),
                         ),
@@ -144,35 +159,39 @@ class HomeHeroTopBar extends StatelessWidget {
                     : GestureDetector(
                         onTap: () =>
                             Navigator.pushNamed(context, AppRoutes.profile),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              greeting,
-                              style: TextStyle(
-                                fontSize: 10.5.sp,
-                                fontWeight: FontWeight.w600,
-                                color: greetingColor,
-                                height: 1.1,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                greeting,
+                                style: TextStyle(
+                                  fontSize: 10.5.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: greetingColor,
+                                  height: 1.1,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            SizedBox(height: 1.h),
-                            Text(
-                              name,
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13.sp,
-                                height: 1.1,
-                                color: topBarFg,
+                              SizedBox(height: 1.h),
+                              Text(
+                                name,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13.sp,
+                                  height: 1.1,
+                                  color: topBarFg,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
               ),

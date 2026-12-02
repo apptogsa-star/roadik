@@ -33,11 +33,11 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
   try {
     const channel = AndroidNotificationChannel(
-      'high_importance_channel_v4',
+      'high_importance_channel_v5',
       'High Importance Notifications',
       description: 'Lead and chat notifications',
       importance: Importance.max,
-      playSound: false,
+      playSound: true,
       enableVibration: true,
       enableLights: true,
     );
@@ -59,19 +59,19 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       body: body,
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
-          'high_importance_channel_v4',
+          'high_importance_channel_v5',
           'High Importance Notifications',
           channelDescription: 'Lead and chat notifications',
           importance: Importance.max,
-          priority: Priority.high,
+          priority: Priority.max,
           icon: 'ic_stat_notification',
-          playSound: false,
+          playSound: true,
           enableVibration: true,
         ),
         iOS: DarwinNotificationDetails(
           presentAlert: true,
           presentBadge: true,
-          presentSound: false,
+          presentSound: true,
         ),
       ),
       payload: jsonEncode(message.data),
@@ -111,11 +111,11 @@ class FcmService with WidgetsBindingObserver {
       FlutterLocalNotificationsPlugin();
 
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
-    'high_importance_channel_v4', // id
+    'high_importance_channel_v5', // id
     'High Importance Notifications', // title
     description: 'This channel is used for important notifications.',
     importance: Importance.max,
-    playSound: false,
+    playSound: true,
     enableVibration: true,
     enableLights: true,
   );
@@ -160,9 +160,9 @@ class FcmService with WidgetsBindingObserver {
 
       // Suppress native heads-up banner in foreground so flutter_local_notifications controls display cleanly
       await _fcm.setForegroundNotificationPresentationOptions(
-        alert: false,
+        alert: true,
         badge: true,
-        sound: false,
+        sound: true,
       );
 
       FirebaseMessaging.onBackgroundMessage(
@@ -176,10 +176,18 @@ class FcmService with WidgetsBindingObserver {
         _handleNotificationTap,
       );
       _tokenRefreshSubscription = _fcm.onTokenRefresh.listen((token) {
+        log('FCM Token Refreshed: $token', name: 'FCM');
+        debugPrint('\n======================================================================');
+        debugPrint('🔥 [FCM DEVICE TOKEN REFRESHED]');
+        debugPrint(token);
+        debugPrint('======================================================================\n');
         if (AppPreferences().isLoggedIn) {
           unawaited(_registerToken(token));
         }
       });
+
+      // Print FCM token to console for easy copy/paste testing
+      await printDeviceToken();
 
       final initialMessage = await _fcm.getInitialMessage();
       if (initialMessage != null) {
@@ -221,7 +229,7 @@ class FcmService with WidgetsBindingObserver {
       final settings = await _fcm.requestPermission(
         alert: true,
         badge: true,
-        sound: false,
+        sound: true,
         provisional: false,
       );
       if (!_permissionGranted(settings.authorizationStatus)) return;
@@ -244,7 +252,9 @@ class FcmService with WidgetsBindingObserver {
   void openPendingNotification() {
     final target = _pendingDeepLink;
     if (target == null || !AppPreferences().isLoggedIn) return;
-    if (AppNavigator.openDeepLink(target)) _pendingDeepLink = null;
+    if (AppNavigator.navigatorKey.currentState == null) return;
+    AppNavigator.openDeepLink(target);
+    _pendingDeepLink = null;
   }
 
   Future<void> dispose() async {
@@ -290,17 +300,29 @@ class FcmService with WidgetsBindingObserver {
   Future<void> _registerIfPermissionGranted() async {
     try {
       final settings = await _fcm.getNotificationSettings();
+      debugPrint(
+        '🔔 [FCM REGISTER CHECK] isLoggedIn=${AppPreferences().isLoggedIn}, permission=${settings.authorizationStatus.name}',
+      );
       if (_permissionGranted(settings.authorizationStatus)) {
         await _registerCurrentToken();
+      } else {
+        debugPrint(
+          '⚠️ [FCM REGISTER SKIPPED] Notification permission not granted (${settings.authorizationStatus.name})',
+        );
       }
     } catch (error) {
+      debugPrint('⚠️ [FCM REGISTER CHECK ERROR] $error');
       log('Unable to refresh push token after resume: $error');
     }
   }
 
   Future<void> _registerCurrentToken() async {
     final token = await _fcm.getToken();
-    if (token != null) await _registerToken(token);
+    if (token != null) {
+      await _registerToken(token);
+    } else {
+      debugPrint('⚠️ [FCM REGISTER SKIPPED] _fcm.getToken() returned null');
+    }
   }
 
   Future<void> _registerToken(String token) async {
@@ -308,14 +330,22 @@ class FcmService with WidgetsBindingObserver {
         !AppPreferences().isLoggedIn ||
         token.length < 20 ||
         token.length > 512) {
+      debugPrint(
+        '⚠️ [FCM REGISTER SKIPPED] firebaseAvailable=$_firebaseAvailable, isLoggedIn=${AppPreferences().isLoggedIn}, tokenLen=${token.length}',
+      );
       return;
     }
 
-    if (!await isPushEnabledOnServer()) return;
+    if (!await isPushEnabledOnServer()) {
+      debugPrint(
+        '⚠️ [FCM REGISTER SKIPPED] Backend /push/status returned fcm_enabled=false',
+      );
+      return;
+    }
 
     try {
       final packageInfo = await PackageInfo.fromPlatform();
-      await _apiClient.post(
+      final response = await _apiClient.post(
         AppEndPoints.pushTokensEndPoint,
         data: {
           'token': token,
@@ -325,7 +355,11 @@ class FcmService with WidgetsBindingObserver {
         options: Options(receiveTimeout: const Duration(seconds: 8)),
       );
       await AppPreferences().setString(FcmService._storedTokenKey, token);
+      debugPrint(
+        '✅ [FCM TOKEN REGISTERED ON BACKEND] HTTP ${response.statusCode} -> ${response.data}',
+      );
     } catch (error, stackTrace) {
+      debugPrint('❌ [FCM TOKEN REGISTRATION FAILED]: $error');
       log('Push token registration failed: $error', stackTrace: stackTrace);
     }
   }
@@ -337,11 +371,15 @@ class FcmService with WidgetsBindingObserver {
         options: Options(receiveTimeout: const Duration(seconds: 6)),
       );
       final body = response.data;
+      debugPrint(
+        '🔔 [FCM BACKEND STATUS] HTTP ${response.statusCode} -> $body',
+      );
       if (body is Map) {
         final data = body['data'];
         if (data is Map && data['fcm_enabled'] == false) return false;
       }
     } catch (error) {
+      debugPrint('⚠️ [FCM BACKEND STATUS ERROR]: $error');
       log('Push status check unavailable: $error');
     }
     return true;
@@ -349,6 +387,7 @@ class FcmService with WidgetsBindingObserver {
 
   void _handleForegroundMessage(RemoteMessage message) {
     log('Received foreground FCM message: ${message.data}');
+    debugPrint('🔔 [FCM FOREGROUND MESSAGE RECEIVED]: Title: "${message.notification?.title}", Body: "${message.notification?.body}", Data: ${message.data}');
     _foregroundMessages.add(Map<String, dynamic>.from(message.data));
 
     final isChat = message.data['channel'] == 'chat' ||
@@ -383,6 +422,11 @@ class FcmService with WidgetsBindingObserver {
       openPendingNotification();
       return;
     }
+    // If deep_link was explicitly supplied but invalid/malformed, stay safe no-op.
+    final rawLink = data['deep_link'];
+    if (rawLink != null && rawLink.toString().trim().isNotEmpty) {
+      return;
+    }
     _openNotificationsInbox();
   }
 
@@ -393,31 +437,37 @@ class FcmService with WidgetsBindingObserver {
     }
   }
 
-  void _rememberNotificationTarget(Map<String, dynamic> data) {
+  @visibleForTesting
+  static Map<String, dynamic>? parseDeepLinkPayload(Map<String, dynamic> data) {
     final rawLink = data['deep_link'];
     if (rawLink is Map) {
-      _pendingDeepLink = Map<String, dynamic>.from(rawLink);
-      return;
+      final map = Map<String, dynamic>.from(rawLink);
+      return map['type']?.toString() == 'screen' ? map : null;
     }
-    if (rawLink is String && rawLink.isNotEmpty) {
+    if (rawLink is String && rawLink.trim().isNotEmpty) {
       try {
         final decoded = jsonDecode(rawLink);
         if (decoded is Map) {
-          _pendingDeepLink = Map<String, dynamic>.from(decoded);
-          return;
+          final map = Map<String, dynamic>.from(decoded);
+          return map['type']?.toString() == 'screen' ? map : null;
         }
       } catch (error) {
         log('Invalid FCM deep_link JSON: $error');
       }
+      return null;
     }
 
-    final reference = data['lead_reference']?.toString();
-    if (reference == null || reference.isEmpty) return;
-    _pendingDeepLink = {
+    final reference = data['lead_reference']?.toString().trim();
+    if (reference == null || reference.isEmpty) return null;
+    return {
       'type': 'screen',
-      'screen': data['channel'] == 'chat' ? 'chat' : 'portal_lead',
+      'screen': data['channel']?.toString() == 'chat' ? 'chat' : 'portal_lead',
       'params': {'reference': reference},
     };
+  }
+
+  void _rememberNotificationTarget(Map<String, dynamic> data) {
+    _pendingDeepLink = parseDeepLinkPayload(data);
   }
 
   bool _permissionGranted(AuthorizationStatus status) =>
@@ -473,51 +523,68 @@ class FcmService with WidgetsBindingObserver {
     );
 
     if (defaultTargetPlatform == TargetPlatform.android) {
-      await _localNotificationsPlugin
+      final androidPlugin = _localNotificationsPlugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.createNotificationChannel(FcmService._channel);
+          >();
+      await androidPlugin?.deleteNotificationChannel(channelId: 'high_importance_channel');
+      await androidPlugin?.deleteNotificationChannel(channelId: 'high_importance_channel_v4');
+      await androidPlugin?.createNotificationChannel(FcmService._channel);
+      await androidPlugin?.requestNotificationsPermission();
     }
   }
 
   void _showLocalNotification(RemoteMessage message) {
     final notification = message.notification;
-    final android = message.notification?.android;
     final title =
         notification?.title ?? _fallbackNotificationTitle(message.data);
     final body = notification?.body ?? _fallbackNotificationBody(message.data);
-    if (message.data.isEmpty &&
-        (notification?.title == null || notification?.body == null)) {
+    if (title.isEmpty && body.isEmpty) {
+      debugPrint('⚠️ [FCM LOCAL NOTIFICATION SKIPPED] Empty title and body');
       return;
     }
+    final rawId =
+        notification?.hashCode ??
+        message.messageId?.hashCode ??
+        DateTime.now().millisecondsSinceEpoch;
+    final notificationId = rawId & 0x7fffffff;
+
+    debugPrint(
+      '🔔 [FCM LOCAL NOTIFICATION DISPLAYED]: ID: $notificationId, Title: "$title", Body: "$body"',
+    );
+
     unawaited(
-      _localNotificationsPlugin.show(
-        id:
-            notification?.hashCode ??
-            message.messageId?.hashCode ??
-            DateTime.now().millisecondsSinceEpoch,
-        title: title,
-        body: body,
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            FcmService._channel.id,
-            FcmService._channel.name,
-            channelDescription: FcmService._channel.description,
-            icon: android?.smallIcon ?? 'ic_stat_notification',
-            importance: Importance.max,
-            priority: Priority.high,
-            playSound: false,
-            enableVibration: true,
-          ),
-          iOS: const DarwinNotificationDetails(
-            presentAlert: true,
-            presentBadge: true,
-            presentSound: false,
-          ),
-        ),
-        payload: jsonEncode(message.data),
-      ),
+      _localNotificationsPlugin
+          .show(
+            id: notificationId,
+            title: title,
+            body: body,
+            notificationDetails: NotificationDetails(
+              android: AndroidNotificationDetails(
+                FcmService._channel.id,
+                FcmService._channel.name,
+                channelDescription: FcmService._channel.description,
+                icon: 'ic_stat_notification',
+                importance: Importance.max,
+                priority: Priority.max,
+                playSound: true,
+                enableVibration: true,
+              ),
+              iOS: const DarwinNotificationDetails(
+                presentAlert: true,
+                presentBadge: true,
+                presentSound: true,
+              ),
+            ),
+            payload: jsonEncode(message.data),
+          )
+          .catchError((Object error, StackTrace stackTrace) {
+            debugPrint('❌ [FCM LOCAL NOTIFICATION SHOW FAILED]: $error');
+            log(
+              'Failed to display local notification: $error',
+              stackTrace: stackTrace,
+            );
+          }),
     );
   }
 
@@ -527,6 +594,23 @@ class FcmService with WidgetsBindingObserver {
     } catch (e) {
       log('Error getting FCM token: $e');
       return null;
+    }
+  }
+
+  Future<void> printDeviceToken() async {
+    try {
+      final token = await _fcm.getToken();
+      if (token != null && token.isNotEmpty) {
+        log('FCM Device Token: $token', name: 'FCM');
+        debugPrint('\n======================================================================');
+        debugPrint('🔥 [FCM DEVICE TOKEN FOR TESTING]:');
+        debugPrint(token);
+        debugPrint('======================================================================\n');
+      } else {
+        debugPrint('\n⚠️ [FCM TOKEN] Token returned null (check Firebase initialization)\n');
+      }
+    } catch (e) {
+      debugPrint('\n⚠️ [FCM TOKEN ERROR] Could not get FCM device token: $e\n');
     }
   }
 
