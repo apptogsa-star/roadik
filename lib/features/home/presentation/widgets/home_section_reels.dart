@@ -21,20 +21,37 @@ class HomeSectionReels extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = section.items;
     if (items.isEmpty) return const SizedBox.shrink();
+    final defaultIntent = section.type == 'sale_reels' ? 'sale' : null;
     final cards = List.generate(items.length, (index) {
       final item = items[index];
       final link = item.deepLink;
       return HomeSectionReelCard(
         item: item.raw,
+        defaultIntent: defaultIntent,
         onTap: () {
-          if (link == null || link['screen'] == 'feed') {
+          final isDemo = item.raw['is_demo'] == true;
+          final slug =
+              (link?['params'] is Map
+                  ? (link!['params'] as Map)['reel']?.toString().trim()
+                  : null) ??
+              item.raw['slug']?.toString().trim() ??
+              item.raw['reference']?.toString().trim() ??
+              '';
+
+          if (!isDemo && link != null && link['type']?.toString() == 'screen') {
+            handleHomeSectionLink(context, item);
+          } else if (!isDemo && slug.isNotEmpty) {
+            handleHomeDeepLink(context, {
+              'type': 'screen',
+              'screen': 'feed',
+              'params': {'reel': slug},
+            });
+          } else {
             HomeReelFeedNavigation.open(
               context,
               items: items,
               initialIndex: index,
             );
-          } else {
-            handleHomeDeepLink(context, link);
           }
         },
       );

@@ -132,7 +132,7 @@ abstract final class AppStringsCatalog08 {
   static const String verificationReviewNotice =
       'فريق العمل يراجع المستندات لتفعيل شارة النشاط الموثّق والظهور في الخريطة وشبكة روديك خلال 24 ساعة.';
   static const String businessProfileTitle = 'النشاط التجاري';
-  static const String askAboutThis = 'اسأل عن هذا';
+  static const String askAboutThis = 'محادثة';
   static const String openInFeed = 'فتح في الخلاصة';
   static const String latestVideosFromProfile =
       'أحدث الفيديوهات من هذا الملف الشخصي';

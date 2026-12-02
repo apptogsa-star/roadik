@@ -27,8 +27,11 @@ class ExploreCarBrandTile extends StatelessWidget {
         );
       },
       borderRadius: BorderRadius.circular(16.r),
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      hoverColor: Colors.transparent,
       child: SizedBox(
-        width: 72.w,
+        width: 80.w,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -39,18 +42,6 @@ class ExploreCarBrandTile extends StatelessWidget {
               decoration: BoxDecoration(
                 color: discColor,
                 shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: discColor.withValues(alpha: 0.25),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.35),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
               ),
               child: ClipOval(
                 child: Padding(
@@ -75,18 +66,23 @@ class ExploreCarBrandTile extends StatelessWidget {
               ),
             ),
             SizedBox(height: 7.h),
-            Text(
-              Localizations.localeOf(context).languageCode == 'ar'
-                  ? brand.nameAr
-                  : brand.nameEn,
-              style: TextStyle(
-                color: isDark ? Colors.white : AppColors.textPrimaryLight,
-                fontSize: 11.5.sp,
-                fontWeight: FontWeight.w600,
+            SizedBox(
+              height: 17.h,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  Localizations.localeOf(context).languageCode == 'ar'
+                      ? brand.nameAr
+                      : brand.nameEn,
+                  style: TextStyle(
+                    color: isDark ? Colors.white : AppColors.textPrimaryLight,
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                ),
               ),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),

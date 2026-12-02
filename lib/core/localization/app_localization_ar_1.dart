@@ -3,7 +3,7 @@ import '../utils/app_strings.dart';
 const Map<String, String> appLocalizationARPart1 = {
       AppStringsCatalog01.aboutApp: 'عن التطبيق',
       AppStringsCatalog07.aboutBusiness: 'عن النشاط',
-      AppStringsCatalog08.askAboutThis: 'اسأل عن هذا',
+      AppStringsCatalog08.askAboutThis: 'محادثة',
       AppStringsCatalog08.openInFeed: 'فتح في الخلاصة',
       AppStringsCatalog08.latestVideosFromProfile: 'أحدث الفيديوهات من هذا الملف الشخصي',
       AppStringsCatalog08.ratingsTitle: 'التقييمات',

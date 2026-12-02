@@ -1,17 +1,85 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../config/routes/app_routes.dart';
 import '../../../../config/shared_preference/shared_preference.dart';
-import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/localization_cubit.dart';
-import '../../../../core/utils/app_strings.dart';
-import '../../../auth/presentation/cubit/auth_cubit.dart';
-import '../widgets/onboarding_background_lights.dart';
-import '../widgets/onboarding_controls.dart';
-import '../widgets/onboarding_header.dart';
-import '../widgets/onboarding_illustrations.dart';
+import '../../../../core/utils/app_assets.dart';
+import '../../../../core/utils/app_colors.dart';
+import '../widgets/onboarding_hero_carousel.dart';
 
+class _OnboardingMetrics {
+  _OnboardingMetrics({
+    required double height,
+    required double width,
+    required double bottomSafe,
+  }) : isTinyHeight = height < 590,
+       isCompactHeight = height < 700,
+       isNarrow = width < 350,
+       horizontalPadding = width < 350 ? 16.0 : 24.0,
+       bottomPadding = bottomSafe + (height < 590 ? 12.0 : (height < 700 ? 16.0 : 24.0)),
+       maxBottomSheetHeight = height * 0.68,
+       heroOverlap = height < 590 ? 14.0 : (height < 700 ? 18.0 : 24.0),
+       logoHeight = height < 590 ? 28.0 : (height < 700 ? 33.0 : 42.0),
+       titleSize = height < 590 ? 16.5 : (height < 700 ? 18.0 : 19.5),
+       descSize = height < 590 ? 11.4 : (height < 700 ? 12.0 : 13.0),
+       buttonHeight = height < 590 ? 42.0 : (height < 700 ? 45.0 : 50.0),
+       buttonTextSize = height < 590 ? 12.5 : (height < 700 ? 13.5 : 14.5),
+       buttonGap = height < 590 ? 8.0 : (height < 700 ? 10.0 : 12.0);
+
+  final bool isTinyHeight;
+  final bool isCompactHeight;
+  final bool isNarrow;
+  final double horizontalPadding;
+  final double bottomPadding;
+  final double maxBottomSheetHeight;
+  final double heroOverlap;
+  final double logoHeight;
+  final double titleSize;
+  final double descSize;
+  final double buttonHeight;
+  final double buttonTextSize;
+  final double buttonGap;
+}
+
+class _OnboardingSceneDelegate extends MultiChildLayoutDelegate {
+  _OnboardingSceneDelegate({required this.heroOverlap});
+
+  static const String heroId = 'hero';
+  static const String panelId = 'panel';
+  final double heroOverlap;
+
+  @override
+  void performLayout(Size size) {
+    final panelSize = layoutChild(
+      panelId,
+      BoxConstraints(
+        minWidth: size.width,
+        maxWidth: size.width,
+        minHeight: 0.0,
+        maxHeight: size.height * 0.68,
+      ),
+    );
+
+    final effectiveOverlap = math.min(heroOverlap, panelSize.height * 0.25);
+    final heroHeight = math.max(
+      110.0,
+      size.height - panelSize.height + effectiveOverlap,
+    );
+
+    layoutChild(heroId, BoxConstraints.tight(Size(size.width, heroHeight)));
+
+    positionChild(heroId, Offset.zero);
+    positionChild(panelId, Offset(0.0, size.height - panelSize.height));
+  }
+
+  @override
+  bool shouldRelayout(covariant _OnboardingSceneDelegate oldDelegate) {
+    return oldDelegate.heroOverlap != heroOverlap;
+  }
+}
+
+/// Single-page bilingual Roadik welcome screen with auto-crossfading hero visuals.
 class OnBoardingScreen extends StatefulWidget {
   const OnBoardingScreen({super.key});
 
@@ -19,188 +87,277 @@ class OnBoardingScreen extends StatefulWidget {
   State<OnBoardingScreen> createState() => _OnBoardingScreenState();
 }
 
-class _OnBoardingScreenState extends State<OnBoardingScreen>
-    with SingleTickerProviderStateMixin {
-  final PageController _pageController = PageController();
-  int _currentIndex = 0;
+class _OnBoardingScreenState extends State<OnBoardingScreen> {
+  static const Color _obsidianBg = Color(0xFF0B0D12);
+  bool _isNavigating = false;
 
-  late AnimationController _pulseController;
-  late Animation<double> _pulseAnimation;
+  Future<void> _selectLanguageAndContinue(String languageCode) async {
+    if (_isNavigating) return;
+    _isNavigating = true;
 
-  @override
-  void initState() {
-    super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    )..repeat(reverse: true);
-
-    _pulseAnimation = Tween<double>(begin: 0.96, end: 1.04).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    _pageController.dispose();
-    super.dispose();
-  }
-
-  void _onNext() {
-    if (_currentIndex < 2) {
-      _pageController.nextPage(
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeOutCubic,
-      );
-    } else {
-      _finishOnboarding(navigateToLogin: true);
-    }
-  }
-
-  Future<void> _finishOnboarding({required bool navigateToLogin}) async {
+    context.read<LocalizationCubit>().changeLanguage(languageCode);
     await AppPreferences().setOnboardingCompleted(true);
     if (!mounted) return;
 
-    if (navigateToLogin) {
-      Navigator.pushReplacementNamed(context, AppRoutes.main);
-    } else {
-      // Guest mode entry
-      await context.read<AuthCubit>().loginAsGuest();
-      if (!mounted) return;
-      Navigator.pushReplacementNamed(context, AppRoutes.main);
-    }
+    Navigator.pushReplacementNamed(context, AppRoutes.login);
   }
 
-  Widget _buildPage({
-    required BuildContext context,
-    required String title,
-    required String description,
-    required Widget illustration,
-  }) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 24.w),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Illustration / Visual Card
-          Expanded(flex: 6, child: Center(child: illustration)),
+  Widget _buildWelcomeCopy(BuildContext context, _OnboardingMetrics m) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final descBaseStyle = TextStyle(
+      fontSize: m.descSize,
+      color: const Color(0xFFB8C0CE),
+      height: m.isCompactHeight ? 1.50 : 1.60,
+      fontWeight: FontWeight.w400,
+    );
+    final highlightYellow = descBaseStyle.copyWith(
+      color: AppColors.roadikYellow,
+      fontWeight: FontWeight.w600,
+    );
+    final highlightWhite = descBaseStyle.copyWith(
+      color: Colors.white,
+      fontWeight: FontWeight.w600,
+    );
 
-          // Content section
-          Expanded(
-            flex: 4,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Main Title
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 22.sp,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                    height: 1.35,
-                  ),
-                ),
-                SizedBox(height: 10.h),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Image.asset(
+          AppAssets.roadikBilingualTextWhite,
+          height: m.logoHeight,
+          fit: BoxFit.contain,
+        ),
+        SizedBox(height: m.isTinyHeight ? 8.0 : (m.isCompactHeight ? 10.0 : 14.0)),
+        Text(
+          isAr ? 'أهلاً بك في روديك' : 'Welcome to Roadik',
+          textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: m.titleSize,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+            height: 1.25,
+          ),
+        ),
+        SizedBox(height: m.isTinyHeight ? 6.0 : 8.0),
+        Text.rich(
+          TextSpan(
+            style: descBaseStyle,
+            children: isAr
+                ? [
+                    const TextSpan(text: 'المنصة الرقمية الأولى التي تجمع كل من '),
+                    TextSpan(
+                      text: 'المعارض والسيارات',
+                      style: highlightYellow,
+                    ),
+                    const TextSpan(text: ' و'),
+                    TextSpan(
+                      text: 'خدمات الصيانة والحماية والعناية',
+                      style: highlightWhite,
+                    ),
+                    const TextSpan(text: ' و'),
+                    TextSpan(
+                      text: 'الإطارات والبطاريات وقطع الغيار والإكسسوارات',
+                      style: highlightWhite,
+                    ),
+                    const TextSpan(text: ' وكذلك '),
+                    TextSpan(
+                      text: 'المساعدة والإنقاذ على الطريق',
+                      style: highlightYellow,
+                    ),
+                    const TextSpan(
+                      text: ' وكل ما يخص عالم السيارات في مكان واحد.',
+                    ),
+                  ]
+                : [
+                    const TextSpan(
+                      text: 'The first digital platform bringing together ',
+                    ),
+                    TextSpan(
+                      text: 'car showrooms and vehicles',
+                      style: highlightYellow,
+                    ),
+                    const TextSpan(text: ', '),
+                    TextSpan(
+                      text: 'maintenance, protection & detailing services',
+                      style: highlightWhite,
+                    ),
+                    const TextSpan(text: ', '),
+                    TextSpan(
+                      text: 'tires, batteries, spare parts & accessories',
+                      style: highlightWhite,
+                    ),
+                    const TextSpan(text: ', as well as '),
+                    TextSpan(
+                      text: 'roadside assistance & rescue',
+                      style: highlightYellow,
+                    ),
+                    const TextSpan(
+                      text: ', and everything automotive in one place.',
+                    ),
+                  ],
+          ),
+          textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
 
-                // Description
-                Text(
-                  description,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13.5.sp,
-                    color: Colors.white60,
-                    height: 1.5,
-                    fontWeight: FontWeight.w400,
-                  ),
+  Widget _buildLanguageButtons(_OnboardingMetrics m) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: double.infinity,
+          height: m.buttonHeight,
+          child: ElevatedButton(
+            key: const Key('onboarding_continue_ar_btn'),
+            onPressed: () => _selectLanguageAndContinue('ar'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.roadikYellow,
+              foregroundColor: Colors.black,
+              elevation: 0,
+              shadowColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14.0),
+              ),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'استمرار باللغة العربية',
+                textDirection: TextDirection.rtl,
+                style: TextStyle(
+                  fontSize: m.buttonTextSize,
+                  fontWeight: FontWeight.w900,
                 ),
-              ],
+              ),
             ),
           ),
-        ],
-      ),
+        ),
+        SizedBox(height: m.buttonGap),
+        SizedBox(
+          width: double.infinity,
+          height: m.buttonHeight,
+          child: OutlinedButton(
+            key: const Key('onboarding_continue_en_btn'),
+            onPressed: () => _selectLanguageAndContinue('en'),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: const Color(0xFF131722),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: 0.24),
+                width: 1.2,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14.0),
+              ),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'Continue in English',
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                  fontSize: m.buttonTextSize,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar' ||
-        Directionality.of(context) == TextDirection.rtl;
+    final bottomSafe = MediaQuery.viewPaddingOf(context).bottom;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0E1116),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          const OnboardingBackgroundLights(),
-          SafeArea(
-            child: Column(
-              children: [
-                OnboardingHeader(
-                  isArabic: isArabic,
-                  onLanguageTap: () {
-                    final nextLang = isArabic ? 'en' : 'ar';
-                    context.read<LocalizationCubit>().changeLanguage(nextLang);
-                  },
+      backgroundColor: _obsidianBg,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final m = _OnboardingMetrics(
+            height: constraints.maxHeight,
+            width: constraints.maxWidth,
+            bottomSafe: bottomSafe,
+          );
+
+          return CustomMultiChildLayout(
+            delegate: _OnboardingSceneDelegate(heroOverlap: m.heroOverlap),
+            children: [
+              LayoutId(
+                id: _OnboardingSceneDelegate.heroId,
+                child: const OnboardingHeroCarousel(
+                  bottomSurfaceColor: _obsidianBg,
                 ),
-                Expanded(
-                  child: PageView(
-                    controller: _pageController,
-                    physics: const BouncingScrollPhysics(),
-                    onPageChanged: (index) {
-                      setState(() => _currentIndex = index);
-                    },
+              ),
+              LayoutId(
+                id: _OnboardingSceneDelegate.panelId,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: m.maxBottomSheetHeight,
+                  ),
+                  child: Stack(
                     children: [
-                      _buildPage(
-                        context: context,
-                        title: AppStringsCatalog09.onboardingTitle1.tr(context),
-                        description: AppStringsCatalog09.onboardingDesc1.tr(
-                          context,
-                        ),
-                        illustration: OnboardingSlide1Illustration(
-                          pulseAnimation: _pulseAnimation,
-                          isArabic: isArabic,
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: LayoutBuilder(
+                            builder: (context, panelBox) {
+                              final fadeStop =
+                                  (m.heroOverlap / math.max(1.0, panelBox.maxHeight))
+                                      .clamp(0.05, 0.35);
+                              return DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    stops: [0.0, fadeStop * 0.55, fadeStop, 1.0],
+                                    colors: [
+                                      _obsidianBg.withValues(alpha: 0.0),
+                                      _obsidianBg.withValues(alpha: 0.80),
+                                      _obsidianBg,
+                                      _obsidianBg,
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
                         ),
                       ),
-                      _buildPage(
-                        context: context,
-                        title: AppStringsCatalog09.onboardingTitle2.tr(context),
-                        description: AppStringsCatalog09.onboardingDesc2.tr(
-                          context,
+                      SingleChildScrollView(
+                        physics: const ClampingScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(
+                          m.horizontalPadding,
+                          0.0,
+                          m.horizontalPadding,
+                          m.bottomPadding,
                         ),
-                        illustration: OnboardingSlide2Illustration(
-                          pulseAnimation: _pulseAnimation,
-                          isArabic: isArabic,
-                        ),
-                      ),
-                      _buildPage(
-                        context: context,
-                        title: AppStringsCatalog09.onboardingTitle3.tr(context),
-                        description: AppStringsCatalog09.onboardingDesc3.tr(
-                          context,
-                        ),
-                        illustration: OnboardingSlide3Illustration(
-                          pulseAnimation: _pulseAnimation,
-                          isArabic: isArabic,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _buildWelcomeCopy(context, m),
+                            SizedBox(
+                              height: m.isTinyHeight
+                                  ? 12.0
+                                  : (m.isCompactHeight ? 14.0 : 20.0),
+                            ),
+                            _buildLanguageButtons(m),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-                OnboardingControls(
-                  currentIndex: _currentIndex,
-                  onNext: _onNext,
-                  onStartJourney: () => _finishOnboarding(navigateToLogin: true),
-                  onContinueAsGuest: () =>
-                      _finishOnboarding(navigateToLogin: false),
-                ),
-              ],
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }

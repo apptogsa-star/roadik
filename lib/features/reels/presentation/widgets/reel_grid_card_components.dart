@@ -105,6 +105,8 @@ class ReelCardCoverImage extends StatefulWidget {
 
 class _ReelCardCoverImageState extends State<ReelCardCoverImage> {
   String? _extractedPath;
+  String? _resolvedPosterUrl;
+  String? _resolvedLogoUrl;
   bool _isExtracting = false;
   String? _activeCacheKey;
 
@@ -122,6 +124,8 @@ class _ReelCardCoverImageState extends State<ReelCardCoverImage> {
         oldWidget.slug != widget.slug) {
       _cancelActiveIfNeeded();
       _extractedPath = null;
+      _resolvedPosterUrl = null;
+      _resolvedLogoUrl = null;
       _isExtracting = false;
       _resolveVideoThumbnailIfNeeded();
     }
@@ -143,10 +147,12 @@ class _ReelCardCoverImageState extends State<ReelCardCoverImage> {
 
   void _resolveVideoThumbnailIfNeeded() {
     if (widget.posterUrl.trim().isNotEmpty) return;
-    final videoUrl = widget.videoUrl?.trim() ?? '';
-    if (!videoUrl.startsWith('http')) return;
 
-    final cacheKey = widget.slug.isNotEmpty ? widget.slug : videoUrl;
+    final videoUrl = widget.videoUrl?.trim() ?? '';
+    final slug = widget.slug.trim();
+    final cacheKey = slug.isNotEmpty ? slug : videoUrl;
+    if (cacheKey.isEmpty) return;
+
     final syncPath = ReelThumbnailService.instance.getCachedPathSync(cacheKey);
     if (syncPath != null) {
       _extractedPath = syncPath;
@@ -159,23 +165,46 @@ class _ReelCardCoverImageState extends State<ReelCardCoverImage> {
       return;
     }
 
-    _isExtracting = true;
-    _activeCacheKey = cacheKey;
-    ReelThumbnailService.instance
-        .getThumbnailPath(cacheKey: cacheKey, videoUrl: videoUrl)
-        .then((path) {
-          if (!mounted || _activeCacheKey != cacheKey) return;
-          setState(() {
-            _extractedPath = path;
-            _isExtracting = false;
-            _activeCacheKey = null;
+    if (videoUrl.startsWith('http')) {
+      _isExtracting = true;
+      _activeCacheKey = cacheKey;
+      ReelThumbnailService.instance
+          .getThumbnailPath(cacheKey: cacheKey, videoUrl: videoUrl)
+          .then((path) {
+            if (!mounted || _activeCacheKey != cacheKey) return;
+            setState(() {
+              _extractedPath = path;
+              _isExtracting = false;
+              _activeCacheKey = null;
+            });
           });
+      return;
+    }
+
+    // For `/home` rail items that omit `video_url` and `thumbnail_url`,
+    // resolve the reel's poster/video frame once by slug via FeedApi.
+    if (slug.isNotEmpty && ReelThumbnailService.instance.canResolveBySlug) {
+      _isExtracting = true;
+      _activeCacheKey = slug;
+      ReelThumbnailService.instance.resolveCoverBySlug(slug: slug).then((res) {
+        if (!mounted || _activeCacheKey != slug) return;
+        setState(() {
+          _extractedPath = res?.localFilePath;
+          _resolvedPosterUrl = res?.remotePosterUrl;
+          _resolvedLogoUrl = res?.businessLogoUrl;
+          _isExtracting = false;
+          _activeCacheKey = null;
         });
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final poster = widget.posterUrl.trim();
+    final rawPoster = widget.posterUrl.trim();
+    final poster = rawPoster.isNotEmpty
+        ? rawPoster
+        : (_resolvedPosterUrl?.trim() ?? '');
     Widget content;
 
     if (poster.startsWith('http')) {
@@ -235,7 +264,11 @@ class _ReelCardCoverImageState extends State<ReelCardCoverImage> {
   }
 
   Widget _fallbackTile({Key? key, required bool loading}) {
-    final logoUrl = widget.businessLogoUrl?.trim() ?? '';
+    final logoUrl =
+        (widget.businessLogoUrl?.trim().isNotEmpty == true
+            ? widget.businessLogoUrl!.trim()
+            : _resolvedLogoUrl?.trim()) ??
+        '';
     final hasBusinessLogo = logoUrl.startsWith('http');
 
     return Container(

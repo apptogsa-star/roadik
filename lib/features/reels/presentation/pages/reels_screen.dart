@@ -15,6 +15,7 @@ import 'package:roadik/features/reels/presentation/reel_social_coordinator.dart'
 import 'package:roadik/injection_container.dart';
 import '../widgets/tiktok_style_reel_player.dart';
 import '../../services/reel_cache_service.dart';
+import '../../services/reel_thumbnail_service.dart';
 import '../../data/reel_demo_media.dart';
 import '../../../home/presentation/widgets/roadik_reels_horizontal_feed.dart';
 
@@ -26,6 +27,7 @@ class ReelsScreen extends StatefulWidget {
   final FeedApi? feedApi;
   final String? initialReelSlug;
   final FeedQuery? initialFilters;
+  final int deepLinkNonce;
 
   const ReelsScreen({
     super.key,
@@ -33,6 +35,7 @@ class ReelsScreen extends StatefulWidget {
     this.feedApi,
     this.initialReelSlug,
     this.initialFilters,
+    this.deepLinkNonce = 0,
   });
 
   static List<ReelVideoItem> get defaultReels {
@@ -71,6 +74,22 @@ class _ReelsScreenState extends State<ReelsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadFirstPage());
   }
 
+  @override
+  void didUpdateWidget(covariant ReelsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final slug = widget.initialReelSlug?.trim();
+    final slugChanged = widget.initialReelSlug != oldWidget.initialReelSlug;
+    final nonceChanged = widget.deepLinkNonce != oldWidget.deepLinkNonce;
+    if ((slugChanged || nonceChanged) && slug != null && slug.isNotEmpty) {
+      setState(() {
+        _tab = 'for_you';
+        _items = const [];
+        _page = null;
+      });
+      _loadFirstPage();
+    }
+  }
+
   Future<void> _loadFirstPage() async {
     if (!mounted) return;
     setState(() {
@@ -90,6 +109,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
         ),
       );
       if (!mounted || page.tab != _tab) return;
+      ReelThumbnailService.instance.seedFromFeedReels(page.items);
       setState(() {
         _page = page;
         _items = page.items;
@@ -175,8 +195,11 @@ class _ReelsScreenState extends State<ReelsScreen> {
       longitude: filters?.longitude,
       make: filters?.make,
       model: filters?.model,
+      modelId: filters?.modelId,
       generation: filters?.generation,
+      generationId: filters?.generationId,
       trim: filters?.trim,
+      trimId: filters?.trimId,
       year: filters?.year,
     );
   }
@@ -421,14 +444,18 @@ Widget _buildReelsPage(BuildContext context) {
     final startSlug = _page?.startReelSlug ?? widget.initialReelSlug;
     final startIndex = startSlug == null
         ? widget.initialIndex
-        : _items.indexWhere((item) => item.slug == startSlug);
+        : _items.indexWhere(
+            (item) => item.slug == startSlug || item.reference == startSlug,
+          );
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         children: [
           if (items.isNotEmpty)
             TikTokStyleReelPlayer(
-              key: ValueKey('feed-player-$_tab'),
+              key: ValueKey(
+                'feed-player-$_tab-${startSlug ?? ''}-${widget.deepLinkNonce}',
+              ),
               reels: items,
               initialIndex: startIndex < 0 ? 0 : startIndex,
               onSocialAction: _handleSocialAction,
@@ -489,7 +516,7 @@ Widget _buildReelsPage(BuildContext context) {
                                 onPressed: () => _switchTab('for_you'),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Theme.of(context).colorScheme.primary,
-                                  foregroundColor: Colors.white,
+                                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12.r),
                                   ),

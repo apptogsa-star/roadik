@@ -3,7 +3,7 @@ import '../utils/app_strings.dart';
 const Map<String, String> appLocalizationENPart1 = {
       AppStringsCatalog01.aboutApp: 'About App',
       AppStringsCatalog07.aboutBusiness: 'About Business',
-      AppStringsCatalog08.askAboutThis: 'Ask about this',
+      AppStringsCatalog08.askAboutThis: 'Chat',
       AppStringsCatalog08.openInFeed: 'Open in Feed',
       AppStringsCatalog08.latestVideosFromProfile: 'Latest videos from this profile',
       AppStringsCatalog08.ratingsTitle: 'Reviews',

@@ -3,7 +3,19 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:roadik/features/reels/data/feed_contract.dart';
 import 'package:roadik/features/reels/services/reel_thumbnail_service.dart';
+
+Future<void> _waitUntil(
+  bool Function() predicate, {
+  Duration timeout = const Duration(seconds: 2),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (!predicate()) {
+    if (DateTime.now().isAfter(deadline)) break;
+    await Future<void>.delayed(const Duration(milliseconds: 15));
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -66,7 +78,7 @@ void main() {
     );
 
     // Let initial disk checks settle and fill the 3 concurrent slots.
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await _waitUntil(() => completers.length == 3);
     expect(maxObservedActive, 3);
     expect(completers.length, 3);
 
@@ -78,7 +90,7 @@ void main() {
       entry.value.complete(entry.key);
     }
 
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await _waitUntil(() => completers.length == 6);
     expect(completers.length, 6);
     expect(maxObservedActive, 3);
 
@@ -129,7 +141,7 @@ void main() {
       videoUrl: 'https://example.com/3.mp4',
     );
 
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await _waitUntil(() => startedUrls.length == 3);
     expect(startedUrls.length, 3);
 
     // Cancel k3 while it is still waiting in queue.
@@ -183,4 +195,63 @@ void main() {
     expect(indexed, isNotNull);
     expect(File(indexed!).existsSync(), isTrue);
   });
+
+  test(
+    'resolveCoverBySlug seeds sibling reels and extracts video frame once',
+    () async {
+      var feedCalls = 0;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(thumbChannel, (call) async {
+            final args = Map<String, dynamic>.from(call.arguments as Map);
+            final outPath = args['outputPath'] as String;
+            final f = File(outPath);
+            await f.parent.create(recursive: true);
+            await f.writeAsBytes([1, 2, 3, 4]);
+            return outPath;
+          });
+
+      Future<FeedPage> fakeFeed(String slug) async {
+        feedCalls++;
+        return FeedPage.fromData({
+          'tab': 'for_you',
+          'has_more': false,
+          'items': [
+            {
+              'slug': 'home-video-1',
+              'caption': 'Video 1',
+              'seller_name': 'Roadik',
+              'video_url': 'https://example.com/v1.mp4',
+              'photos': <String>[],
+              'seller_avatar': 'https://example.com/logo1.webp',
+            },
+            {
+              'slug': 'home-photo-2',
+              'caption': 'Photo 2',
+              'seller_name': 'Roadik',
+              'video_url': null,
+              'photos': ['https://example.com/photo2.jpg'],
+              'seller_avatar': 'https://example.com/logo2.webp',
+            },
+          ],
+        });
+      }
+
+      final service = ReelThumbnailService.instance;
+      final res1 = await service.resolveCoverBySlug(
+        slug: 'home-video-1',
+        feedLoader: fakeFeed,
+      );
+      expect(res1?.localFilePath, isNotNull);
+      expect(res1?.businessLogoUrl, 'https://example.com/logo1.webp');
+      expect(feedCalls, 1);
+
+      // Sibling reel was seeded by the first response: zero extra feed calls!
+      final res2 = await service.resolveCoverBySlug(
+        slug: 'home-photo-2',
+        feedLoader: fakeFeed,
+      );
+      expect(res2?.remotePosterUrl, 'https://example.com/photo2.jpg');
+      expect(feedCalls, 1);
+    },
+  );
 }

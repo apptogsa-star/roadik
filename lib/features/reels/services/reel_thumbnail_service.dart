@@ -5,6 +5,37 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:roadik/features/reels/data/feed_api.dart';
+import 'package:roadik/features/reels/data/feed_contract.dart';
+import 'package:roadik/injection_container.dart';
+
+class ReelCoverResolution {
+  const ReelCoverResolution({
+    this.localFilePath,
+    this.remotePosterUrl,
+    this.businessLogoUrl,
+  });
+
+  final String? localFilePath;
+  final String? remotePosterUrl;
+  final String? businessLogoUrl;
+
+  bool get hasCover =>
+      (localFilePath != null && localFilePath!.isNotEmpty) ||
+      (remotePosterUrl != null && remotePosterUrl!.isNotEmpty);
+}
+
+class _ResolvedReelMeta {
+  const _ResolvedReelMeta({
+    this.posterUrl,
+    this.videoUrl,
+    this.businessLogoUrl,
+  });
+
+  final String? posterUrl;
+  final String? videoUrl;
+  final String? businessLogoUrl;
+}
 
 /// Lightweight, device-safe on-device video first-frame extractor & disk cache.
 ///
@@ -37,10 +68,152 @@ class ReelThumbnailService {
   final Queue<_ThumbJob> _pendingQueue = Queue<_ThumbJob>();
   final Map<String, _ThumbJob> _pendingByKey = <String, _ThumbJob>{};
 
+  final Map<String, _ResolvedReelMeta> _resolvedMetaBySlug =
+      <String, _ResolvedReelMeta>{};
+  final Map<String, Future<ReelCoverResolution?>> _slugInFlight =
+      <String, Future<ReelCoverResolution?>>{};
+  Future<void> _feedLookupChain = Future<void>.value();
+
   int _activeCount = 0;
   Directory? _cacheDir;
   Future<void>? _warmUpFuture;
   bool _pruneScheduled = false;
+
+  /// True when a [FeedApi] is registered and can resolve missing cover/video URLs
+  /// by reel slug (e.g. for `/home` rail items that omit `video_url`).
+  bool get canResolveBySlug => sl.isRegistered<FeedApi>();
+
+  /// Populates in-memory metadata from any loaded feed page so home cards can
+  /// immediately reuse `posterUrl`, `videoUrl`, and `sellerAvatarUrl` without
+  /// issuing extra network calls.
+  void seedFromFeedReels(Iterable<FeedReel> reels) {
+    for (final reel in reels) {
+      final slug = reel.slug.trim();
+      if (slug.isEmpty) continue;
+      final poster = reel.posterUrl.trim();
+      final video = reel.videoUrl?.trim() ?? '';
+      final avatar = reel.sellerAvatarUrl?.trim() ?? '';
+      _resolvedMetaBySlug[slug] = _ResolvedReelMeta(
+        posterUrl: poster.startsWith('http') ? poster : null,
+        videoUrl: video.startsWith('http') ? video : null,
+        businessLogoUrl: avatar.startsWith('http') ? avatar : null,
+      );
+    }
+  }
+
+  /// Resolves a cover image (remote poster or extracted video frame) for a reel
+  /// that only has a [slug] (such as `/home` latest/popular reel items where
+  /// `thumbnail_url` is null and `video_url` is omitted).
+  Future<ReelCoverResolution?> resolveCoverBySlug({
+    required String slug,
+    String locale = 'ar',
+    Future<FeedPage> Function(String slug)? feedLoader,
+  }) async {
+    final trimmedSlug = slug.trim();
+    if (trimmedSlug.isEmpty) return null;
+
+    // 1. Instant local disk/memory hit.
+    final syncPath = getCachedPathSync(trimmedSlug);
+    if (syncPath != null) {
+      return ReelCoverResolution(
+        localFilePath: syncPath,
+        businessLogoUrl: _resolvedMetaBySlug[trimmedSlug]?.businessLogoUrl,
+      );
+    }
+
+    // 2. Fast disk check before touching the network.
+    final normalized = _normalizeKey(trimmedSlug);
+    final diskHit = await _checkDiskCache(normalized);
+    if (diskHit != null) {
+      return ReelCoverResolution(
+        localFilePath: diskHit,
+        businessLogoUrl: _resolvedMetaBySlug[trimmedSlug]?.businessLogoUrl,
+      );
+    }
+
+    if (isInFailureCooldown(trimmedSlug)) return null;
+
+    final existing = _slugInFlight[trimmedSlug];
+    if (existing != null) return existing;
+
+    final future = _resolveCoverBySlugInternal(
+      slug: trimmedSlug,
+      locale: locale,
+      feedLoader: feedLoader,
+    );
+    _slugInFlight[trimmedSlug] = future;
+    try {
+      return await future;
+    } finally {
+      _slugInFlight.remove(trimmedSlug);
+    }
+  }
+
+  Future<ReelCoverResolution?> _resolveCoverBySlugInternal({
+    required String slug,
+    required String locale,
+    Future<FeedPage> Function(String slug)? feedLoader,
+  }) async {
+    var meta = _resolvedMetaBySlug[slug];
+
+    if (meta == null) {
+      final loader = feedLoader ??
+          (sl.isRegistered<FeedApi>()
+              ? (String s) => sl<FeedApi>().getFeed(
+                  FeedQuery(tab: 'for_you', locale: locale, reel: s),
+                )
+              : null);
+      if (loader == null) return null;
+
+      // Serialize metadata lookups so the first feed response (up to 10 reels)
+      // seeds metadata for sibling cards and avoids redundant HTTP requests.
+      final completer = Completer<void>();
+      final previous = _feedLookupChain;
+      _feedLookupChain = completer.future;
+      try {
+        await previous;
+        meta = _resolvedMetaBySlug[slug];
+        if (meta == null && !isInFailureCooldown(slug)) {
+          try {
+            final page = await loader(slug).timeout(
+              const Duration(seconds: 8),
+            );
+            seedFromFeedReels(page.items);
+            meta = _resolvedMetaBySlug[slug];
+          } catch (_) {
+            // Fall through to failure cooldown below.
+          }
+        }
+      } finally {
+        if (!completer.isCompleted) completer.complete();
+      }
+    }
+
+    if (meta == null) {
+      _failedUntil[_normalizeKey(slug)] = DateTime.now().add(_failureCooldown);
+      return null;
+    }
+
+    if (meta.posterUrl != null) {
+      return ReelCoverResolution(
+        remotePosterUrl: meta.posterUrl,
+        businessLogoUrl: meta.businessLogoUrl,
+      );
+    }
+
+    if (meta.videoUrl != null) {
+      final extracted = await getThumbnailPath(
+        cacheKey: slug,
+        videoUrl: meta.videoUrl!,
+      );
+      return ReelCoverResolution(
+        localFilePath: extracted,
+        businessLogoUrl: meta.businessLogoUrl,
+      );
+    }
+
+    return ReelCoverResolution(businessLogoUrl: meta.businessLogoUrl);
+  }
 
   /// Pre-indexes already-cached thumbnails from disk into memory so
   /// [getCachedPathSync] can hit synchronously across app restarts.
@@ -318,6 +491,9 @@ class ReelThumbnailService {
     _failedUntil.clear();
     _pendingQueue.clear();
     _pendingByKey.clear();
+    _resolvedMetaBySlug.clear();
+    _slugInFlight.clear();
+    _feedLookupChain = Future<void>.value();
     _activeCount = 0;
     _cacheDir = null;
     _warmUpFuture = null;
