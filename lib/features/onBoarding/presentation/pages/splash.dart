@@ -67,11 +67,11 @@ class _SplashScreenState extends State<SplashScreen>
       ),
     );
 
-    // 2. Tachometer Sweep 0 -> 240 (117 -> 1268ms)
+    // 2. Tachometer Sweep 0 -> 240 (117 -> 1268ms) at a true constant speed
     _gaugeProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.040, 0.430, curve: Curves.easeInOutCubic),
+        curve: const Interval(0.040, 0.430, curve: Curves.linear),
       ),
     );
 
@@ -141,7 +141,10 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
-        _navigate();
+        // Allow the exact 100% frame to paint smoothly before pushing the next route.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _navigate();
+        });
       }
     });
 
@@ -337,10 +340,12 @@ class _SplashScreenState extends State<SplashScreen>
                                       child: Stack(
                                         alignment: Alignment.center,
                                         children: [
-                                          CustomPaint(
-                                            size: Size(gaugeSize, gaugeSize),
-                                            painter: SpeedometerArcPainter(
-                                              progress: _gaugeProgress.value,
+                                          RepaintBoundary(
+                                            child: CustomPaint(
+                                              size: Size(gaugeSize, gaugeSize),
+                                              painter: SpeedometerArcPainter(
+                                                progress: _gaugeProgress.value,
+                                              ),
                                             ),
                                           ),
                                           Container(

@@ -33,13 +33,11 @@ class SplashBottomBar extends StatelessWidget {
           if (opacity <= 0.005) return const SizedBox.shrink();
 
           final clampedProgress = progress.value.clamp(0.0, 1.0);
-          // Reaches 100% only at the exact final frame so navigation triggers
-          // immediately with zero lingering pause at 100%.
-          final percent = clampedProgress >= 0.999
-              ? 100
-              : (1 + (clampedProgress * 99).floor()).clamp(1, 99);
+          // Equal slice for every integer 1..99, landing on 100 at exact 1.0
+          // so 99% never lingers longer than any other number.
+          final percent = (1 + (clampedProgress * 99)).floor().clamp(1, 100);
           final isAr = Localizations.localeOf(context).languageCode == 'ar';
-          final isReady = percent >= 95;
+          final isReady = percent >= 100;
 
           return Opacity(
             opacity: opacity,

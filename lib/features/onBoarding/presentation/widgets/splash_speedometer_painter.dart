@@ -18,6 +18,33 @@ class SpeedometerArcPainter extends CustomPainter {
     '240',
   ];
 
+  static final Map<String, TextPainter> _labelPainterCache = {};
+
+  static TextPainter _getLabelPainter(
+    String text,
+    double fontSize,
+    bool reached,
+  ) {
+    final key = '${text}_${fontSize.toStringAsFixed(1)}_$reached';
+    return _labelPainterCache.putIfAbsent(
+      key,
+      () => TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            fontSize: fontSize,
+            fontFamily: 'monospace',
+            fontWeight: FontWeight.w600,
+            color: reached
+                ? AppColors.roadikYellow
+                : Colors.white.withValues(alpha: 0.35),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout(),
+    );
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
@@ -73,20 +100,20 @@ class SpeedometerArcPainter extends CustomPainter {
 
       canvas.drawArc(rect, startAngle, activeSweep, false, activePaint);
 
-      // Glowing Needle Head Indicator
+      // Crisp Needle Head Indicator (no GPU blur stutter)
       final headAngle = startAngle + activeSweep;
       final headX = center.dx + radius * math.cos(headAngle);
       final headY = center.dy + radius * math.sin(headAngle);
 
-      final glowPaint = Paint()
-        ..color = AppColors.secondary.withValues(alpha: 0.45)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+      final haloPaint = Paint()
+        ..color = AppColors.secondary.withValues(alpha: 0.24)
+        ..style = PaintingStyle.fill;
 
       final dotPaint = Paint()
         ..color = AppColors.secondary
         ..style = PaintingStyle.fill;
 
-      canvas.drawCircle(Offset(headX, headY), 4.5.r, glowPaint);
+      canvas.drawCircle(Offset(headX, headY), 4.6.r, haloPaint);
       canvas.drawCircle(Offset(headX, headY), 2.4.r, dotPaint);
     }
 
@@ -126,6 +153,7 @@ class SpeedometerArcPainter extends CustomPainter {
 
     // 5. Minimalist High-Precision Speed Numerals (0, 40, 80, 120, 160, 200, 240)
     final numRadius = radius - 15.0.w;
+    final labelFontSize = 7.2.sp;
     for (int j = 0; j < _speedLabels.length; j++) {
       final t = j / (_speedLabels.length - 1);
       final angle = startAngle + (totalSweep * t);
@@ -133,21 +161,7 @@ class SpeedometerArcPainter extends CustomPainter {
       final numY = center.dy + numRadius * math.sin(angle);
       final isReached = progress >= t;
 
-      final tp = TextPainter(
-        text: TextSpan(
-          text: _speedLabels[j],
-          style: TextStyle(
-            fontSize: 7.2.sp,
-            fontFamily: 'monospace',
-            fontWeight: FontWeight.w600,
-            color: isReached
-                ? AppColors.roadikYellow
-                : Colors.white.withValues(alpha: 0.35),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-
+      final tp = _getLabelPainter(_speedLabels[j], labelFontSize, isReached);
       tp.paint(canvas, Offset(numX - tp.width / 2, numY - tp.height / 2));
     }
   }
