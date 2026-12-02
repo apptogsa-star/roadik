@@ -206,9 +206,6 @@ class FcmService with WidgetsBindingObserver {
         }
       });
 
-      // Print FCM token to console for easy copy/paste testing
-      await printDeviceToken();
-
       final initialMessage = await _fcm.getInitialMessage();
       if (initialMessage != null) {
         _rememberNotificationTarget(initialMessage.data);
@@ -225,14 +222,15 @@ class FcmService with WidgetsBindingObserver {
         }
       }
 
-      // If user is already logged in, ensure push token and badges are refreshed
+      _isInitialized = true;
+
+      // Fetch/print token and register without stalling initialization or listeners.
+      unawaited(printDeviceToken());
       if (AppPreferences().isLoggedIn) {
         unawaited(_registerIfPermissionGranted());
         unawaited(NotificationBadgeCoordinator.instance.refresh());
         unawaited(ChatBadgeCoordinator.instance.refresh());
       }
-
-      _isInitialized = true;
     } catch (error, stackTrace) {
       _firebaseAvailable = false;
       WidgetsBinding.instance.removeObserver(this);
@@ -345,12 +343,40 @@ class FcmService with WidgetsBindingObserver {
   }
 
   Future<void> _registerCurrentToken() async {
-    final token = await _fcm.getToken();
+    final token = await _getTokenWithRetry();
     if (token != null) {
       await _registerToken(token);
     } else {
-      debugPrint('⚠️ [FCM REGISTER SKIPPED] _fcm.getToken() returned null');
+      debugPrint(
+        '⚠️ [FCM REGISTER SKIPPED] Could not obtain FCM token (SERVICE_NOT_AVAILABLE or Play Services unreachable)',
+      );
     }
+  }
+
+  Future<String?> _getTokenWithRetry({
+    Duration initialDelay = const Duration(seconds: 2),
+  }) async {
+    const maxAttempts = 3;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        final token = await _fcm.getToken();
+        if (token != null && token.isNotEmpty) {
+          return token;
+        }
+      } catch (error) {
+        debugPrint(
+          '⚠️ [FCM TOKEN ATTEMPT $attempt/$maxAttempts FAILED]: $error',
+        );
+        if (attempt == maxAttempts) {
+          log('Unable to obtain FCM token after retries: $error');
+          return null;
+        }
+      }
+      if (attempt < maxAttempts) {
+        await Future<void>.delayed(initialDelay * attempt);
+      }
+    }
+    return null;
   }
 
   Future<void> _registerToken(String token, {String? appVersion}) {
@@ -680,7 +706,7 @@ class FcmService with WidgetsBindingObserver {
 
   Future<void> printDeviceToken() async {
     try {
-      final token = await _fcm.getToken();
+      final token = await _getTokenWithRetry();
       if (token != null && token.isNotEmpty) {
         log('FCM Device Token: $token', name: 'FCM');
         debugPrint('\n======================================================================');
@@ -688,7 +714,7 @@ class FcmService with WidgetsBindingObserver {
         debugPrint(token);
         debugPrint('======================================================================\n');
       } else {
-        debugPrint('\n⚠️ [FCM TOKEN] Token returned null (check Firebase initialization)\n');
+        debugPrint('\n⚠️ [FCM TOKEN] Token unavailable (check network / Google Play Services)\n');
       }
     } catch (e) {
       debugPrint('\n⚠️ [FCM TOKEN ERROR] Could not get FCM device token: $e\n');
