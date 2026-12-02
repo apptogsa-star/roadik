@@ -38,7 +38,7 @@ class _SplashScreenState extends State<SplashScreen>
   late Animation<double> _bottomBarOpacity;
   late Animation<double> _bottomBarProgress;
 
-  bool _sessionCheckComplete = false;
+  bool _navigated = false;
   bool _assetsPrecached = false;
 
   @override
@@ -115,33 +115,33 @@ class _SplashScreenState extends State<SplashScreen>
       ),
     );
 
-    // 5. Smooth Real-Car Headlights + Wordmark/Slogan Ignition (1080 -> 1800ms = 720ms)
-    // Uses easeInOutSine so lights warm up organically instead of snapping on.
+    // 5. Crisp, Noticeable Headlights + Wordmark/Slogan Ignition (1268 -> 1690ms = 422ms)
+    // Fires right as the gauge reaches 240 with easeInOutQuad: clearly noticeable yet smooth.
     _headlightsProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.366, 0.610, curve: Curves.easeInOutSine),
+        curve: const Interval(0.430, 0.573, curve: Curves.easeInOutQuad),
       ),
     );
 
-    // 6. Post-Ignition Minimal Loading Bar (1800 -> 2950ms = 1150ms):
-    // Linear pacing with floor rounding guarantees 99% -> 100% lands on the exact final frame.
+    // 6. Post-Ignition Minimal Loading Bar (1700 -> 2950ms = 1250ms):
+    // Linear pacing with equal per-digit steps; launches immediately at 100%.
     _bottomBarOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.610, 0.664, curve: Curves.easeOut),
+        curve: const Interval(0.576, 0.625, curve: Curves.easeOut),
       ),
     );
     _bottomBarProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.610, 1.0, curve: Curves.linear),
+        curve: const Interval(0.576, 1.0, curve: Curves.linear),
       ),
     );
 
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
-        // Allow the exact 100% frame to paint smoothly before pushing the next route.
+        // Paint the exact 100% frame then navigate immediately without waiting on network.
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _navigate();
         });
@@ -149,7 +149,7 @@ class _SplashScreenState extends State<SplashScreen>
     });
 
     _controller.forward();
-    _validateSavedSession();
+    _validateSavedSessionInBackground();
   }
 
   @override
@@ -162,25 +162,20 @@ class _SplashScreenState extends State<SplashScreen>
     }
   }
 
-  Future<void> _validateSavedSession() async {
+  void _validateSavedSessionInBackground() {
     final preferences = AppPreferences();
-    if (preferences.token != null && preferences.token!.isNotEmpty) {
-      try {
-        await context.read<AuthCubit>().restoreSession();
-      } catch (_) {
-        // Continue with the cached session if the validation request cannot finish.
-      }
-    }
-
-    if (!mounted) return;
-    _sessionCheckComplete = true;
-    if (_controller.status == AnimationStatus.completed) {
-      _navigate();
+    if (preferences.token == null || preferences.token!.isEmpty) return;
+    try {
+      final authCubit = context.read<AuthCubit>();
+      authCubit.restoreSession().catchError((_) => true);
+    } catch (_) {
+      // AuthCubit may not be mounted in isolated widget tests.
     }
   }
 
   void _navigate() {
-    if (!mounted || !_sessionCheckComplete) return;
+    if (!mounted || _navigated) return;
+    _navigated = true;
 
     final prefs = AppPreferences();
     final shouldShowOnboarding =
@@ -265,7 +260,7 @@ class _SplashScreenState extends State<SplashScreen>
                         radius: 0.72,
                         colors: [
                           AppColors.roadikYellow.withValues(
-                            alpha: 0.08 * ignitionPulse,
+                            alpha: 0.13 * ignitionPulse,
                           ),
                           Colors.transparent,
                         ],
