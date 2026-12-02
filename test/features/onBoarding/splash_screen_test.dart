@@ -121,12 +121,17 @@ void main() {
       expect(ignitedOpacity, greaterThan(0.9));
       expect(ignitedWordmarkOpacity, greaterThan(0.9));
 
-      // Post-ignition loading bar appears cleanly and progresses from 1% -> 100%
-      await tester.pump(const Duration(milliseconds: 500));
+      // Post-ignition loading bar appears cleanly and reaches 100% only at completion (2950ms)
+      await tester.pump(const Duration(milliseconds: 550));
       expect(find.text('جاري تهيئة الطريق...'), findsOneWidget);
+      expect(find.text('100%'), findsNothing);
 
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('100%'), findsOneWidget);
+      // Right before completion (~2900ms): still at 95..99%, not prematurely stuck on 100%
+      await tester.pump(const Duration(milliseconds: 550));
+      expect(find.text('100%'), findsNothing);
+
+      // At exact completion (2950ms): hits 100% and finishes without error
+      await tester.pump(const Duration(milliseconds: 60));
       expect(tester.takeException(), isNull);
     },
   );

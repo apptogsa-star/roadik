@@ -45,24 +45,25 @@ class _SplashScreenState extends State<SplashScreen>
   void initState() {
     super.initState();
 
-    // Phase 1 (0 -> 1800ms): Tachometer sweep + car headlights & logo ignition
-    // Phase 2 (1800 -> 2820ms): Bottom bar fades in and loads 1% -> 100% in ~1.02s
+    // Phase 1 (0 -> 1800ms): Tachometer sweep + smooth real-car headlight ignition (720ms)
+    // Phase 2 (1800 -> 2950ms): Minimal bottom bar fades in and counts 1% -> 100% linearly (1.15s)
+    //                           so the app opens the exact instant it hits 100% (0ms wait).
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2820),
+      duration: const Duration(milliseconds: 2950),
     );
 
     // 1. Tachometer Emblem Entrance (0 -> 468ms)
     _logoScale = Tween<double>(begin: 0.82, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.0, 0.166, curve: Curves.easeOutBack),
+        curve: const Interval(0.0, 0.159, curve: Curves.easeOutBack),
       ),
     );
     _logoOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.0, 0.138, curve: Curves.easeIn),
+        curve: const Interval(0.0, 0.132, curve: Curves.easeIn),
       ),
     );
 
@@ -70,7 +71,7 @@ class _SplashScreenState extends State<SplashScreen>
     _gaugeProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.041, 0.450, curve: Curves.easeInOutCubic),
+        curve: const Interval(0.040, 0.430, curve: Curves.easeInOutCubic),
       ),
     );
 
@@ -78,7 +79,7 @@ class _SplashScreenState extends State<SplashScreen>
     _textOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.124, 0.311, curve: Curves.easeOut),
+        curve: const Interval(0.119, 0.298, curve: Curves.easeOut),
       ),
     );
     _textSlide = Tween<Offset>(
@@ -87,7 +88,7 @@ class _SplashScreenState extends State<SplashScreen>
     ).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.124, 0.311, curve: Curves.easeOutCubic),
+        curve: const Interval(0.119, 0.298, curve: Curves.easeOutCubic),
       ),
     );
 
@@ -95,13 +96,13 @@ class _SplashScreenState extends State<SplashScreen>
     _sloganOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.194, 0.373, curve: Curves.easeOut),
+        curve: const Interval(0.185, 0.357, curve: Curves.easeOut),
       ),
     );
     _sloganScale = Tween<double>(begin: 0.96, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.194, 0.373, curve: Curves.easeOutCubic),
+        curve: const Interval(0.185, 0.357, curve: Curves.easeOutCubic),
       ),
     );
     _sloganSlide = Tween<Offset>(
@@ -110,31 +111,31 @@ class _SplashScreenState extends State<SplashScreen>
     ).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.194, 0.373, curve: Curves.easeOutCubic),
+        curve: const Interval(0.185, 0.357, curve: Curves.easeOutCubic),
       ),
     );
 
-    // 5. Headlights + Wordmark/Slogan Ignition (1268 -> 1800ms)
+    // 5. Smooth Real-Car Headlights + Wordmark/Slogan Ignition (1080 -> 1800ms = 720ms)
+    // Uses easeInOutSine so lights warm up organically instead of snapping on.
     _headlightsProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.450, 0.638, curve: Curves.easeOutCubic),
+        curve: const Interval(0.366, 0.610, curve: Curves.easeInOutSine),
       ),
     );
 
-    // 6. Post-Ignition Loading Bar (1800 -> 2820ms = 1020ms):
-    // Hidden during gauge/ignition, fades in cleanly right after lights turn on,
-    // and fills 1% -> 100% smoothly without any dead delay.
+    // 6. Post-Ignition Minimal Loading Bar (1800 -> 2950ms = 1150ms):
+    // Linear pacing with floor rounding guarantees 99% -> 100% lands on the exact final frame.
     _bottomBarOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.638, 0.695, curve: Curves.easeOut),
+        curve: const Interval(0.610, 0.664, curve: Curves.easeOut),
       ),
     );
     _bottomBarProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.638, 1.0, curve: Curves.easeOutCubic),
+        curve: const Interval(0.610, 1.0, curve: Curves.linear),
       ),
     );
 
@@ -261,7 +262,7 @@ class _SplashScreenState extends State<SplashScreen>
                         radius: 0.72,
                         colors: [
                           AppColors.roadikYellow.withValues(
-                            alpha: 0.16 * ignitionPulse,
+                            alpha: 0.08 * ignitionPulse,
                           ),
                           Colors.transparent,
                         ],
