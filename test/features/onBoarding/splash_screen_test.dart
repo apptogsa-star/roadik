@@ -94,8 +94,8 @@ void main() {
           .opacity;
       expect(initialOpacity, equals(0.0));
 
-      // Mid-sweep (~800ms): wordmark is present in dim standby before headlight ignition
-      await tester.pump(const Duration(milliseconds: 800));
+      // Mid-sweep (~750ms): wordmark is present in dim standby before headlight ignition
+      await tester.pump(const Duration(milliseconds: 750));
       final standbyWordmarkOpacity = tester
           .widget<Opacity>(
             find.ancestor(of: wordmarkFinder, matching: find.byType(Opacity)).first,
@@ -104,8 +104,8 @@ void main() {
       expect(standbyWordmarkOpacity, inInclusiveRange(0.25, 0.45));
       expect(find.text('جاري تهيئة الطريق...'), findsNothing);
 
-      // After gauge finishes & headlights ignite (~1560ms): car lights & wordmark ignite together
-      await tester.pump(const Duration(milliseconds: 760));
+      // After gauge finishes & headlights ignite (~1430ms): car lights & wordmark ignite together
+      await tester.pump(const Duration(milliseconds: 680));
       final ignitedOpacity = tester
           .widget<Opacity>(
             find
@@ -121,13 +121,14 @@ void main() {
       expect(ignitedOpacity, greaterThan(0.9));
       expect(ignitedWordmarkOpacity, greaterThan(0.9));
 
-      // Post-ignition loading bar appears cleanly (~1950ms) and is still counting (not 100%)
-      await tester.pump(const Duration(milliseconds: 390));
+      // Post-ignition loading bar appears cleanly (~1800ms) and is still counting (not 100%)
+      await tester.pump(const Duration(milliseconds: 370));
       expect(find.text('جاري تهيئة الطريق...'), findsOneWidget);
       expect(find.text('100%'), findsNothing);
 
-      // Triggers navigation smoothly at ~97% (~2430ms) with zero lingering pause at 100%
-      await tester.pump(const Duration(milliseconds: 520));
+      // Hits 100% at exact completion (2200ms) and navigates immediately on next frame
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('100%'), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.text('OnBoardingMock'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -152,7 +153,7 @@ void main() {
         });
 
         await tester.pumpWidget(_buildTestApp());
-        await tester.pump(const Duration(milliseconds: 2050));
+        await tester.pump(const Duration(milliseconds: 1850));
 
         final sloganText = tester.widget<Text>(
           find.text('طريقك لعالم السيارات ... يبدأ من هنا.'),
