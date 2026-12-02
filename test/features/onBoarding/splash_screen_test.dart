@@ -94,8 +94,8 @@ void main() {
           .opacity;
       expect(initialOpacity, equals(0.0));
 
-      // Mid-sweep (~46%): wordmark is present in dim standby before headlight ignition
-      await tester.pump(const Duration(milliseconds: 900));
+      // Mid-sweep (~680ms): wordmark is present in dim standby before headlight ignition
+      await tester.pump(const Duration(milliseconds: 680));
       final standbyWordmarkOpacity = tester
           .widget<Opacity>(
             find.ancestor(of: wordmarkFinder, matching: find.byType(Opacity)).first,
@@ -104,8 +104,8 @@ void main() {
       expect(standbyWordmarkOpacity, inInclusiveRange(0.25, 0.45));
       expect(find.text('جاري تهيئة الطريق...'), findsNothing);
 
-      // After gauge hits 240 & headlights ignite (~1800ms): car lights & wordmark ignite together
-      await tester.pump(const Duration(milliseconds: 900));
+      // After gauge finishes & headlights ignite (~1420ms): car lights & wordmark ignite together
+      await tester.pump(const Duration(milliseconds: 740));
       final ignitedOpacity = tester
           .widget<Opacity>(
             find
@@ -121,16 +121,16 @@ void main() {
       expect(ignitedOpacity, greaterThan(0.9));
       expect(ignitedWordmarkOpacity, greaterThan(0.9));
 
-      // Post-ignition loading bar appears cleanly and reaches 100% only at completion (2950ms)
-      await tester.pump(const Duration(milliseconds: 550));
+      // Post-ignition loading bar appears cleanly and reaches 100% only at completion (2250ms)
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('جاري تهيئة الطريق...'), findsOneWidget);
       expect(find.text('100%'), findsNothing);
 
-      // Right before completion (~2900ms): still at 95..99%, not prematurely stuck on 100%
-      await tester.pump(const Duration(milliseconds: 550));
+      // Right before completion (~2200ms): still not prematurely stuck on 100%
+      await tester.pump(const Duration(milliseconds: 380));
       expect(find.text('100%'), findsNothing);
 
-      // At exact completion (2950ms): hits 100% and finishes without error
+      // At exact completion (2250ms): finishes without error
       await tester.pump(const Duration(milliseconds: 60));
       expect(tester.takeException(), isNull);
     },
@@ -154,7 +154,7 @@ void main() {
         });
 
         await tester.pumpWidget(_buildTestApp());
-        await tester.pump(const Duration(milliseconds: 2400));
+        await tester.pump(const Duration(milliseconds: 1850));
 
         final sloganText = tester.widget<Text>(
           find.text('طريقك لعالم السيارات ... يبدأ من هنا.'),
