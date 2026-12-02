@@ -203,9 +203,7 @@ class _SplashScreenState extends State<SplashScreen>
     // so zero network, JSON parsing, disk indexing, or FCM channel work ran
     // during the splash animation.
     AppBootstrapService.instance.triggerRemoteRefresh();
-    if (di.sl.isRegistered<FcmService>()) {
-      unawaited(ReelThumbnailService.instance.warmUp());
-    }
+    unawaited(ReelThumbnailService.instance.warmUp());
     _validateSavedSessionInBackground();
 
     final prefs = AppPreferences();

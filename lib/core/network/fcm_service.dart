@@ -53,8 +53,11 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
           AndroidFlutterLocalNotificationsPlugin
         >()
         ?.createNotificationChannel(channel);
+    final rawId =
+        message.messageId?.hashCode ?? DateTime.now().millisecondsSinceEpoch;
+    final notificationId = rawId & 0x7fffffff;
     await plugin.show(
-      id: message.messageId?.hashCode ?? DateTime.now().millisecondsSinceEpoch,
+      id: notificationId,
       title: title,
       body: body,
       notificationDetails: const NotificationDetails(
@@ -122,6 +125,10 @@ class FcmService with WidgetsBindingObserver {
 
   bool _isInitialized = false;
   bool _firebaseAvailable = false;
+  Future<void>? _initFuture;
+  Future<void>? _registerInFlight;
+  String? _lastRegisteredFcmToken;
+  String? _lastRegisteredAuthToken;
   Map<String, dynamic>? _pendingDeepLink;
   StreamSubscription<RemoteMessage>? _foregroundSubscription;
   StreamSubscription<RemoteMessage>? _openedSubscription;
@@ -150,8 +157,21 @@ class FcmService with WidgetsBindingObserver {
     return false;
   }
 
-  Future<void> initialize() async {
-    if (_isInitialized) return;
+  Future<void> initialize() {
+    if (_isInitialized) return Future<void>.value();
+    final inFlight = _initFuture;
+    if (inFlight != null) return inFlight;
+
+    final future = _initializeInternal();
+    _initFuture = future;
+    return future.whenComplete(() {
+      if (identical(_initFuture, future)) {
+        _initFuture = null;
+      }
+    });
+  }
+
+  Future<void> _initializeInternal() async {
     try {
       _firebaseAvailable = true;
       WidgetsBinding.instance.addObserver(this);
@@ -223,6 +243,8 @@ class FcmService with WidgetsBindingObserver {
   /// Called after a successful OTP or Google sign in. Push is optional, so
   /// failures here never affect the authenticated session.
   Future<void> onLoginSuccess() async {
+    _lastRegisteredFcmToken = null;
+    _lastRegisteredAuthToken = null;
     if (!_firebaseAvailable) return;
     try {
       if (!await isPushEnabledOnServer()) return;
@@ -262,11 +284,17 @@ class FcmService with WidgetsBindingObserver {
     await _foregroundSubscription?.cancel();
     await _openedSubscription?.cancel();
     await _tokenRefreshSubscription?.cancel();
+    _initFuture = null;
+    _registerInFlight = null;
+    _lastRegisteredFcmToken = null;
+    _lastRegisteredAuthToken = null;
     _isInitialized = false;
     _firebaseAvailable = false;
   }
 
   Future<void> unregisterOnLogout() async {
+    _lastRegisteredFcmToken = null;
+    _lastRegisteredAuthToken = null;
     if (!_firebaseAvailable) return;
     final preferences = AppPreferences();
     try {
@@ -325,14 +353,36 @@ class FcmService with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _registerToken(String token) async {
+  Future<void> _registerToken(String token, {String? appVersion}) {
+    final inFlight = _registerInFlight;
+    if (inFlight != null) return inFlight;
+
+    final future = _registerTokenInternal(token, appVersion: appVersion);
+    _registerInFlight = future;
+    return future.whenComplete(() {
+      if (identical(_registerInFlight, future)) {
+        _registerInFlight = null;
+      }
+    });
+  }
+
+  Future<void> _registerTokenInternal(String token, {String? appVersion}) async {
+    final prefs = AppPreferences();
+    final authToken = prefs.token;
     if (!_firebaseAvailable ||
-        !AppPreferences().isLoggedIn ||
+        !prefs.isLoggedIn ||
+        authToken == null ||
+        authToken.isEmpty ||
         token.length < 20 ||
         token.length > 512) {
       debugPrint(
-        '⚠️ [FCM REGISTER SKIPPED] firebaseAvailable=$_firebaseAvailable, isLoggedIn=${AppPreferences().isLoggedIn}, tokenLen=${token.length}',
+        '⚠️ [FCM REGISTER SKIPPED] firebaseAvailable=$_firebaseAvailable, isLoggedIn=${prefs.isLoggedIn}, hasAuthToken=${authToken != null && authToken.isNotEmpty}, tokenLen=${token.length}',
       );
+      return;
+    }
+
+    if (_lastRegisteredFcmToken == token &&
+        _lastRegisteredAuthToken == authToken) {
       return;
     }
 
@@ -344,24 +394,55 @@ class FcmService with WidgetsBindingObserver {
     }
 
     try {
-      final packageInfo = await PackageInfo.fromPlatform();
+      String? resolvedVersion = appVersion;
+      if (resolvedVersion == null) {
+        try {
+          final packageInfo = await PackageInfo.fromPlatform();
+          if (packageInfo.version.trim().isNotEmpty) {
+            resolvedVersion = packageInfo.version.trim();
+          }
+        } catch (_) {
+          // PackageInfo may be unavailable in isolated tests; omit app_version cleanly.
+        }
+      }
+
+      final payload = <String, dynamic>{
+        'token': token,
+        'platform': _platformName,
+        if (resolvedVersion != null && resolvedVersion.isNotEmpty)
+          'app_version': resolvedVersion,
+      };
       final response = await _apiClient.post(
         AppEndPoints.pushTokensEndPoint,
-        data: {
-          'token': token,
-          'platform': _platformName,
-          'app_version': packageInfo.version,
-        },
+        data: payload,
         options: Options(receiveTimeout: const Duration(seconds: 8)),
       );
-      await AppPreferences().setString(FcmService._storedTokenKey, token);
+      _lastRegisteredFcmToken = token;
+      _lastRegisteredAuthToken = authToken;
+      await prefs.setString(FcmService._storedTokenKey, token);
       debugPrint(
         '✅ [FCM TOKEN REGISTERED ON BACKEND] HTTP ${response.statusCode} -> ${response.data}',
       );
     } catch (error, stackTrace) {
-      debugPrint('❌ [FCM TOKEN REGISTRATION FAILED]: $error');
+      if (error is DioException) {
+        debugPrint(
+          '❌ [FCM TOKEN REGISTRATION FAILED]: HTTP ${error.response?.statusCode} -> ${error.response?.data ?? error.message}',
+        );
+      } else {
+        debugPrint('❌ [FCM TOKEN REGISTRATION FAILED]: $error');
+      }
       log('Push token registration failed: $error', stackTrace: stackTrace);
     }
+  }
+
+  /// Exposed for unit testing of `/push/status` + `/push/tokens` registration behavior.
+  @visibleForTesting
+  Future<void> registerDeviceTokenForTesting(
+    String token, {
+    String? appVersion,
+  }) async {
+    _firebaseAvailable = true;
+    await _registerToken(token, appVersion: appVersion);
   }
 
   Future<bool> isPushEnabledOnServer() async {
