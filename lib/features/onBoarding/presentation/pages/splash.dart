@@ -45,42 +45,41 @@ class _SplashScreenState extends State<SplashScreen>
   void initState() {
     super.initState();
 
-    // Tight 2.25s cinematic sequence with seamless overlap:
-    // - 0.05s -> 0.95s (900ms): Constant-speed tachometer sweep (0 -> 240)
-    // - 0.75s -> 1.40s (650ms): Organic headlight + logo/slogan ignition (easeInOutSine)
-    // - 1.35s -> 2.25s (900ms): Minimal linear 1% -> 100% bar, launching at exact 100%
+    // Phase 1 (0 -> 1800ms): Tachometer sweep + smooth real-car headlight ignition (720ms)
+    // Phase 2 (1800 -> 2950ms): Minimal bottom bar fades in and counts 1% -> 100% linearly (1.15s)
+    //                           so the app opens the exact instant it hits 100% (0ms wait).
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2250),
+      duration: const Duration(milliseconds: 2950),
     );
 
-    // 1. Tachometer Emblem Entrance (0 -> 340ms)
+    // 1. Tachometer Emblem Entrance (0 -> 468ms)
     _logoScale = Tween<double>(begin: 0.82, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.0, 0.151, curve: Curves.easeOutBack),
+        curve: const Interval(0.0, 0.159, curve: Curves.easeOutBack),
       ),
     );
     _logoOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.0, 0.124, curve: Curves.easeIn),
+        curve: const Interval(0.0, 0.132, curve: Curves.easeIn),
       ),
     );
 
-    // 2. Tachometer Sweep 0 -> 240 (50 -> 950ms = 900ms) at a true constant speed
+    // 2. Tachometer Sweep 0 -> 240 (117 -> 1268ms) at a true constant speed
     _gaugeProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.022, 0.422, curve: Curves.linear),
+        curve: const Interval(0.040, 0.430, curve: Curves.linear),
       ),
     );
 
-    // 3. Bilingual Wordmark Standby Entrance (240 -> 660ms), then ignites with headlights
+    // 3. Bilingual Wordmark Standby Entrance (351 -> 878ms), then ignites with headlights
     _textOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.107, 0.293, curve: Curves.easeOut),
+        curve: const Interval(0.119, 0.298, curve: Curves.easeOut),
       ),
     );
     _textSlide = Tween<Offset>(
@@ -89,21 +88,21 @@ class _SplashScreenState extends State<SplashScreen>
     ).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.107, 0.293, curve: Curves.easeOutCubic),
+        curve: const Interval(0.119, 0.298, curve: Curves.easeOutCubic),
       ),
     );
 
-    // 4. Tagline Standby Entrance (380 -> 780ms), illuminates alongside headlights
+    // 4. Tagline Standby Entrance (546 -> 1053ms), illuminates alongside headlights
     _sloganOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.169, 0.347, curve: Curves.easeOut),
+        curve: const Interval(0.185, 0.357, curve: Curves.easeOut),
       ),
     );
     _sloganScale = Tween<double>(begin: 0.96, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.169, 0.347, curve: Curves.easeOutCubic),
+        curve: const Interval(0.185, 0.357, curve: Curves.easeOutCubic),
       ),
     );
     _sloganSlide = Tween<Offset>(
@@ -112,31 +111,31 @@ class _SplashScreenState extends State<SplashScreen>
     ).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.169, 0.347, curve: Curves.easeOutCubic),
+        curve: const Interval(0.185, 0.357, curve: Curves.easeOutCubic),
       ),
     );
 
-    // 5. Smooth Real-Car Headlights + Wordmark/Slogan Ignition (750 -> 1400ms = 650ms)
-    // Begins softly in the final quarter of the gauge sweep and blooms organically.
+    // 5. Smooth Real-Car Headlights + Wordmark/Slogan Ignition (1080 -> 1800ms = 720ms)
+    // Uses easeInOutSine so lights warm up organically instead of snapping on.
     _headlightsProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.333, 0.622, curve: Curves.easeInOutSine),
+        curve: const Interval(0.366, 0.610, curve: Curves.easeInOutSine),
       ),
     );
 
-    // 6. Post-Ignition Minimal Loading Bar (1350 -> 2250ms = 900ms):
-    // Linear pacing with equal per-digit steps; launches immediately at 100%.
+    // 6. Post-Ignition Minimal Loading Bar (1800 -> 2950ms = 1150ms):
+    // Linear pacing with floor rounding guarantees 99% -> 100% lands on the exact final frame.
     _bottomBarOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.600, 0.662, curve: Curves.easeOut),
+        curve: const Interval(0.610, 0.664, curve: Curves.easeOut),
       ),
     );
     _bottomBarProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.600, 1.0, curve: Curves.linear),
+        curve: const Interval(0.610, 1.0, curve: Curves.linear),
       ),
     );
 
