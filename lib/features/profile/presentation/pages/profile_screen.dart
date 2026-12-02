@@ -8,6 +8,7 @@ import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/widgets/main_appbar.dart';
+import 'package:roadik/core/widgets/notification_bell_button.dart';
 import 'package:roadik/features/notifications/presentation/notification_badge_coordinator.dart';
 import 'package:roadik/features/reels/presentation/pages/merchant_main_shell.dart';
 import '../cubit/profile_cubit.dart';
@@ -115,58 +116,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         showBottomBorder: true,
         actions: [
           if (isLoggedIn)
-            ValueListenableBuilder<int>(
-              valueListenable:
-                  NotificationBadgeCoordinator.instance.unreadCount,
-              builder: (context, count, _) {
-                return Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.center,
-                  children: [
-                    IconButton(
-                      icon: FaIcon(
-                        FontAwesomeIcons.bell,
-                        size: 18.sp,
-                        color: c.textPrimary,
-                      ),
-                      tooltip: AppStringsCatalog07.notifications.tr(context),
-                      onPressed: () async {
-                        await Navigator.pushNamed(
-                          context,
-                          AppRoutes.notifications,
-                        );
-                        NotificationBadgeCoordinator.instance.refresh();
-                      },
-                    ),
-                    if (count > 0)
-                      Positioned(
-                        top: 8.h,
-                        right: 8.w,
-                        child: Container(
-                          padding: EdgeInsets.all(3.r),
-                          decoration: const BoxDecoration(
-                            color: AppColors.roadikRed,
-                            shape: BoxShape.circle,
-                          ),
-                          constraints: BoxConstraints(
-                            minWidth: 16.r,
-                            minHeight: 16.r,
-                          ),
-                          child: Center(
-                            child: Text(
-                              count > 99 ? '99+' : '$count',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 9.sp,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              },
+            Padding(
+              padding: EdgeInsetsDirectional.only(end: 10.w),
+              child: Center(
+                child: NotificationBellButton(
+                  iconColor: c.textPrimary,
+                ),
+              ),
             ),
         ],
       ),
@@ -252,19 +208,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               SizedBox(height: 16.h),
 
-              // 4. Account Settings & Support Section
+              // 4. Support Section
               ProfileSectionHeader(
-                title: AppStringsCatalog09.accountSettings.tr(context),
+                title: Localizations.localeOf(context).languageCode == 'ar'
+                    ? 'المساعدة والدعم'
+                    : 'Help & Support',
                 isDark: isDark,
               ),
               SizedBox(height: 8.h),
-              ProfileMenuTile(
-                title: AppStringsCatalog01.editProfileTitle.tr(context),
-                icon: FontAwesomeIcons.userPen,
-                isDark: isDark,
-                onTap: () =>
-                    Navigator.pushNamed(context, AppRoutes.editProfile),
-              ),
               ProfileMenuTile(
                 title: AppStringsCatalog10.supportCenterTitle.tr(context),
                 icon: FontAwesomeIcons.headset,
@@ -337,9 +288,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                     trailing: Icon(
-                      Directionality.of(context) == TextDirection.rtl
-                          ? Icons.chevron_left_rounded
-                          : Icons.chevron_right_rounded,
+                      Icons.chevron_right_rounded,
                       color: Colors.grey,
                       size: 18.sp,
                     ),

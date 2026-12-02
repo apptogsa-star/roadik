@@ -7,9 +7,9 @@ import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/widgets/notification_bell_button.dart';
 import 'package:roadik/core/widgets/user_avatar.dart';
 import 'package:roadik/features/chat/presentation/chat_badge_coordinator.dart';
-import 'package:roadik/features/notifications/presentation/notification_badge_coordinator.dart';
 import 'package:roadik/features/profile/presentation/cubit/profile_cubit.dart';
 import 'package:roadik/features/profile/presentation/cubit/profile_state.dart';
 
@@ -205,7 +205,7 @@ class HomeHeroTopBar extends StatelessWidget {
                   ChatBadgeCoordinator.instance.refresh();
                 },
                 child: Container(
-                  width: 38.r,
+                  width: 34.r,
                   height: 38.r,
                   alignment: Alignment.center,
                   child: Stack(
@@ -221,8 +221,8 @@ class HomeHeroTopBar extends StatelessWidget {
                         builder: (context, count, _) {
                           if (count <= 0) return const SizedBox.shrink();
                           return Positioned(
-                            right: -3.w,
-                            top: -3.h,
+                            left: -6.w,
+                            top: -6.h,
                             child: Container(
                               padding: EdgeInsets.symmetric(
                                 horizontal: 4.w,
@@ -262,74 +262,10 @@ class HomeHeroTopBar extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(width: 4.w),
+              SizedBox(width: 2.w),
 
               // 5. Notifications Bell Icon with Badge Count
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () async {
-                  await Navigator.pushNamed(context, AppRoutes.notifications);
-                  NotificationBadgeCoordinator.instance.refresh();
-                },
-                child: Container(
-                  width: 38.r,
-                  height: 38.r,
-                  alignment: Alignment.center,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      FaIcon(
-                        FontAwesomeIcons.bell,
-                        color: topBarFg,
-                        size: 19.sp,
-                      ),
-                      ValueListenableBuilder<int>(
-                        valueListenable:
-                            NotificationBadgeCoordinator.instance.unreadCount,
-                        builder: (context, count, _) {
-                          if (count <= 0) return const SizedBox.shrink();
-                          return Positioned(
-                            right: -3.w,
-                            top: -3.h,
-                            child: Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 4.w,
-                                vertical: 1.h,
-                              ),
-                              constraints: BoxConstraints(
-                                minWidth: 15.r,
-                                minHeight: 15.r,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.roadikRed,
-                                shape: count > 9 ? BoxShape.rectangle : BoxShape.circle,
-                                borderRadius: count > 9
-                                    ? BorderRadius.circular(8.r)
-                                    : null,
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 1.0,
-                                ),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  count > 99 ? '99+' : '$count',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 8.5.sp,
-                                    fontWeight: FontWeight.bold,
-                                    height: 1.1,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              NotificationBellButton(iconColor: topBarFg),
             ],
           ),
         );
