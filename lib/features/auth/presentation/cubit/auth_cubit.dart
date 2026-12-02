@@ -1,11 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../../config/shared_preference/shared_preference.dart';
+import '../../../../core/app_config/app_bootstrap_service.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/utils/app_strings.dart';
 import '../../../../core/network/fcm_service.dart';
+import '../../../chat/presentation/chat_badge_coordinator.dart';
+import '../../../notifications/presentation/notification_badge_coordinator.dart';
 import '../../domain/entities/auth_challenge.dart';
 import '../../domain/entities/login_result.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -174,13 +178,48 @@ class AuthCubit extends Cubit<AuthState> {
     });
   }
 
-  Future<void> logout() async {
+  Future<void> logout() => _terminateSession(wipeAllCaches: false);
+
+  /// Clears server/push session (best effort) plus all locally stored tokens,
+  /// session flags, and cached payloads, then transitions to [Unauthenticated].
+  Future<void> deleteLocalAccount() => _terminateSession(wipeAllCaches: true);
+
+  Future<void> _terminateSession({required bool wipeAllCaches}) async {
     emit(AuthLoading());
-    await fcmService.unregisterOnLogout();
-    await authRepository.logout();
-    await AppPreferences().clearAuthSession();
-    await AppPreferences().setGuestMode(false);
+    // Bound network cleanup strictly so offline/slow servers never block logout.
+    await Future.wait([
+      _runBestEffort(
+        () => fcmService.unregisterOnLogout(),
+        const Duration(seconds: 3),
+      ),
+      _runBestEffort(
+        () => authRepository.logout(),
+        const Duration(seconds: 3),
+      ),
+      _runBestEffort(
+        () => GoogleSignIn.instance.signOut(),
+        const Duration(seconds: 2),
+      ),
+    ]);
+    if (wipeAllCaches) {
+      await AppPreferences().clearLocalAccountAndCaches();
+      AppBootstrapService.instance.homePayload = null;
+    } else {
+      await AppPreferences().clearAuthSession();
+      await AppPreferences().setGuestMode(false);
+    }
+    NotificationBadgeCoordinator.instance.markAllRead();
+    ChatBadgeCoordinator.instance.markAllRead();
     emit(Unauthenticated());
+  }
+
+  Future<void> _runBestEffort(
+    Future<dynamic> Function() action,
+    Duration timeout,
+  ) async {
+    try {
+      await action().timeout(timeout);
+    } catch (_) {}
   }
 
   Future<void> signInWithGoogle() async {

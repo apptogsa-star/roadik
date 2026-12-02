@@ -9,6 +9,7 @@ class NotificationBadgeCoordinator {
       NotificationBadgeCoordinator._();
 
   final ValueNotifier<int> unreadCount = ValueNotifier<int>(0);
+  Future<void>? _refreshInFlight;
 
   bool get hasUnread => unreadCount.value > 0;
 
@@ -29,7 +30,20 @@ class NotificationBadgeCoordinator {
     }
   }
 
-  Future<void> refresh() async {
+  Future<void> refresh() {
+    final existing = _refreshInFlight;
+    if (existing != null) return existing;
+
+    final future = _refreshInternal();
+    _refreshInFlight = future;
+    return future.whenComplete(() {
+      if (identical(_refreshInFlight, future)) {
+        _refreshInFlight = null;
+      }
+    });
+  }
+
+  Future<void> _refreshInternal() async {
     if (!AppPreferences().isLoggedIn) {
       unreadCount.value = 0;
       return;

@@ -9,6 +9,7 @@ import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/widgets/main_appbar.dart';
 import 'package:roadik/core/widgets/notification_bell_button.dart';
+import 'package:roadik/features/auth/presentation/widgets/account_session_actions.dart';
 import 'package:roadik/features/notifications/presentation/notification_badge_coordinator.dart';
 import 'package:roadik/features/reels/presentation/pages/merchant_main_shell.dart';
 import '../cubit/profile_cubit.dart';
@@ -40,58 +41,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _refreshProfileState([VoidCallback? update]) =>
       setState(update ?? () {});
 
-  Future<void> _handleLogout() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.of(context).surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16.r),
+  Future<void> _handleLogout() =>
+      AccountSessionActions.confirmAndLogout(context);
+
+  Future<void> _handleDeleteAccount() =>
+      AccountSessionActions.confirmAndDeleteLocalAccount(context);
+
+  Widget _buildDestructiveAccountTile({
+    required bool isDark,
+    required FaIconData icon,
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF141720) : Colors.white,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(
+          color: AppColors.roadikRed.withValues(alpha: 0.3),
+          width: 1.0,
         ),
-        title: Text(
-          AppStringsCatalog01.logout.tr(context),
-          style: TextStyle(
-            color: AppColors.of(context).textPrimary,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.bold,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14.r),
+        child: ListTile(
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: 16.w,
+            vertical: 2.h,
           ),
-        ),
-        content: Text(
-          AppStringsCatalog01.confirmLogout.tr(context),
-          style: TextStyle(
-            color: AppColors.of(context).textSecondary,
-            fontSize: 13.sp,
+          leading: FaIcon(
+            icon,
+            color: AppColors.roadikRed,
+            size: 18.sp,
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              AppStringsCatalog02.cancel.tr(context),
-              style: const TextStyle(color: Colors.grey),
+          title: Text(
+            title,
+            style: TextStyle(
+              color: AppColors.roadikRed,
+              fontSize: 14.sp,
+              fontWeight: FontWeight.bold,
             ),
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              AppStringsCatalog01.logout.tr(context),
-              style: const TextStyle(
-                color: AppColors.roadikRed,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+          trailing: Icon(
+            Icons.chevron_right_rounded,
+            color: Colors.grey,
+            size: 18.sp,
           ),
-        ],
+          onTap: onTap,
+        ),
       ),
     );
-
-    if (confirmed == true && mounted) {
-      await AppPreferences().logout();
-      if (mounted) {
-        _refreshProfileState();
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
-    }
   }
 
   @override
@@ -254,47 +254,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
               SizedBox(height: 16.h),
             ],
 
-            // 4. Logout Tile (If logged in)
+            // 4. Logout & Delete Account Tiles (If logged in)
             if (isLoggedIn) ...[
               SizedBox(height: 20.h),
-              Container(
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF141720) : Colors.white,
-                  borderRadius: BorderRadius.circular(14.r),
-                  border: Border.all(
-                    color: AppColors.roadikRed.withValues(alpha: 0.3),
-                    width: 1.0,
-                  ),
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(14.r),
-                  child: ListTile(
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 16.w,
-                      vertical: 2.h,
-                    ),
-                    leading: FaIcon(
-                      FontAwesomeIcons.arrowRightFromBracket,
-                      color: AppColors.roadikRed,
-                      size: 18.sp,
-                    ),
-                    title: Text(
-                      AppStringsCatalog01.logout.tr(context),
-                      style: TextStyle(
-                        color: AppColors.roadikRed,
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      color: Colors.grey,
-                      size: 18.sp,
-                    ),
-                    onTap: _handleLogout,
-                  ),
-                ),
+              _buildDestructiveAccountTile(
+                isDark: isDark,
+                icon: FontAwesomeIcons.arrowRightFromBracket,
+                title: AppStringsCatalog01.logout.tr(context),
+                onTap: _handleLogout,
+              ),
+              SizedBox(height: 10.h),
+              _buildDestructiveAccountTile(
+                isDark: isDark,
+                icon: FontAwesomeIcons.trashCan,
+                title: Localizations.localeOf(context).languageCode == 'ar'
+                    ? 'حذف حسابي'
+                    : 'Delete My Account',
+                onTap: _handleDeleteAccount,
               ),
             ],
 

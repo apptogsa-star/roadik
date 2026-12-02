@@ -12,6 +12,9 @@ class ProfileCubit extends Cubit<ProfileState> {
 
   ProfileCubit({required this.repository}) : super(ProfileInitial());
 
+  /// Clears in-memory profile data immediately on logout / account deletion.
+  void resetSession() => emit(ProfileInitial());
+
   // Load Profile: Uses Cache first then Syncs with API
   Future<void> loadProfile() async {
     final prefs = AppPreferences();

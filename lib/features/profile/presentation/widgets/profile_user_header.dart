@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
@@ -51,14 +52,76 @@ class ProfileUserHeader extends StatelessWidget {
             border: Border.all(color: c.border, width: 1.0),
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // 1. Top Verified Status Badge Row (clean standalone row — leaves full width for Edit Profile below)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 4.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: hasBusiness
+                        ? const Color(0xFF10B981).withValues(alpha: 0.15)
+                        : (c.isDark ? AppColors.roadikYellow : AppColors.roadikRed)
+                            .withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(6.r),
+                    border: Border.all(
+                      color: hasBusiness
+                          ? const Color(0xFF10B981).withValues(alpha: 0.4)
+                          : (c.isDark
+                                  ? AppColors.roadikYellow
+                                  : AppColors.roadikRed)
+                              .withValues(alpha: 0.4),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.verified_rounded,
+                        size: 12.sp,
+                        color: hasBusiness
+                            ? const Color(0xFF10B981)
+                            : (c.isDark
+                                  ? AppColors.roadikYellow
+                                  : AppColors.roadikRed),
+                      ),
+                      SizedBox(width: 5.w),
+                      Text(
+                        hasBusiness
+                            ? 'نشاط تجاري موثق'
+                            : AppStringsCatalog06.verifiedAccount.tr(context),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: hasBusiness
+                              ? const Color(0xFF10B981)
+                              : (c.isDark
+                                    ? AppColors.roadikYellow
+                                    : AppColors.roadikRed),
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(height: 14.h),
+
+              // 2. Main Avatar and User Details Row (Full Width for Name)
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: AppColors.roadikYellow,
+                        color: c.isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                         width: 1.5,
                       ),
                     ),
@@ -69,65 +132,17 @@ class ProfileUserHeader extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                name.isNotEmpty
-                                    ? name
-                                    : AppStringsCatalog06.welcomeToRoadik.tr(
-                                        context,
-                                      ),
-                                style: TextStyle(
-                                  color: c.textPrimary,
-                                  fontSize: 15.5.sp,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 7.w,
-                                vertical: 2.h,
-                              ),
-                              decoration: BoxDecoration(
-                                color: hasBusiness
-                                    ? const Color(
-                                        0xFF10B981,
-                                      ).withValues(alpha: 0.15)
-                                    : AppColors.roadikYellow.withValues(
-                                        alpha: 0.15,
-                                      ),
-                                borderRadius: BorderRadius.circular(6.r),
-                                border: Border.all(
-                                  color: hasBusiness
-                                      ? const Color(
-                                          0xFF10B981,
-                                        ).withValues(alpha: 0.4)
-                                      : AppColors.roadikYellow.withValues(
-                                          alpha: 0.4,
-                                        ),
-                                  width: 0.8,
-                                ),
-                              ),
-                              child: Text(
-                                hasBusiness
-                                    ? 'نشاط تجاري موثق'
-                                    : AppStringsCatalog06.verifiedAccount.tr(
-                                        context,
-                                      ),
-                                style: TextStyle(
-                                  color: hasBusiness
-                                      ? const Color(0xFF10B981)
-                                      : AppColors.roadikYellow,
-                                  fontSize: 9.5.sp,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
+                        Text(
+                          name.isNotEmpty
+                              ? name
+                              : AppStringsCatalog06.welcomeToRoadik.tr(context),
+                          style: TextStyle(
+                            color: c.textPrimary,
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         if (phone.isNotEmpty) ...[
                           SizedBox(height: 3.h),
@@ -156,8 +171,66 @@ class ProfileUserHeader extends StatelessWidget {
                   ),
                 ],
               ),
+              SizedBox(height: 14.h),
+
+              // 3. Dedicated Full-Width Edit Profile Button (never clipped on any screen)
+              SizedBox(
+                width: double.infinity,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10.r),
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.editProfile),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 12.w,
+                        vertical: 9.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.isDark
+                            ? const Color(0xFF1E222D)
+                            : const Color(0xFFEFF1F4),
+                        borderRadius: BorderRadius.circular(10.r),
+                        border: Border.all(
+                          color: c.border.withValues(alpha: 0.8),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.edit_outlined,
+                            size: 14.sp,
+                            color: c.isDark
+                                ? AppColors.roadikYellow
+                                : c.iconPrimary,
+                          ),
+                          SizedBox(width: 6.w),
+                          Flexible(
+                            child: Text(
+                              AppStringsCatalog01.editProfileTitle.tr(context),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: c.isDark
+                                    ? AppColors.roadikYellow
+                                    : c.textPrimary,
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
               if (hasBusiness) ...[
-                SizedBox(height: 12.h),
+                SizedBox(height: 10.h),
                 SizedBox(
                   width: double.infinity,
                   height: 38.h,

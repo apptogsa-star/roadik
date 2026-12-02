@@ -16,7 +16,10 @@ import '../widgets/more_language_toggle.dart';
 import '../widgets/more_theme_toggle.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:roadik/core/localization/localization_cubit.dart';
+import 'package:roadik/core/navigation/app_navigator.dart';
 import 'package:roadik/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:roadik/features/auth/presentation/widgets/account_session_actions.dart';
+import 'package:roadik/features/profile/presentation/cubit/profile_cubit.dart';
 
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
@@ -43,24 +46,44 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 
   void _showLogoutSheet(BuildContext context) {
+    final AuthCubit? authCubit = () {
+      try {
+        return context.read<AuthCubit>();
+      } catch (_) {
+        return null;
+      }
+    }();
+    final ProfileCubit? profileCubit = () {
+      try {
+        return context.read<ProfileCubit>();
+      } catch (_) {
+        return null;
+      }
+    }();
+    final rootNav =
+        AppNavigator.navigatorKey.currentState ??
+        Navigator.maybeOf(context, rootNavigator: true);
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (context) => CustomConfirmationSheet(
+      builder: (sheetContext) => CustomConfirmationSheet(
         iconPath: AppAssets.logoutLogo,
-        title: AppStringsCatalog01.logout.tr(context),
-        subtitle: AppStringsCatalog09.logoutConfirmation.tr(context),
-        actionText: AppStringsCatalog01.logout.tr(context),
+        title: AppStringsCatalog01.logout.tr(sheetContext),
+        subtitle: AppStringsCatalog09.logoutConfirmation.tr(sheetContext),
+        actionText: AppStringsCatalog01.logout.tr(sheetContext),
         isDelete: true,
         onAction: () async {
-          await context.read<AuthCubit>().logout();
-          if (context.mounted) {
-            Navigator.pushNamedAndRemoveUntil(
-              context,
-              AppRoutes.login,
-              (route) => false,
-            );
-          }
+          Navigator.of(sheetContext).pop();
+          await AccountSessionActions.performSessionExit(
+            authCubit: authCubit,
+            profileCubit: profileCubit,
+            wipeAllCaches: false,
+          );
+          final nav =
+              AppNavigator.navigatorKey.currentState ??
+              (rootNav != null && rootNav.mounted ? rootNav : null);
+          nav?.pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
         },
       ),
     );

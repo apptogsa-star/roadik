@@ -6,6 +6,7 @@ import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/features/auth/presentation/widgets/account_session_actions.dart';
 
 class RoadikDrawerFooter extends StatelessWidget {
   final RoadikThemeColors colors;
@@ -15,8 +16,7 @@ class RoadikDrawerFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = colors;
-    return // 3. Compact Footer with Login / Profile Action
-    Container(
+    return Container(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: c.border, width: 1.0)),
@@ -25,64 +25,14 @@ class RoadikDrawerFooter extends StatelessWidget {
         children: [
           Expanded(
             child: InkWell(
-              onTap: () async {
-                Navigator.pop(context);
+              onTap: () {
                 if (AppPreferences().isLoggedIn) {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      backgroundColor: c.surface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16.r),
-                      ),
-                      title: Text(
-                        AppStringsCatalog01.logout.tr(context),
-                        style: TextStyle(
-                          color: c.textPrimary,
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      content: Text(
-                        AppStringsCatalog01.confirmLogout.tr(context),
-                        style: TextStyle(
-                          color: c.textSecondary,
-                          fontSize: 13.sp,
-                        ),
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child: Text(
-                            AppStringsCatalog02.cancel.tr(context),
-                            style: TextStyle(color: c.textSecondary),
-                          ),
-                        ),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.roadikRed,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8.r),
-                            ),
-                          ),
-                          onPressed: () => Navigator.pop(ctx, true),
-                          child: Text(AppStringsCatalog01.logout.tr(context)),
-                        ),
-                      ],
-                    ),
+                  AccountSessionActions.confirmAndLogout(
+                    context,
+                    closeDrawerFirst: true,
                   );
-                  if (confirmed == true && context.mounted) {
-                    await AppPreferences().clearAuthSession();
-                    if (context.mounted) {
-                      Navigator.pushNamedAndRemoveUntil(
-                        context,
-                        AppRoutes.main,
-                        (route) => false,
-                      );
-                    }
-                  }
                 } else {
+                  Navigator.pop(context);
                   Navigator.pushNamed(context, AppRoutes.login);
                 }
               },

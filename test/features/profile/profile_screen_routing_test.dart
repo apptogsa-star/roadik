@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/features/home/presentation/widgets/roadik_drawer_footer.dart';
 import 'package:roadik/features/profile/presentation/cubit/profile_cubit.dart';
 import 'package:roadik/features/profile/presentation/cubit/profile_state.dart';
 import 'package:roadik/features/profile/presentation/pages/profile_screen.dart';
@@ -27,10 +29,13 @@ class _FakeProfileCubit extends Cubit<ProfileState> implements ProfileCubit {
   }) async {}
 
   @override
+  void resetSession() => emit(ProfileInitial());
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Widget _buildProfileApp() {
+Widget _buildProfileApp({Widget? home}) {
   return ScreenUtilInit(
     designSize: const Size(375, 812),
     minTextAdapt: true,
@@ -49,8 +54,9 @@ Widget _buildProfileApp() {
             Locale('en'),
           ],
           locale: const Locale('ar'),
-          home: const ProfileScreen(),
+          home: home ?? const ProfileScreen(),
           routes: {
+            AppRoutes.login: (_) => const Scaffold(body: Text('LoginMock')),
             AppRoutes.reelPublish: (_) => const Scaffold(body: Text('LiveReelPublishMock')),
             AppRoutes.plansAndPricing: (_) => const Scaffold(body: Text('LiveBillingMock')),
             AppRoutes.planAndLimits: (_) => const Scaffold(body: Text('LiveBillingMock')),
@@ -149,4 +155,128 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('BusinessWriteMock'), findsOneWidget);
   });
+
+  testWidgets(
+    'ProfileScreen shows unclipped edit profile button on narrow screen and supports logout',
+    (WidgetTester tester) async {
+      await AppPreferences().saveToken('token_abc');
+      await AppPreferences().setLoggedIn(true);
+
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(_buildProfileApp());
+      await tester.pumpAndSettle();
+
+      // Edit Profile button sits on its own full-width row without horizontal squeeze/clipping
+      final editFinder = find.text('تعديل الملف الشخصي');
+      expect(editFinder, findsOneWidget);
+      final editBox = tester.renderObject<RenderBox>(editFinder);
+      expect(editBox.size.width, greaterThan(90));
+      expect(tester.takeException(), isNull);
+
+      // Logout & Delete My Account tiles are both visible in profile
+      final logoutFinder = find.text('تسجيل الخروج');
+      final deleteFinder = find.text('حذف حسابي');
+      await tester.scrollUntilVisible(deleteFinder, 200);
+      expect(logoutFinder, findsOneWidget);
+      expect(deleteFinder, findsOneWidget);
+      expect(
+        tester.getTopLeft(deleteFinder).dy,
+        greaterThan(tester.getTopLeft(logoutFinder).dy),
+      );
+
+      // Confirm logout clears session and routes to LoginScreen
+      await tester.tap(logoutFinder);
+      await tester.pumpAndSettle();
+      expect(find.text('هل أنت متأكد من تسجيل الخروج؟'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ElevatedButton, 'تسجيل الخروج'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('LoginMock'), findsOneWidget);
+      expect(AppPreferences().isLoggedIn, isFalse);
+      expect(AppPreferences().token, isNull);
+    },
+  );
+
+  testWidgets(
+    'ProfileScreen Delete My Account clears token and caches then routes to LoginScreen',
+    (WidgetTester tester) async {
+      await AppPreferences().saveToken('token_delete_me');
+      await AppPreferences().saveGuestToken('guest_123');
+      await AppPreferences().setString('cached_home_payload', '{"sections":[]}');
+      await AppPreferences().setString('fcm_device_token', 'fcm_123');
+      await AppPreferences().setLoggedIn(true);
+
+      await tester.pumpWidget(_buildProfileApp());
+      await tester.pumpAndSettle();
+
+      final deleteFinder = find.text('حذف حسابي');
+      await tester.scrollUntilVisible(deleteFinder, 300);
+      await tester.ensureVisible(deleteFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(deleteFinder);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'حذف حسابي'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('LoginMock'), findsOneWidget);
+      expect(AppPreferences().isLoggedIn, isFalse);
+      expect(AppPreferences().token, isNull);
+      expect(AppPreferences().guestToken, isNull);
+      expect(AppPreferences().getString('cached_home_payload'), isNull);
+      expect(AppPreferences().getString('fcm_device_token'), isNull);
+    },
+  );
+
+  testWidgets(
+    'RoadikDrawerFooter logout works cleanly even after closing Drawer',
+    (WidgetTester tester) async {
+      await AppPreferences().saveToken('token_drawer');
+      await AppPreferences().setLoggedIn(true);
+
+      final scaffoldKey = GlobalKey<ScaffoldState>();
+      await tester.pumpWidget(
+        _buildProfileApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              key: scaffoldKey,
+              drawer: Drawer(
+                child: Column(
+                  children: [
+                    const Spacer(),
+                    RoadikDrawerFooter(colors: AppColors.of(context)),
+                  ],
+                ),
+              ),
+              body: ElevatedButton(
+                onPressed: () => scaffoldKey.currentState?.openDrawer(),
+                child: const Text('OpenDrawer'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('OpenDrawer'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('تسجيل الخروج'));
+      await tester.pumpAndSettle();
+      expect(find.text('هل أنت متأكد من تسجيل الخروج؟'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'تسجيل الخروج'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('LoginMock'), findsOneWidget);
+      expect(AppPreferences().isLoggedIn, isFalse);
+      expect(AppPreferences().token, isNull);
+    },
+  );
 }

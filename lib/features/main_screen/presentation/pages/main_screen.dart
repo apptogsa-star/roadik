@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -56,9 +57,12 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> {
+class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
+  static const Duration _badgePollInterval = Duration(seconds: 15);
+
   int _selectedIndex = 0;
   late PageController _pageController;
+  Timer? _badgePollTimer;
   String? _exploreCategorySlug;
   String _exploreFocus = 'all';
   bool _exploreOpenFilters = false;
@@ -70,19 +74,52 @@ class _MainScreenState extends State<MainScreen> {
     _exploreCategorySlug = widget.initialExploreCategory;
     _exploreFocus = widget.initialExploreFocus;
     _pageController = PageController(initialPage: _selectedIndex);
+    WidgetsBinding.instance.addObserver(this);
 
     // Trigger profile load and refresh badges if logged in
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (AppPreferences().isLoggedIn) {
         context.read<ProfileCubit>().loadProfile();
-        NotificationBadgeCoordinator.instance.refresh();
-        ChatBadgeCoordinator.instance.refresh();
+        _refreshBadges();
       }
+      _startBadgePolling();
     });
+  }
+
+  void _refreshBadges() {
+    if (!AppPreferences().isLoggedIn) return;
+    NotificationBadgeCoordinator.instance.refresh();
+    ChatBadgeCoordinator.instance.refresh();
+  }
+
+  void _startBadgePolling() {
+    _badgePollTimer?.cancel();
+    _badgePollTimer = Timer.periodic(_badgePollInterval, (_) {
+      if (mounted) _refreshBadges();
+    });
+  }
+
+  void _stopBadgePolling() {
+    _badgePollTimer?.cancel();
+    _badgePollTimer = null;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshBadges();
+      _startBadgePolling();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      _stopBadgePolling();
+    }
   }
 
   @override
   void dispose() {
+    _stopBadgePolling();
+    WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     super.dispose();
   }

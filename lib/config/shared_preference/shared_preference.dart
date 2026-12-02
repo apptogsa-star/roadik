@@ -208,6 +208,21 @@ class AppPreferences {
     ]);
   }
 
+  /// Clears auth session plus guest tokens and locally cached payloads
+  /// (push token, cached home/bootstrap payloads) for local account removal.
+  Future<void> clearLocalAccountAndCaches() async {
+    await clearAuthSession();
+    await Future.wait([
+      clearGuestToken(),
+      clearExpiredGuestToken(),
+      remove('fcm_device_token'),
+      remove('cached_home_payload'),
+      remove('cached_app_settings'),
+      remove('cached_app_languages'),
+    ]);
+    await setOnboardingCompleted(true);
+  }
+
   // --- Guest Mode Methods ---
 
   Future<void> setGuestMode(bool value) async {
