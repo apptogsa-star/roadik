@@ -5,18 +5,19 @@ import '../../../../core/utils/app_colors.dart';
 class SplashBottomBar extends StatelessWidget {
   const SplashBottomBar({
     super.key,
-    required this.controller,
+    required this.progress,
     required this.bottomBarOpacity,
   });
 
-  final AnimationController controller;
+  final Animation<double> progress;
   final Animation<double> bottomBarOpacity;
 
   @override
   Widget build(BuildContext context) {
     final viewSize = MediaQuery.sizeOf(context);
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
-    final bottomOffset = bottomInset + (viewSize.height * 0.032).clamp(14.0, 32.0);
+    final bottomOffset =
+        bottomInset + (viewSize.height * 0.032).clamp(14.0, 32.0);
     final sidePadding = (viewSize.width * 0.065).clamp(16.0, 28.0);
 
     return Positioned(
@@ -24,32 +25,29 @@ class SplashBottomBar extends StatelessWidget {
       right: sidePadding,
       bottom: bottomOffset,
       child: AnimatedBuilder(
-        animation: controller,
+        animation: Listenable.merge([progress, bottomBarOpacity]),
         builder: (context, _) {
-          final percent = (controller.value * 100).toInt().clamp(0, 100);
+          final opacity = bottomBarOpacity.value.clamp(0.0, 1.0);
+          if (opacity <= 0.005) return const SizedBox.shrink();
+
+          final clampedProgress = progress.value.clamp(0.0, 1.0);
+          final percent = (1 + (clampedProgress * 99)).round().clamp(1, 100);
           final isAr = Localizations.localeOf(context).languageCode == 'ar';
-          final isReady = controller.value >= 0.88;
+          final isReady = clampedProgress >= 0.92;
 
           return Opacity(
-            opacity: bottomBarOpacity.value,
+            opacity: opacity,
             child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 12.h),
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
               decoration: BoxDecoration(
                 color: const Color(0xFF0A0C10).withValues(alpha: 0.78),
-                borderRadius: BorderRadius.circular(16.r),
+                borderRadius: BorderRadius.circular(14.r),
                 border: Border.all(
                   color: isReady
                       ? AppColors.roadikYellow.withValues(alpha: 0.45)
                       : Colors.white.withValues(alpha: 0.12),
-                  width: 1.2.w,
+                  width: 1.0,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.65),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -151,7 +149,10 @@ class SplashBottomBar extends StatelessWidget {
                     ),
                     child: FractionallySizedBox(
                       alignment: Alignment.centerLeft,
-                      widthFactor: controller.value.clamp(0.0, 1.0),
+                      widthFactor: (0.01 + clampedProgress * 0.99).clamp(
+                        0.01,
+                        1.0,
+                      ),
                       child: Container(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(

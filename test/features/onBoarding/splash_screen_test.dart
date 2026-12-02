@@ -13,7 +13,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 Widget _buildTestApp() {
   return ScreenUtilInit(
     designSize: const Size(375, 812),
-    minTextAdapt: true,
     builder: (context, child) {
       return MaterialApp(
         localizationsDelegates: const [
@@ -30,7 +29,8 @@ Widget _buildTestApp() {
         home: const SplashScreen(),
         routes: {
           AppRoutes.main: (_) => const Scaffold(body: Text('MainScreenMock')),
-          AppRoutes.onBoarding: (_) => const Scaffold(body: Text('OnBoardingMock')),
+          AppRoutes.onBoarding: (_) =>
+              const Scaffold(body: Text('OnBoardingMock')),
           AppRoutes.login: (_) => const Scaffold(body: Text('LoginMock')),
         },
       );
@@ -51,32 +51,113 @@ void main() {
     await AppPreferences().clearAuthSession();
   });
 
-  testWidgets('SplashScreen renders official brand assets and cleanly styled loading bar', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(_buildTestApp());
-    await tester.pump();
+  testWidgets(
+    'SplashScreen renders tachometer, bilingual logo, slogan, and lights on/off car layers',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(_buildTestApp());
+      await tester.pump();
 
-    // Verify footer domain/version was cleanly removed per design requirement
-    expect(find.text('GOROADIK.COM'), findsNothing);
-    expect(find.text('ROADIK v1.0'), findsNothing);
+      final assetNames = find
+          .byType(Image)
+          .evaluate()
+          .map((e) => (e.widget as Image).image)
+          .whereType<AssetImage>()
+          .map((img) => img.assetName)
+          .toSet();
 
-    // Verify Official Poster Asset
-    final imageFinders = find.byType(Image);
-    expect(imageFinders, findsWidgets);
+      expect(assetNames, contains(AppAssets.splashCarLightsOff));
+      expect(assetNames, contains(AppAssets.splashCarLightsOn));
+      expect(assetNames, contains(AppAssets.roadikEmblemWhite));
+      expect(assetNames, contains(AppAssets.roadikBilingualTextWhite));
+      expect(find.text('طريقك لعالم السيارات ... يبدأ من هنا.'), findsOneWidget);
 
-    bool hasPoster = false;
+      // Before gauge finishes, headlights layer starts off (opacity == 0)
+      final lightsOnImageFinder = find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName == AppAssets.splashCarLightsOn,
+      );
+      final wordmarkFinder = find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName ==
+                AppAssets.roadikBilingualTextWhite,
+      );
+      final initialOpacity = tester
+          .widget<Opacity>(
+            find
+                .ancestor(of: lightsOnImageFinder, matching: find.byType(Opacity))
+                .first,
+          )
+          .opacity;
+      expect(initialOpacity, equals(0.0));
 
-    for (final element in imageFinders.evaluate()) {
-      final widget = element.widget as Image;
-      if (widget.image is AssetImage) {
-        final asset = widget.image as AssetImage;
-        if (asset.assetName == AppAssets.splashPoster) {
-          hasPoster = true;
-        }
-      }
-    }
+      // Mid-sweep (~46%): wordmark is present in dim standby before headlight ignition
+      await tester.pump(const Duration(milliseconds: 900));
+      final standbyWordmarkOpacity = tester
+          .widget<Opacity>(
+            find.ancestor(of: wordmarkFinder, matching: find.byType(Opacity)).first,
+          )
+          .opacity;
+      expect(standbyWordmarkOpacity, inInclusiveRange(0.25, 0.45));
+      expect(find.text('جاري تهيئة الطريق...'), findsNothing);
 
-    expect(hasPoster, isTrue, reason: 'Must display the official Roadik splash poster image');
-  });
+      // After gauge hits 240 & headlights ignite (~1800ms): car lights & wordmark ignite together
+      await tester.pump(const Duration(milliseconds: 900));
+      final ignitedOpacity = tester
+          .widget<Opacity>(
+            find
+                .ancestor(of: lightsOnImageFinder, matching: find.byType(Opacity))
+                .first,
+          )
+          .opacity;
+      final ignitedWordmarkOpacity = tester
+          .widget<Opacity>(
+            find.ancestor(of: wordmarkFinder, matching: find.byType(Opacity)).first,
+          )
+          .opacity;
+      expect(ignitedOpacity, greaterThan(0.9));
+      expect(ignitedWordmarkOpacity, greaterThan(0.9));
+
+      // Post-ignition loading bar appears cleanly and progresses from 1% -> 100%
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('جاري تهيئة الطريق...'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('100%'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final size in [
+    const Size(320, 568),
+    const Size(320, 640),
+    const Size(360, 640),
+    const Size(375, 812),
+    const Size(412, 915),
+  ]) {
+    testWidgets(
+      'SplashScreen fits ${size.width.toInt()}x${size.height.toInt()} with single-line slogan and no overflow',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(_buildTestApp());
+        await tester.pump(const Duration(milliseconds: 2400));
+
+        final sloganText = tester.widget<Text>(
+          find.text('طريقك لعالم السيارات ... يبدأ من هنا.'),
+        );
+        expect(sloganText.maxLines, equals(1));
+        expect(sloganText.softWrap, isFalse);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 }

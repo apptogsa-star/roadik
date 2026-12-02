@@ -1,20 +1,18 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../config/routes/app_routes.dart';
 import '../../../../config/shared_preference/shared_preference.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/fcm_service.dart';
 import '../../../../core/utils/app_assets.dart';
+import '../../../../core/utils/app_colors.dart';
+import '../../../../core/utils/app_strings.dart';
 import '../../../../injection_container.dart' as di;
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../widgets/splash_bottom_bar.dart';
-
-// Preserved imports for previous animated splash (commented below):
-// import '../../../../core/localization/app_localizations.dart';
-// import '../../../../core/utils/app_colors.dart';
-// import '../../../../core/utils/app_strings.dart';
-// import '../widgets/splash_headlights.dart';
-// import '../widgets/splash_speedometer_painter.dart';
+import '../widgets/splash_speedometer_painter.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -25,36 +23,118 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _bottomBarOpacity;
+  static const Alignment _carAlignment = Alignment(0, 0.25);
 
-  // Preserved animation fields for previous animated splash:
-  // late Animation<double> _logoScale;
-  // late Animation<double> _logoOpacity;
-  // late Animation<double> _gaugeProgress;
-  // late Animation<double> _textOpacity;
-  // late Animation<Offset> _textSlide;
-  // late Animation<double> _headlightsProgress;
-  // late Animation<double> _sloganOpacity;
-  // late Animation<double> _sloganScale;
-  // late Animation<Offset> _sloganSlide;
+  late AnimationController _controller;
+  late Animation<double> _logoScale;
+  late Animation<double> _logoOpacity;
+  late Animation<double> _gaugeProgress;
+  late Animation<double> _textOpacity;
+  late Animation<Offset> _textSlide;
+  late Animation<double> _sloganOpacity;
+  late Animation<double> _sloganScale;
+  late Animation<Offset> _sloganSlide;
+  late Animation<double> _headlightsProgress;
+  late Animation<double> _bottomBarOpacity;
+  late Animation<double> _bottomBarProgress;
 
   bool _sessionCheckComplete = false;
+  bool _assetsPrecached = false;
 
   @override
   void initState() {
     super.initState();
 
+    // Phase 1 (0 -> 1800ms): Tachometer sweep + car headlights & logo ignition
+    // Phase 2 (1800 -> 2820ms): Bottom bar fades in and loads 1% -> 100% in ~1.02s
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2100),
+      duration: const Duration(milliseconds: 2820),
     );
 
-    // Bottom Loading Bar & Counter (0.10 -> 0.40 fade in)
+    // 1. Tachometer Emblem Entrance (0 -> 468ms)
+    _logoScale = Tween<double>(begin: 0.82, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.166, curve: Curves.easeOutBack),
+      ),
+    );
+    _logoOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.138, curve: Curves.easeIn),
+      ),
+    );
+
+    // 2. Tachometer Sweep 0 -> 240 (117 -> 1268ms)
+    _gaugeProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.041, 0.450, curve: Curves.easeInOutCubic),
+      ),
+    );
+
+    // 3. Bilingual Wordmark Standby Entrance (351 -> 878ms), then ignites with headlights
+    _textOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.124, 0.311, curve: Curves.easeOut),
+      ),
+    );
+    _textSlide = Tween<Offset>(
+      begin: const Offset(0, 0.20),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.124, 0.311, curve: Curves.easeOutCubic),
+      ),
+    );
+
+    // 4. Tagline Standby Entrance (546 -> 1053ms), illuminates alongside headlights
+    _sloganOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.194, 0.373, curve: Curves.easeOut),
+      ),
+    );
+    _sloganScale = Tween<double>(begin: 0.96, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.194, 0.373, curve: Curves.easeOutCubic),
+      ),
+    );
+    _sloganSlide = Tween<Offset>(
+      begin: const Offset(0, 0.24),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.194, 0.373, curve: Curves.easeOutCubic),
+      ),
+    );
+
+    // 5. Headlights + Wordmark/Slogan Ignition (1268 -> 1800ms)
+    _headlightsProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.450, 0.638, curve: Curves.easeOutCubic),
+      ),
+    );
+
+    // 6. Post-Ignition Loading Bar (1800 -> 2820ms = 1020ms):
+    // Hidden during gauge/ignition, fades in cleanly right after lights turn on,
+    // and fills 1% -> 100% smoothly without any dead delay.
     _bottomBarOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.05, 0.35, curve: Curves.easeIn),
+        curve: const Interval(0.638, 0.695, curve: Curves.easeOut),
+      ),
+    );
+    _bottomBarProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.638, 1.0, curve: Curves.easeOutCubic),
       ),
     );
 
@@ -66,6 +146,16 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.forward();
     _validateSavedSession();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_assetsPrecached) {
+      _assetsPrecached = true;
+      precacheImage(const AssetImage(AppAssets.splashCarLightsOff), context);
+      precacheImage(const AssetImage(AppAssets.splashCarLightsOn), context);
+    }
   }
 
   Future<void> _validateSavedSession() async {
@@ -88,9 +178,15 @@ class _SplashScreenState extends State<SplashScreen>
   void _navigate() {
     if (!mounted || !_sessionCheckComplete) return;
 
-    // The app always opens directly to the Home screen (AppRoutes.main)
-    Navigator.pushReplacementNamed(context, AppRoutes.main);
-    if (di.sl.isRegistered<FcmService>()) {
+    final prefs = AppPreferences();
+    final shouldShowOnboarding =
+        !prefs.isOnboardingCompleted && !prefs.isLoggedIn && !prefs.isGuest;
+    final targetRoute = shouldShowOnboarding
+        ? AppRoutes.onBoarding
+        : AppRoutes.main;
+
+    Navigator.pushReplacementNamed(context, targetRoute);
+    if (targetRoute == AppRoutes.main && di.sl.isRegistered<FcmService>()) {
       di.sl<FcmService>().openPendingNotification();
     }
   }
@@ -101,231 +197,362 @@ class _SplashScreenState extends State<SplashScreen>
     super.dispose();
   }
 
+  /// Yellow accent dash beside the splash slogan that expands only when headlights ignite.
+  Widget _buildSloganDash(double lights, {required bool fadeFromTransparent}) {
+    final dashColor = AppColors.roadikYellow.withValues(alpha: 0.95 * lights);
+    return Opacity(
+      opacity: lights.clamp(0.0, 1.0),
+      child: Container(
+        width: 18.w * lights,
+        height: 1.6,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: fadeFromTransparent
+                ? [Colors.transparent, dashColor]
+                : [dashColor, Colors.transparent],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0A0C10),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // 1. High-Resolution Poster Image (Roadik Mustang & Pyramids Sunset)
-          Image.asset(
-            AppAssets.splashPoster,
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-          ),
+      body: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final lights = _headlightsProgress.value;
+          final ignitionPulse = math.sin(lights * math.pi).clamp(0.0, 1.0);
+          final isAr = Localizations.localeOf(context).languageCode == 'ar';
 
-          // 2. Subtle Dark Gradient Vignette for Loading Bar Legibility
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 190.h,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.50),
-                      Colors.black.withValues(alpha: 0.85),
-                    ],
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              // 1. Pixel-Locked Base Car Image (Headlights OFF)
+              Image.asset(
+                AppAssets.splashCarLightsOff,
+                fit: BoxFit.cover,
+                alignment: _carAlignment,
+                width: double.infinity,
+                height: double.infinity,
+              ),
+
+              // 2. Pixel-Locked Illuminated Car Image (Headlights ON — ignites as gauge finishes)
+              Opacity(
+                opacity: lights.clamp(0.0, 1.0),
+                child: Image.asset(
+                  AppAssets.splashCarLightsOn,
+                  fit: BoxFit.cover,
+                  alignment: _carAlignment,
+                  width: double.infinity,
+                  height: double.infinity,
+                ),
+              ),
+
+              // 3. Subtle Ignition Flash Pulse across Headlight Axis
+              if (ignitionPulse > 0.01)
+                IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(0.0, 0.28),
+                        radius: 0.72,
+                        colors: [
+                          AppColors.roadikYellow.withValues(
+                            alpha: 0.16 * ignitionPulse,
+                          ),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+              // 4. Clean Top & Bottom Atmospheric Scrim (keeps gauge, text, and bar legible on any screen)
+              const IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0.0, 0.34, 0.56, 0.84, 1.0],
+                      colors: [
+                        Color(0x990A0C10),
+                        Color(0x4D0A0C10),
+                        Color(0x000A0C10),
+                        Color(0x330A0C10),
+                        Color(0xCC0A0C10),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
 
-          // 3. High-Tech Progress Bar (100% Ready)
-          SplashBottomBar(
-            controller: _controller,
-            bottomBarOpacity: _bottomBarOpacity,
-          ),
+              // 5. Responsive Upper Hero Zone: Tachometer + Bilingual Roadik Wordmark + Glowing Slogan
+              SafeArea(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final maxH = constraints.maxHeight;
+                    final maxW = constraints.maxWidth;
+                    // Occupies the upper smoky sky above the Lamborghini on all screen aspect ratios
+                    final upperZoneHeight = (maxH * 0.47).clamp(210.0, 420.0);
+                    final gaugeSize = math
+                        .min(maxW * 0.44, upperZoneHeight * 0.50)
+                        .clamp(124.0, 178.0);
+                    final innerBadgeSize = gaugeSize * 0.585;
+                    final emblemHeight = gaugeSize * 0.28;
+                    final wordmarkHeight = (upperZoneHeight * 0.14).clamp(
+                      34.0,
+                      50.0,
+                    );
 
-          /*
-          // ===================================================================
-          // PREVIOUS ANIMATED TACHOMETER & HEADLIGHTS SPLASH (COMMENTED OUT AS REQUESTED)
-          // ===================================================================
-          Center(
-            child: AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) {
-                final isAr =
-                    Localizations.localeOf(context).languageCode == 'ar';
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Automotive Tachometer Emblem
-                    Transform.scale(
-                      scale: _logoScale.value,
-                      child: Opacity(
-                        opacity: _logoOpacity.value,
-                        child: SizedBox(
-                          width: 176.r,
-                          height: 176.r,
-                          child: Stack(
+                    return Align(
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        height: upperZoneHeight,
+                        width: maxW,
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            top: (maxH * 0.03).clamp(10.0, 28.0),
+                            left: 20.w,
+                            right: 20.w,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
                             alignment: Alignment.center,
-                            children: [
-                              CustomPaint(
-                                size: Size(176.r, 176.r),
-                                painter: SpeedometerArcPainter(
-                                  progress: _gaugeProgress.value,
-                                ),
-                              ),
-                              Container(
-                                width: 104.r,
-                                height: 104.r,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: const Color(0xFF161920),
-                                  border: Border.all(
-                                    color: AppColors.primary.withValues(
-                                      alpha: 0.5,
-                                    ),
-                                    width: 2.0.w,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.primary.withValues(
-                                        alpha: 0.30,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // Automotive Tachometer Emblem
+                                Transform.scale(
+                                  scale: _logoScale.value,
+                                  child: Opacity(
+                                    opacity: _logoOpacity.value,
+                                    child: SizedBox(
+                                      width: gaugeSize,
+                                      height: gaugeSize,
+                                      child: Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          CustomPaint(
+                                            size: Size(gaugeSize, gaugeSize),
+                                            painter: SpeedometerArcPainter(
+                                              progress: _gaugeProgress.value,
+                                            ),
+                                          ),
+                                          Container(
+                                            width: innerBadgeSize,
+                                            height: innerBadgeSize,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: const Color(0xFF161920),
+                                              border: Border.all(
+                                                color: Color.lerp(
+                                                  AppColors.primary.withValues(
+                                                    alpha: 0.55,
+                                                  ),
+                                                  AppColors.roadikYellow
+                                                      .withValues(alpha: 0.75),
+                                                  lights,
+                                                )!,
+                                                width: 2.0,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Color.lerp(
+                                                    AppColors.primary
+                                                        .withValues(
+                                                          alpha: 0.30,
+                                                        ),
+                                                    AppColors.roadikYellow
+                                                        .withValues(
+                                                          alpha: 0.32,
+                                                        ),
+                                                    lights,
+                                                  )!,
+                                                  blurRadius: 18,
+                                                  spreadRadius: 1,
+                                                ),
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.8),
+                                                  blurRadius: 10,
+                                                  offset: const Offset(0, 4),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Center(
+                                              child: Image.asset(
+                                                AppAssets.roadikEmblemWhite,
+                                                height: emblemHeight,
+                                                fit: BoxFit.contain,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      blurRadius: 20,
-                                      spreadRadius: 1,
                                     ),
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.8,
-                                      ),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: Center(
-                                  child: Image.asset(
-                                    AppAssets.roadikEmblemWhite,
-                                    height: 50.r,
-                                    fit: BoxFit.contain,
                                   ),
                                 ),
-                              ),
-                            ],
+                                SizedBox(height: 14.h),
+
+                                // Bilingual Wordmark + Tagline (standby dim until headlights ignite)
+                                SlideTransition(
+                                  position: _textSlide,
+                                  child: Opacity(
+                                    opacity:
+                                        _textOpacity.value *
+                                        (0.34 + 0.66 * lights),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            boxShadow: lights > 0.05
+                                                ? [
+                                                    BoxShadow(
+                                                      color: AppColors
+                                                          .roadikYellow
+                                                          .withValues(
+                                                            alpha:
+                                                                0.24 * lights,
+                                                          ),
+                                                      blurRadius: 24,
+                                                      spreadRadius: 2,
+                                                    ),
+                                                  ]
+                                                : null,
+                                          ),
+                                          child: Image.asset(
+                                            AppAssets.roadikBilingualTextWhite,
+                                            height: wordmarkHeight,
+                                            fit: BoxFit.contain,
+                                            color: Color.lerp(
+                                              const Color(0xFF64748B),
+                                              Colors.white,
+                                              lights,
+                                            ),
+                                            colorBlendMode: BlendMode.modulate,
+                                          ),
+                                        ),
+                                        SizedBox(height: 10.h),
+                                        Transform.scale(
+                                          scale: _sloganScale.value,
+                                          child: Opacity(
+                                            opacity:
+                                                _sloganOpacity.value *
+                                                (0.42 + 0.58 * lights),
+                                            child: SlideTransition(
+                                              position: _sloganSlide,
+                                              child: ConstrainedBox(
+                                                constraints: BoxConstraints(
+                                                  maxWidth:
+                                                      (maxW - 36.w).clamp(
+                                                        180.0,
+                                                        600.0,
+                                                      ),
+                                                ),
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      _buildSloganDash(
+                                                        lights,
+                                                        fadeFromTransparent:
+                                                            true,
+                                                      ),
+                                                      Padding(
+                                                        padding:
+                                                            EdgeInsets.symmetric(
+                                                              horizontal: 8.w,
+                                                            ),
+                                                        child: Text(
+                                                          AppStringsCatalog11
+                                                              .splashSloganStartsHere
+                                                              .tr(context),
+                                                          maxLines: 1,
+                                                          softWrap: false,
+                                                          textAlign:
+                                                              TextAlign.center,
+                                                          style: TextStyle(
+                                                            fontSize:
+                                                                (maxW < 360
+                                                                        ? 11.2
+                                                                        : 12.0)
+                                                                    .sp,
+                                                            color: Color.lerp(
+                                                              const Color(
+                                                                0xFF64748B,
+                                                              ),
+                                                              Colors.white,
+                                                              lights,
+                                                            ),
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                            letterSpacing: isAr
+                                                                ? 0.0
+                                                                : 0.35,
+                                                            shadows: [
+                                                              Shadow(
+                                                                color: AppColors
+                                                                    .roadikYellow
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.65 *
+                                                                          lights,
+                                                                    ),
+                                                                blurRadius: 14,
+                                                              ),
+                                                              const Shadow(
+                                                                color: Colors
+                                                                    .black87,
+                                                                blurRadius: 6,
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      _buildSloganDash(
+                                                        lights,
+                                                        fadeFromTransparent:
+                                                            false,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    SizedBox(height: 32.h),
-                    SlideTransition(
-                      position: _textSlide,
-                      child: FadeTransition(
-                        opacity: _textOpacity,
-                        child: Column(
-                          children: [
-                            Image.asset(
-                              AppAssets.roadikBilingualTextWhite,
-                              height: 48.h,
-                              fit: BoxFit.contain,
-                            ),
-                            SizedBox(height: 16.h),
-                            Transform.scale(
-                              scale: _sloganScale.value,
-                              child: Opacity(
-                                opacity: _sloganOpacity.value,
-                                child: SlideTransition(
-                                  position: _sloganSlide,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Container(
-                                        width: 16.w,
-                                        height: 1.2.h,
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            colors: [
-                                              Colors.transparent,
-                                              AppColors.roadikYellow.withValues(
-                                                alpha:
-                                                    0.7 *
-                                                    _headlightsProgress.value,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                      Padding(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 8.w,
-                                        ),
-                                        child: Text(
-                                          AppStringsCatalog02
-                                              .roadikCompanionTagline
-                                              .tr(context),
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            fontSize: 13.sp,
-                                            color: Color.lerp(
-                                              const Color(0xFF94A3B8),
-                                              const Color(0xFFF8FAFC),
-                                              _headlightsProgress.value,
-                                            ),
-                                            fontWeight: FontWeight.w600,
-                                            letterSpacing: isAr ? 0.0 : 0.5,
-                                            shadows: [
-                                              Shadow(
-                                                color: AppColors.roadikYellow
-                                                    .withValues(
-                                                      alpha:
-                                                          0.4 *
-                                                          _headlightsProgress
-                                                              .value,
-                                                    ),
-                                                blurRadius: 10,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                      Container(
-                                        width: 16.w,
-                                        height: 1.2.h,
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            colors: [
-                                              AppColors.roadikYellow.withValues(
-                                                alpha:
-                                                    0.7 *
-                                                    _headlightsProgress.value,
-                                              ),
-                                              Colors.transparent,
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(height: 20.h),
-                            CarHeadlightsWidget(
-                              headlightsIntensity: _headlightsProgress.value,
-                              speedProgress: _gaugeProgress.value,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-          */
-        ],
+                    );
+                  },
+                ),
+              ),
+
+              // 6. Post-Ignition Bottom Loading Bar (1% -> 100% after car lights up)
+              SplashBottomBar(
+                progress: _bottomBarProgress,
+                bottomBarOpacity: _bottomBarOpacity,
+              ),
+            ],
+          );
+        },
       ),
     );
   }
