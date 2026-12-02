@@ -221,8 +221,8 @@ class HomeHeroTopBar extends StatelessWidget {
                         builder: (context, count, _) {
                           if (count <= 0) return const SizedBox.shrink();
                           return Positioned(
-                            left: -6.w,
-                            top: -6.h,
+                            right: -5.w,
+                            top: -4.h,
                             child: Container(
                               padding: EdgeInsets.symmetric(
                                 horizontal: 4.w,
