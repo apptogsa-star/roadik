@@ -115,12 +115,22 @@ void main() {
       expect(ignitedOpacity, greaterThan(0.9));
       expect(ignitedWordmarkOpacity, greaterThan(0.9));
 
-      // Post-ignition loading bar appears cleanly (~1900ms) and is still counting (not 100%)
-      await tester.pump(const Duration(milliseconds: 375));
+      // Post-ignition bar starts on its own fresh Ticker right after Stage 1 completes
+      // (deliver the post-frame callback that starts _barController + first ticker frame).
+      await tester.pump();
+      await tester.pump();
+
+      // Advance smoothly through intermediate progress checkpoints (never jumps 0 -> 100%)
+      await tester.pump(const Duration(milliseconds: 250));
       expect(find.text('جاري تهيئة الطريق...'), findsOneWidget);
+      expect(find.text('25%'), findsOneWidget);
       expect(find.text('100%'), findsNothing);
 
-      // Hits 100% at exact completion (2300ms) and navigates immediately on next frame
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('60%'), findsOneWidget);
+      expect(find.text('100%'), findsNothing);
+
+      // Hits 100% at exact completion (1000ms bar) and navigates immediately on next frame
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('100%'), findsOneWidget);
       await tester.pumpAndSettle();
@@ -149,13 +159,17 @@ void main() {
         await tester.pumpWidget(_buildTestApp());
         await tester.pump();
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 1950));
+        await tester.pump(const Duration(milliseconds: 1525));
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
 
         final sloganText = tester.widget<Text>(
           find.text('طريقك لعالم السيارات ... يبدأ من هنا.'),
         );
         expect(sloganText.maxLines, equals(1));
         expect(sloganText.softWrap, isFalse);
+        expect(find.text('جاري تهيئة الطريق...'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

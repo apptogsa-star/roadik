@@ -26,10 +26,11 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const Alignment _carAlignment = Alignment(0, 0.25);
 
   late final AnimationController _controller;
+  late final AnimationController _barController;
   late final Animation<double> _logoScale;
   late final Animation<double> _logoOpacity;
   late final Animation<double> _gaugeProgress;
@@ -52,27 +53,35 @@ class _SplashScreenState extends State<SplashScreen>
   void initState() {
     super.initState();
 
-    // Locked-60fps 2.30s sequence (starts after Frame 1 paints via post-frame callback):
-    // - 0 -> 120ms: Startup settle so all 4 splash textures decode cleanly (zero stutter)
-    // - 120 -> 1081ms (961ms): Constant-speed linear tachometer sweep (0 -> 240)
-    // - 1081 -> 1520ms (439ms): Smooth, noticeable headlight + wordmark ignition (easeInOutQuad)
-    // - 1530 -> 2300ms (770ms): Minimal linear 1% -> 100% bar; navigates right at 100%
+    // Two-stage locked-60fps sequence:
+    // Stage 1 (_controller, 1520ms):
+    //   - 0 -> 120ms: Startup settle so all 4 splash textures decode cleanly
+    //   - 120 -> 1081ms (961ms): Constant-speed linear tachometer sweep (0 -> 240)
+    //   - 1081 -> 1520ms (439ms): Smooth headlight + wordmark ignition (easeInOutQuad)
+    // Stage 2 (_barController, 1000ms):
+    //   - Starts cleanly on its own fresh Ticker AFTER Stage 1 finishes so any
+    //     cold-start or GPU warmup hitch never eats into the bar's wall-clock
+    //     budget or makes it jump 0% -> 100% in an instant.
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2300),
+      duration: const Duration(milliseconds: 1520),
+    );
+    _barController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
     );
 
     // 1. Tachometer Emblem Entrance (0 -> 360ms)
     _logoScale = Tween<double>(begin: 0.82, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.0, 0.157, curve: Curves.easeOutBack),
+        curve: const Interval(0.0, 0.237, curve: Curves.easeOutBack),
       ),
     );
     _logoOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.0, 0.130, curve: Curves.easeIn),
+        curve: const Interval(0.0, 0.197, curve: Curves.easeIn),
       ),
     );
 
@@ -80,7 +89,7 @@ class _SplashScreenState extends State<SplashScreen>
     _gaugeProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.052, 0.470, curve: Curves.linear),
+        curve: const Interval(0.079, 0.711, curve: Curves.linear),
       ),
     );
     _speedometerPainter = SpeedometerArcPainter(progress: _gaugeProgress);
@@ -89,7 +98,7 @@ class _SplashScreenState extends State<SplashScreen>
     _textOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.126, 0.317, curve: Curves.easeOut),
+        curve: const Interval(0.191, 0.480, curve: Curves.easeOut),
       ),
     );
     _textSlide = Tween<Offset>(
@@ -98,7 +107,7 @@ class _SplashScreenState extends State<SplashScreen>
     ).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.126, 0.317, curve: Curves.easeOutCubic),
+        curve: const Interval(0.191, 0.480, curve: Curves.easeOutCubic),
       ),
     );
 
@@ -106,13 +115,13 @@ class _SplashScreenState extends State<SplashScreen>
     _sloganOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.187, 0.378, curve: Curves.easeOut),
+        curve: const Interval(0.283, 0.572, curve: Curves.easeOut),
       ),
     );
     _sloganScale = Tween<double>(begin: 0.96, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.187, 0.378, curve: Curves.easeOutCubic),
+        curve: const Interval(0.283, 0.572, curve: Curves.easeOutCubic),
       ),
     );
     _sloganSlide = Tween<Offset>(
@@ -121,7 +130,7 @@ class _SplashScreenState extends State<SplashScreen>
     ).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.187, 0.378, curve: Curves.easeOutCubic),
+        curve: const Interval(0.283, 0.572, curve: Curves.easeOutCubic),
       ),
     );
 
@@ -130,29 +139,39 @@ class _SplashScreenState extends State<SplashScreen>
     _headlightsProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.470, 0.661, curve: Curves.easeInOutQuad),
+        curve: const Interval(0.711, 1.0, curve: Curves.easeInOutQuad),
       ),
     );
 
-    // 6. Post-Ignition Minimal Loading Bar (1530 -> 2300ms = 770ms):
-    // Reaches full 100% cleanly before navigating on the next frame.
+    // 6. Dedicated Post-Ignition Minimal Loading Bar (1000ms on its own fresh Ticker):
+    // Smooth 160ms fade-in + uniform linear 1% -> 100% progress.
     _bottomBarOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.665, 0.717, curve: Curves.easeOut),
+        parent: _barController,
+        curve: const Interval(0.0, 0.16, curve: Curves.easeOut),
       ),
     );
-    _bottomBarProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.665, 1.0, curve: Curves.linear),
-      ),
-    );
+    _bottomBarProgress = _barController;
 
     _wordmarkListenable = Listenable.merge([_textOpacity, _headlightsProgress]);
     _sloganListenable = Listenable.merge([_sloganOpacity, _headlightsProgress]);
 
     _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed &&
+          mounted &&
+          !_barController.isAnimating &&
+          !_barController.isCompleted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted &&
+              !_barController.isAnimating &&
+              !_barController.isCompleted) {
+            _barController.forward();
+          }
+        });
+      }
+    });
+
+    _barController.addStatusListener((status) {
       if (status == AnimationStatus.completed && !_navigated) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _navigate();
@@ -228,6 +247,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
+    _barController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -524,26 +544,14 @@ class _SplashScreenState extends State<SplashScreen>
                                                       ? 0.0
                                                       : 0.35,
                                                   shadows: [
-                                                    if (lights > 0.02)
-                                                      Shadow(
-                                                        color: AppColors
-                                                            .roadikYellow
-                                                            .withValues(
-                                                              alpha:
-                                                                  0.45 *
-                                                                  lights *
-                                                                  sloganAlpha,
-                                                            ),
-                                                        blurRadius: 8,
-                                                      ),
                                                     Shadow(
                                                       color: Colors.black
                                                           .withValues(
                                                             alpha:
-                                                                0.87 *
+                                                                0.75 *
                                                                 sloganAlpha,
                                                           ),
-                                                      blurRadius: 6,
+                                                      offset: const Offset(0, 1),
                                                     ),
                                                   ],
                                                 ),

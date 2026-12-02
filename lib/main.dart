@@ -69,7 +69,7 @@ void main() async {
   // the splash animation completes so the speedometer & headlights render at a
   // locked 60fps. SplashScreen triggers these immediately upon navigation; this
   // timer is a safety fallback if the app enters via a non-splash route.
-  Future<void>.delayed(const Duration(milliseconds: 2800), () async {
+  Future<void>.delayed(const Duration(milliseconds: 5000), () async {
     AppBootstrapService.instance.triggerRemoteRefresh();
     unawaited(ReelThumbnailService.instance.warmUp());
     if (Firebase.apps.isNotEmpty && di.sl.isRegistered<FcmService>()) {
@@ -107,6 +107,7 @@ class MyApp extends StatelessWidget {
                 builder: (context, locale) {
                   return MaterialApp(
                     navigatorKey: AppNavigator.navigatorKey,
+                    navigatorObservers: [AppNavigator.routeObserver],
                     title:
                         AppBootstrapService.instance.settings.appName.isNotEmpty
                         ? AppBootstrapService.instance.settings.appName
