@@ -24,6 +24,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'dart:async';
 import 'core/network/fcm_service.dart';
 import 'features/merchant_flow/presentation/cubit/merchant_demo_cubit.dart';
+import 'features/reels/services/reel_thumbnail_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,6 +50,7 @@ void main() async {
     AppPreferences.init(),
     initializeDateFormatting('ar', null),
   ]);
+  unawaited(ReelThumbnailService.instance.warmUp());
   await AppBootstrapService.instance.load();
   try {
     final googleSignInSettings =
@@ -64,8 +66,10 @@ void main() async {
 
   runApp(const MyApp());
   if (Firebase.apps.isNotEmpty) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(di.sl<FcmService>().initialize());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final fcm = di.sl<FcmService>();
+      await fcm.initialize();
+      await fcm.printDeviceToken();
     });
   }
 }

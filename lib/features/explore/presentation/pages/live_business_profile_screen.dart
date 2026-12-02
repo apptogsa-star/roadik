@@ -19,6 +19,7 @@ import 'package:roadik/features/merchant_flow/business_write/business_write_api.
     hide BusinessBranch;
 import 'package:roadik/features/reels/data/feed_api.dart';
 import 'package:roadik/features/reels/domain/reel_report.dart';
+import 'package:roadik/features/reels/presentation/widgets/reel_grid_card_components.dart';
 import 'package:roadik/features/reels/presentation/widgets/reel_report_sheet.dart';
 import 'package:roadik/features/reels/presentation/pages/reels_screen.dart';
 import 'package:roadik/injection_container.dart';
@@ -396,7 +397,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
             children: [
               Icon(
                 following ? Icons.check_rounded : Icons.add_rounded,
-                size: 13.sp,
+                size: 14.sp,
                 color: fg,
               ),
               SizedBox(width: 4.w),
@@ -404,10 +405,11 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                 (following
                         ? AppStringsCatalog07.followingStatus
                         : AppStringsCatalog07.followAction)
-                    .tr(context),
+                    .tr(context)
+                    .replaceFirst(RegExp(r'^[+✓]\s*'), ''),
                 style: TextStyle(
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 11.5.sp,
+                  fontWeight: FontWeight.w700,
                   color: fg,
                 ),
               ),
@@ -598,36 +600,42 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(height: 6.h),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10.w,
+                  runSpacing: 8.h,
                   children: [
-                    Flexible(
-                      child: Text(
-                        business.name,
-                        style: TextStyle(
-                          fontSize: 17.5.sp,
-                          fontWeight: FontWeight.w800,
-                          color: textPrimary,
-                          height: 1.25,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            business.name,
+                            style: TextStyle(
+                              fontSize: 17.5.sp,
+                              fontWeight: FontWeight.w800,
+                              color: textPrimary,
+                              height: 1.25,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (business.verified) ...[
+                          SizedBox(width: 6.w),
+                          RoadikVerifiedBadge(size: 18.r),
+                        ],
+                      ],
                     ),
-                    if (business.verified) ...[
-                      SizedBox(width: 8.w),
-                      RoadikVerifiedBadge(size: 18.r),
-                    ],
+                    if (business.showFollow)
+                      _buildFollowButton(
+                        business: business,
+                        isDark: isDark,
+                        accentColor: accentColor,
+                        accentContrast: accentContrast,
+                        cardBorder: cardBorder,
+                      ),
                   ],
                 ),
-                if (business.showFollow) ...[
-                  SizedBox(height: 6.h),
-                  _buildFollowButton(
-                    business: business,
-                    isDark: isDark,
-                    accentColor: accentColor,
-                    accentContrast: accentContrast,
-                    cardBorder: cardBorder,
-                  ),
-                ],
                 if (business.tagline?.isNotEmpty == true ||
                     business.businessType?.isNotEmpty == true) ...[
                   SizedBox(height: 6.h),
@@ -891,107 +899,28 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
-        crossAxisSpacing: 8.w,
-        mainAxisSpacing: 8.h,
-        childAspectRatio: 0.70,
+        crossAxisSpacing: 6.w,
+        mainAxisSpacing: 6.h,
+        childAspectRatio: 0.65,
       ),
       itemCount: reels.length,
       itemBuilder: (context, index) {
         final reel = reels[index];
-        return GestureDetector(
+        final title = (reel.vehicleHeadline?.trim().isNotEmpty ?? false)
+            ? reel.vehicleHeadline!.trim()
+            : reel.caption;
+        return ExploreStyleReelGridCard(
+          posterUrl: reel.posterUrl,
+          slug: reel.slug,
+          videoUrl: reel.videoUrl,
+          businessLogoUrl: business.logoUrl ?? reel.sellerAvatarUrl,
+          title: title,
+          metricIcon: Icons.play_arrow_rounded,
+          metricLabel: reel.viewsCount > 0 ? _formatCount(reel.viewsCount) : '0',
+          intent: reel.intent,
+          categoryText: reel.categoryName,
+          isSold: reel.isSold,
           onTap: () => _openReelsFeed(business, initialIndex: index),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12.r),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                reel.posterUrl.isNotEmpty
-                    ? Image.network(
-                        reel.posterUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: const Color(0xFF1E222D),
-                          child: Icon(
-                            Icons.play_circle_outline_rounded,
-                            color: Colors.white38,
-                            size: 28.sp,
-                          ),
-                        ),
-                      )
-                    : Container(
-                        color: const Color(0xFF1E222D),
-                        child: Icon(
-                          Icons.play_circle_outline_rounded,
-                          color: Colors.white38,
-                          size: 28.sp,
-                        ),
-                      ),
-                Positioned.fill(
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Colors.black54],
-                        stops: [0.5, 1.0],
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  bottom: 6.h,
-                  left: 6.w,
-                  right: 6.w,
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.play_circle_filled_rounded,
-                        color: Colors.white,
-                        size: 14.sp,
-                      ),
-                      SizedBox(width: 3.w),
-                      Flexible(
-                        child: Text(
-                          reel.viewsCount > 0
-                              ? _formatCount(reel.viewsCount)
-                              : '',
-                          style: TextStyle(
-                            fontSize: 10.5.sp,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (reel.isSold)
-                  Positioned(
-                    top: 6.h,
-                    right: 6.w,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 6.w,
-                        vertical: 2.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.roadikRed,
-                        borderRadius: BorderRadius.circular(4.r),
-                      ),
-                      child: Text(
-                        'مُباع',
-                        style: TextStyle(
-                          fontSize: 9.sp,
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
         );
       },
     );
