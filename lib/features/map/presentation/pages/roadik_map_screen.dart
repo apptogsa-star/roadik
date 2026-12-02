@@ -14,6 +14,7 @@ import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/features/explore/domain/explore_filtering.dart';
+import 'package:roadik/features/map/domain/map_discovery_camera.dart';
 import 'package:roadik/features/map/domain/repositories/map_branches_repository.dart';
 import 'package:roadik/injection_container.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -28,6 +29,8 @@ class RoadikMapScreen extends StatefulWidget {
   final String? initialVehicleMake;
   final String? initialVehicleModel;
   final MapBranchesRepository? mapRepository;
+  final bool initialNear;
+  final int nearRequestNonce;
 
   const RoadikMapScreen({
     super.key,
@@ -37,6 +40,8 @@ class RoadikMapScreen extends StatefulWidget {
     this.initialVehicleMake,
     this.initialVehicleModel,
     this.mapRepository,
+    this.initialNear = false,
+    this.nearRequestNonce = 0,
   });
 
   @override
@@ -77,6 +82,7 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
   void initState() {
     super.initState();
     _initMapbox();
+    _onlyNear = widget.initialNear;
     if (widget.initialCategory != null && widget.initialCategory!.isNotEmpty) {
       _selectedCategory = widget.initialCategory!;
     }
@@ -85,7 +91,30 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadBranches();
+      if (widget.initialNear) {
+        _activateInitialNearbyMode();
+      }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant RoadikMapScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialNear &&
+        (!oldWidget.initialNear ||
+            widget.nearRequestNonce != oldWidget.nearRequestNonce)) {
+      _activateInitialNearbyMode();
+    }
+  }
+
+  Future<void> _activateInitialNearbyMode() async {
+    _updateMapState(() => _onlyNear = true);
+    await _locateUser();
+    if (!mounted) return;
+    if (_userPosition == null) {
+      _updateMapState(() => _onlyNear = false);
+    }
+    await _updateMapboxAnnotations();
   }
 
   @override
@@ -414,6 +443,87 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
     } catch (_) {}
   }
 
+  Future<void> _enableUserLocationPuck({
+    bool checkPermissionFirst = false,
+  }) async {
+    final map = _mapboxMap;
+    if (map == null) return;
+
+    try {
+      if (checkPermissionFirst) {
+        final permission = await Geolocator.checkPermission();
+        if (permission != LocationPermission.always &&
+            permission != LocationPermission.whileInUse) {
+          return;
+        }
+      }
+
+      await map.location.updateSettings(
+        mapbox.LocationComponentSettings(
+          enabled: true,
+          pulsingEnabled: true,
+          pulsingColor: 0xFF2563EB,
+          showAccuracyRing: true,
+        ),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _focusDiscoveryCamera(
+    Position pos, {
+    bool animate = true,
+  }) async {
+    final map = _mapboxMap;
+    if (map == null) return;
+
+    final userCenter = mapbox.Point(
+      coordinates: mapbox.Position(pos.longitude, pos.latitude),
+    );
+    mapbox.CameraOptions camera = mapbox.CameraOptions(
+      center: userCenter,
+      zoom: MapDiscoveryCamera.defaultDiscoveryZoom,
+    );
+
+    final targets = MapDiscoveryCamera.selectNearbyTargets(
+      userLat: pos.latitude,
+      userLng: pos.longitude,
+      places: _filteredPlaces,
+    );
+
+    if (targets.length > 1) {
+      try {
+        final fitted = await map.cameraForCoordinatesPadding(
+          targets
+              .map(
+                (t) => mapbox.Point(
+                  coordinates: mapbox.Position(t.longitude, t.latitude),
+                ),
+              )
+              .toList(),
+          mapbox.CameraOptions(),
+          mapbox.MbxEdgeInsets(top: 150, left: 48, bottom: 165, right: 48),
+          MapDiscoveryCamera.maxDiscoveryZoom,
+          null,
+        );
+        camera = mapbox.CameraOptions(
+          center: fitted.center ?? userCenter,
+          zoom: MapDiscoveryCamera.clampDiscoveryZoom(fitted.zoom),
+        );
+      } catch (_) {
+        // Fallback to neighborhood discovery zoom centered on the user.
+      }
+    }
+
+    if (animate) {
+      await map.flyTo(
+        camera,
+        mapbox.MapAnimationOptions(duration: 850),
+      );
+    } else {
+      await map.setCamera(camera);
+    }
+  }
+
   Future<void> _locateUser() async {
     _updateMapState(() {
       _isLoadingLocation = true;
@@ -464,16 +574,8 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
         _updateMapState(() => _userPosition = pos);
       }
 
-      if (_mapboxMap != null) {
-        _mapboxMap?.setCamera(
-          mapbox.CameraOptions(
-            center: mapbox.Point(
-              coordinates: mapbox.Position(pos.longitude, pos.latitude),
-            ),
-            zoom: 15.0,
-          ),
-        );
-      }
+      await _enableUserLocationPuck();
+      await _focusDiscoveryCamera(pos);
 
       if (mounted) {
         AppToast.showSuccess(
@@ -511,18 +613,9 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
               );
             } catch (_) {}
             _updateMapboxAnnotations();
+            _enableUserLocationPuck(checkPermissionFirst: true);
             if (_userPosition != null) {
-              map.setCamera(
-                mapbox.CameraOptions(
-                  center: mapbox.Point(
-                    coordinates: mapbox.Position(
-                      _userPosition!.longitude,
-                      _userPosition!.latitude,
-                    ),
-                  ),
-                  zoom: 15.0,
-                ),
-              );
+              _focusDiscoveryCamera(_userPosition!, animate: false);
             }
           },
           cameraOptions: mapbox.CameraOptions(
@@ -568,14 +661,6 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                           color: const Color(0xFF2563EB),
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 2.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(
-                                0xFF2563EB,
-                              ).withValues(alpha: 0.5),
-                              blurRadius: 8,
-                            ),
-                          ],
                         ),
                       ),
                     ),
@@ -622,14 +707,6 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                               color: isSelected ? Colors.white : Colors.white,
                               width: isSelected ? 2.5 : 1.5,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: (place['color'] as Color).withValues(
-                                  alpha: 0.5,
-                                ),
-                                blurRadius: isSelected ? 12 : 6,
-                              ),
-                            ],
                           ),
                           child: Icon(
                             place['icon'],
@@ -688,17 +765,21 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                           SizedBox(
                             width: 16.r,
                             height: 16.r,
-                            child: const CircularProgressIndicator(
+                            child: CircularProgressIndicator(
                               strokeWidth: 2.2,
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                AppColors.roadikYellow,
+                                isDark
+                                    ? AppColors.roadikYellow
+                                    : AppColors.roadikRed,
                               ),
                             ),
                           ),
                           SizedBox(width: 8.w),
                           Icon(
                             Icons.map_rounded,
-                            color: AppColors.roadikYellow,
+                            color: isDark
+                                ? AppColors.roadikYellow
+                                : AppColors.roadikRed,
                             size: 16.sp,
                           ),
                           SizedBox(width: 6.w),
@@ -793,9 +874,11 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
               ? SizedBox(
                   width: 18.r,
                   height: 18.r,
-                  child: const CircularProgressIndicator(
+                  child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppColors.roadikYellow,
+                    color: c.isDark
+                        ? AppColors.roadikYellow
+                        : AppColors.roadikRed,
                   ),
                 )
               : (customChild ??
@@ -867,7 +950,9 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                           ? FontWeight.bold
                           : FontWeight.w500,
                       color: isSelected
-                          ? AppColors.roadikYellow
+                          ? (c.isDark
+                              ? AppColors.roadikYellow
+                              : AppColors.roadikRed)
                           : c.textPrimary,
                     ),
                   ),
@@ -1190,13 +1275,6 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
               decoration: BoxDecoration(
                 color: AppColors.roadikRed,
                 borderRadius: BorderRadius.circular(20.r),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.roadikRed.withValues(alpha: 0.35),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

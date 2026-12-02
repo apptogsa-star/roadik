@@ -19,6 +19,8 @@ class NotificationFilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeCol = isDark ? AppColors.secondary : AppColors.primary;
+    final activeFg = isDark ? Colors.black : Colors.white;
     return GestureDetector(
       key: Key('notification_filter_$filter'),
       onTap: onTap,
@@ -27,23 +29,14 @@ class NotificationFilterPill extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 7.h),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.roadikYellow
+              ? activeCol
               : (isDark ? const Color(0xFF1E222D) : const Color(0xFFF0F2F5)),
           borderRadius: BorderRadius.circular(20.r),
           border: Border.all(
             color: isSelected
-                ? AppColors.roadikYellow
+                ? activeCol
                 : (isDark ? const Color(0xFF2C3242) : Colors.transparent),
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: AppColors.roadikYellow.withValues(alpha: 0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
         ),
         child: Text(
           label,
@@ -51,7 +44,7 @@ class NotificationFilterPill extends StatelessWidget {
             fontSize: 11.5.sp,
             fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
             color: isSelected
-                ? Colors.black
+                ? activeFg
                 : (isDark ? Colors.white70 : Colors.black87),
           ),
         ),

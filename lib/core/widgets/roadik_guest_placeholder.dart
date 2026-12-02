@@ -29,7 +29,7 @@ class RoadikGuestPlaceholder extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Glowing circular icon badge
+            // Circular icon badge
             Container(
               width: 80.r,
               height: 80.r,
@@ -40,13 +40,6 @@ class RoadikGuestPlaceholder extends StatelessWidget {
                   color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35),
                   width: 1.5,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
-                    blurRadius: 20,
-                    spreadRadius: 2,
-                  ),
-                ],
               ),
               child: Center(
                 child: Icon(
@@ -89,7 +82,7 @@ class RoadikGuestPlaceholder extends StatelessWidget {
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: isDark ? Colors.black : Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14.r),
@@ -106,6 +99,7 @@ class RoadikGuestPlaceholder extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.black : Colors.white,
                   ),
                 ),
               ),

@@ -138,17 +138,6 @@ class CategoryHeader extends StatelessWidget {
                                   ? AppColors.primary
                                   : Colors.white,
                               borderRadius: BorderRadius.circular(20),
-                              boxShadow: isSelected
-                                  ? [
-                                      BoxShadow(
-                                        color: AppColors.primary.withValues(
-                                          alpha: 0.3,
-                                        ),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ]
-                                  : null,
                             ),
                             child: Text(
                               item.title,

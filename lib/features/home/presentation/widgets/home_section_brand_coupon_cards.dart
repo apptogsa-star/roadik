@@ -152,15 +152,6 @@ class _HomeSectionCouponCardState extends State<HomeSectionCouponCard> {
                 : theme.dividerColor.withValues(alpha: 0.08),
             width: _isCopied ? 1.5 : 1,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: _isCopied
-                  ? Colors.green.withValues(alpha: 0.05)
-                  : Colors.black.withValues(alpha: 0.02),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

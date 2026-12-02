@@ -12,28 +12,23 @@ class StartBusinessBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final isDark = c.isDark;
+    final activeCol = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+    final activeFg = isDark ? Colors.black : Colors.white;
 
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
               ? [const Color(0xFF1E222D), const Color(0xFF161922)]
-              : [const Color(0xFFFFFBEB), const Color(0xFFFEF3C7)],
+              : [const Color(0xFFFFF5F5), const Color(0xFFFEE2E2)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: AppColors.roadikYellow.withValues(alpha: isDark ? 0.35 : 0.6),
+          color: activeCol.withValues(alpha: isDark ? 0.35 : 0.5),
           width: 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.roadikYellow.withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -53,19 +48,17 @@ class StartBusinessBanner extends StatelessWidget {
                       width: 36.r,
                       height: 36.r,
                       decoration: BoxDecoration(
-                        color: AppColors.roadikYellow.withValues(alpha: 0.18),
+                        color: activeCol.withValues(alpha: 0.18),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: AppColors.roadikYellow,
+                          color: activeCol,
                           width: 1.2,
                         ),
                       ),
                       child: Center(
                         child: FaIcon(
                           FontAwesomeIcons.store,
-                          color: isDark
-                              ? AppColors.roadikYellow
-                              : const Color(0xFFB45309),
+                          color: activeCol,
                           size: 15.sp,
                         ),
                       ),
@@ -96,13 +89,13 @@ class StartBusinessBanner extends StatelessWidget {
                                   vertical: 1.5.h,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.roadikYellow,
+                                  color: activeCol,
                                   borderRadius: BorderRadius.circular(4.r),
                                 ),
                                 child: Text(
                                   'شريك',
                                   style: TextStyle(
-                                    color: Colors.black,
+                                    color: activeFg,
                                     fontSize: 8.5.sp,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -130,33 +123,20 @@ class StartBusinessBanner extends StatelessWidget {
                   alignment: AlignmentDirectional.centerEnd,
                   child: Container(
                     padding: EdgeInsets.symmetric(
-                      horizontal: 10.w,
-                      vertical: 5.h,
+                      horizontal: 12.w,
+                      vertical: 6.h,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.roadikYellow,
+                      color: activeCol,
                       borderRadius: BorderRadius.circular(8.r),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'إنشاء الملف التجاري',
-                          style: TextStyle(
-                            color: Colors.black,
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(width: 4.w),
-                        Icon(
-                          Directionality.of(context) == TextDirection.rtl
-                              ? Icons.chevron_left_rounded
-                              : Icons.chevron_right_rounded,
-                          size: 16.sp,
-                          color: Colors.black,
-                        ),
-                      ],
+                    child: Text(
+                      'إنشاء الملف التجاري',
+                      style: TextStyle(
+                        color: activeFg,
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),

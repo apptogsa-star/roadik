@@ -14,10 +14,15 @@ class SplashBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final viewSize = MediaQuery.sizeOf(context);
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    final bottomOffset = bottomInset + (viewSize.height * 0.032).clamp(14.0, 32.0);
+    final sidePadding = (viewSize.width * 0.065).clamp(16.0, 28.0);
+
     return Positioned(
-      left: 28.w,
-      right: 28.w,
-      bottom: 44.h,
+      left: sidePadding,
+      right: sidePadding,
+      bottom: bottomOffset,
       child: AnimatedBuilder(
         animation: controller,
         builder: (context, _) {
@@ -44,12 +49,6 @@ class SplashBottomBar extends StatelessWidget {
                     blurRadius: 20,
                     offset: const Offset(0, 8),
                   ),
-                  if (isReady)
-                    BoxShadow(
-                      color: AppColors.roadikYellow.withValues(alpha: 0.25),
-                      blurRadius: 16,
-                      spreadRadius: 1,
-                    ),
                 ],
               ),
               child: Column(
@@ -59,47 +58,55 @@ class SplashBottomBar extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 20.r,
-                            height: 20.r,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: isReady
-                                  ? AppColors.roadikYellow.withValues(
-                                      alpha: 0.20,
-                                    )
-                                  : Colors.white.withValues(alpha: 0.08),
+                      Flexible(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 20.r,
+                              height: 20.r,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isReady
+                                    ? AppColors.roadikYellow.withValues(
+                                        alpha: 0.20,
+                                      )
+                                    : Colors.white.withValues(alpha: 0.08),
+                              ),
+                              child: Icon(
+                                isReady
+                                    ? Icons.check_circle_rounded
+                                    : Icons.bolt_rounded,
+                                size: 13.r,
+                                color: isReady
+                                    ? AppColors.roadikYellow
+                                    : const Color(0xFFE2E8F0),
+                              ),
                             ),
-                            child: Icon(
-                              isReady
-                                  ? Icons.check_circle_rounded
-                                  : Icons.bolt_rounded,
-                              size: 13.r,
-                              color: isReady
-                                  ? AppColors.roadikYellow
-                                  : const Color(0xFFE2E8F0),
+                            SizedBox(width: 8.w),
+                            Flexible(
+                              child: Text(
+                                isReady
+                                    ? (isAr ? 'جاهز للانطلاق' : 'SYSTEM READY')
+                                    : (isAr
+                                          ? 'جاري تهيئة الطريق...'
+                                          : 'STARTING ENGINE...'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5.sp,
+                                  color: isReady
+                                      ? AppColors.roadikYellow
+                                      : const Color(0xFFF1F5F9),
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
                             ),
-                          ),
-                          SizedBox(width: 8.w),
-                          Text(
-                            isReady
-                                ? (isAr ? 'جاهز للانطلاق' : 'SYSTEM READY')
-                                : (isAr
-                                      ? 'جاري تهيئة الطريق...'
-                                      : 'STARTING ENGINE...'),
-                            style: TextStyle(
-                              fontSize: 11.5.sp,
-                              color: isReady
-                                  ? AppColors.roadikYellow
-                                  : const Color(0xFFF1F5F9),
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      SizedBox(width: 8.w),
                       Container(
                         padding: EdgeInsets.symmetric(
                           horizontal: 8.w,
@@ -154,15 +161,6 @@ class SplashBottomBar extends StatelessWidget {
                             ],
                           ),
                           borderRadius: BorderRadius.circular(4.r),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.secondary.withValues(
-                                alpha: isReady ? 0.6 : 0.35,
-                              ),
-                              blurRadius: isReady ? 10 : 6,
-                              spreadRadius: 1,
-                            ),
-                          ],
                         ),
                       ),
                     ),

@@ -251,27 +251,6 @@ class _BusinessWriteScreenState extends State<BusinessWriteScreen> {
                   : (isDark ? const Color(0xFF262C3A) : Colors.grey.shade300),
               width: 0.8,
             ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color:
-                          (isDark
-                                  ? AppColors.roadikYellow
-                                  : AppColors.roadikRed)
-                              .withValues(alpha: 0.28),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(
-                        alpha: isDark ? 0.2 : 0.04,
-                      ),
-                      blurRadius: 2,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -320,13 +299,17 @@ extension _BusinessWriteScreenUi1 on _BusinessWriteScreenState {
     final state = _state;
     final c = AppColors.of(context);
     final isDark = c.isDark;
+    final hasBusiness = (state?.profile != null) ||
+        (_state == null && AppPreferences().hasBusinessProfile);
 
     return Scaffold(
       backgroundColor: isDark
           ? const Color(0xFF0D1017)
           : const Color(0xFFF8F9FB),
       appBar: MainAppbar(
-        title: AppStringsCatalog08.businessManagement.tr(context),
+        title: hasBusiness
+            ? AppStringsCatalog08.businessManagement.tr(context)
+            : AppStringsCatalog08.createBusiness.tr(context),
         showBottomBorder: true,
       ),
       body: _loading && state == null
@@ -413,7 +396,7 @@ extension _BusinessWriteScreenUi1 on _BusinessWriteScreenState {
                             key: const ValueKey('business-publish'),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Theme.of(context).colorScheme.primary,
-                              foregroundColor: Colors.white,
+                              foregroundColor: Theme.of(context).colorScheme.onPrimary,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14.r),
                               ),
@@ -674,7 +657,7 @@ extension _BusinessWriteScreenUi3 on _BusinessWriteScreenState {
               color: isDark ? const Color(0xFF1E222D) : const Color(0xFFEFF1F4),
               borderRadius: BorderRadius.circular(11.r),
               border: Border.all(
-                color: AppColors.roadikYellow.withValues(alpha: 0.5),
+                color: (isDark ? AppColors.roadikYellow : AppColors.roadikRed).withValues(alpha: 0.5),
                 width: 1.2,
               ),
             ),
@@ -686,7 +669,7 @@ extension _BusinessWriteScreenUi3 on _BusinessWriteScreenState {
                     errorBuilder: (_, __, ___) => Center(
                       child: FaIcon(
                         FontAwesomeIcons.store,
-                        color: AppColors.roadikYellow,
+                        color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                         size: 20.sp,
                       ),
                     ),
@@ -694,7 +677,7 @@ extension _BusinessWriteScreenUi3 on _BusinessWriteScreenState {
                 : Center(
                     child: FaIcon(
                       FontAwesomeIcons.store,
-                      color: AppColors.roadikYellow,
+                      color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                       size: 20.sp,
                     ),
                   ),
@@ -1027,7 +1010,7 @@ extension _BusinessWriteScreenUi5 on _BusinessWriteScreenState {
                     color:
                         (branch.isPrimary
                                 ? const Color(0xFF10B981)
-                                : AppColors.roadikYellow)
+                                : (isDark ? AppColors.roadikYellow : AppColors.roadikRed))
                             .withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10.r),
                   ),
@@ -1038,7 +1021,7 @@ extension _BusinessWriteScreenUi5 on _BusinessWriteScreenState {
                           : Icons.storefront_rounded,
                       color: branch.isPrimary
                           ? const Color(0xFF10B981)
-                          : AppColors.roadikYellow,
+                          : (isDark ? AppColors.roadikYellow : AppColors.roadikRed),
                       size: 20.sp,
                     ),
                   ),

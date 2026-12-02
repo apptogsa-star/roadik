@@ -10,6 +10,14 @@ class CustomDropdownState<T> extends FormFieldState<T> {
   @override
   CustomDropdown<T> get widget => super.widget as CustomDropdown<T>;
 
+  @override
+  void didUpdateWidget(covariant CustomDropdown<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialValue != widget.initialValue) {
+      setValue(widget.initialValue);
+    }
+  }
+
   RoadikDropdownItem<T>? get _selectedItem {
     final curVal = value;
     if (curVal == null) return null;
@@ -41,9 +49,8 @@ class CustomDropdownState<T> extends FormFieldState<T> {
       ),
     );
 
-    if (mounted) {
-      setState(() => _isOpen = false);
-    }
+    if (!mounted) return;
+    setState(() => _isOpen = false);
 
     if (result != null) {
       if (result != value) {
@@ -122,17 +129,6 @@ class CustomDropdownState<T> extends FormFieldState<T> {
                           : (widget.borderColor ?? defaultBorder)),
                 width: (_isOpen || hasError) ? 1.5 : 1.0,
               ),
-              boxShadow: _isOpen
-                  ? [
-                      BoxShadow(
-                        color: activeBorder.withValues(
-                          alpha: isDark ? 0.2 : 0.1,
-                        ),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
-                  : null,
             ),
             child: Row(
               children: [
