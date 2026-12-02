@@ -56,6 +56,8 @@ void main() {
     (WidgetTester tester) async {
       await tester.pumpWidget(_buildTestApp());
       await tester.pump();
+      // Deliver the first ticker frame after SplashScreen's post-frame forward().
+      await tester.pump();
 
       final assetNames = find
           .byType(Image)
@@ -86,47 +88,39 @@ void main() {
                 AppAssets.roadikBilingualTextWhite,
       );
       final initialOpacity = tester
-          .widget<Opacity>(
-            find
-                .ancestor(of: lightsOnImageFinder, matching: find.byType(Opacity))
-                .first,
-          )
-          .opacity;
+          .widget<Image>(lightsOnImageFinder)
+          .opacity!
+          .value;
       expect(initialOpacity, equals(0.0));
 
       // Mid-sweep (~750ms): wordmark is present in dim standby before headlight ignition
       await tester.pump(const Duration(milliseconds: 750));
       final standbyWordmarkOpacity = tester
-          .widget<Opacity>(
-            find.ancestor(of: wordmarkFinder, matching: find.byType(Opacity)).first,
-          )
-          .opacity;
+          .widget<Image>(wordmarkFinder)
+          .opacity!
+          .value;
       expect(standbyWordmarkOpacity, inInclusiveRange(0.25, 0.45));
       expect(find.text('جاري تهيئة الطريق...'), findsNothing);
 
-      // After gauge finishes & headlights ignite (~1430ms): car lights & wordmark ignite together
-      await tester.pump(const Duration(milliseconds: 680));
+      // After gauge finishes & headlights ignite (~1525ms): car lights & wordmark ignite together
+      await tester.pump(const Duration(milliseconds: 775));
       final ignitedOpacity = tester
-          .widget<Opacity>(
-            find
-                .ancestor(of: lightsOnImageFinder, matching: find.byType(Opacity))
-                .first,
-          )
-          .opacity;
+          .widget<Image>(lightsOnImageFinder)
+          .opacity!
+          .value;
       final ignitedWordmarkOpacity = tester
-          .widget<Opacity>(
-            find.ancestor(of: wordmarkFinder, matching: find.byType(Opacity)).first,
-          )
-          .opacity;
+          .widget<Image>(wordmarkFinder)
+          .opacity!
+          .value;
       expect(ignitedOpacity, greaterThan(0.9));
       expect(ignitedWordmarkOpacity, greaterThan(0.9));
 
-      // Post-ignition loading bar appears cleanly (~1800ms) and is still counting (not 100%)
-      await tester.pump(const Duration(milliseconds: 370));
+      // Post-ignition loading bar appears cleanly (~1900ms) and is still counting (not 100%)
+      await tester.pump(const Duration(milliseconds: 375));
       expect(find.text('جاري تهيئة الطريق...'), findsOneWidget);
       expect(find.text('100%'), findsNothing);
 
-      // Hits 100% at exact completion (2200ms) and navigates immediately on next frame
+      // Hits 100% at exact completion (2300ms) and navigates immediately on next frame
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('100%'), findsOneWidget);
       await tester.pumpAndSettle();
@@ -153,7 +147,9 @@ void main() {
         });
 
         await tester.pumpWidget(_buildTestApp());
-        await tester.pump(const Duration(milliseconds: 1850));
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 1950));
 
         final sloganText = tester.widget<Text>(
           find.text('طريقك لعالم السيارات ... يبدأ من هنا.'),

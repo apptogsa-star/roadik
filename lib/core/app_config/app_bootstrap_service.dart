@@ -28,17 +28,34 @@ class AppBootstrapService {
   );
   List<AppLanguage> languages = const [];
   HomePayload? homePayload;
+  bool _remoteRefreshStarted = false;
+  bool _deferredRefreshPending = false;
 
-  Future<void> load() async {
+  Future<void> load({bool deferRemoteRefresh = false}) async {
     await _loadCachedValues();
 
-    // Refresh remote bootstrap asynchronously in background so SplashScreen displays immediately
-    unawaited(_refreshFromApi());
+    // Refresh remote bootstrap asynchronously in background so SplashScreen displays immediately.
+    // Callers may defer the remote refresh until Splash finishes so JSON parsing & disk writes
+    // never interrupt the 60fps launch animation.
+    if (deferRemoteRefresh) {
+      _deferredRefreshPending = true;
+    } else {
+      triggerRemoteRefresh(force: true);
+    }
 
     if (AppPreferences().getString('locale_code') == null) {
       final fallbackCode = defaultLanguageCode;
       await AppPreferences().setString('locale_code', fallbackCode);
     }
+  }
+
+  /// Triggers a deferred background remote bootstrap refresh once per launch.
+  void triggerRemoteRefresh({bool force = false}) {
+    if (_remoteRefreshStarted) return;
+    if (!force && !_deferredRefreshPending) return;
+    _remoteRefreshStarted = true;
+    _deferredRefreshPending = false;
+    unawaited(_refreshFromApi());
   }
 
   Future<void> _loadCachedValues() async {

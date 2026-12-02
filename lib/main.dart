@@ -50,8 +50,7 @@ void main() async {
     AppPreferences.init(),
     initializeDateFormatting('ar', null),
   ]);
-  unawaited(ReelThumbnailService.instance.warmUp());
-  await AppBootstrapService.instance.load();
+  await AppBootstrapService.instance.load(deferRemoteRefresh: true);
   try {
     final googleSignInSettings =
         AppBootstrapService.instance.settings.integrations.googleSignIn;
@@ -65,13 +64,19 @@ void main() async {
   }
 
   runApp(const MyApp());
-  if (Firebase.apps.isNotEmpty) {
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
+  // Defer non-critical background startup work (bootstrap API refresh, reel
+  // thumbnail cache indexing, and FCM/notification-channel setup) until after
+  // the splash animation completes so the speedometer & headlights render at a
+  // locked 60fps. SplashScreen triggers these immediately upon navigation; this
+  // timer is a safety fallback if the app enters via a non-splash route.
+  Future<void>.delayed(const Duration(milliseconds: 2800), () async {
+    AppBootstrapService.instance.triggerRemoteRefresh();
+    unawaited(ReelThumbnailService.instance.warmUp());
+    if (Firebase.apps.isNotEmpty && di.sl.isRegistered<FcmService>()) {
       final fcm = di.sl<FcmService>();
       await fcm.initialize();
-      await fcm.printDeviceToken();
-    });
-  }
+    }
+  });
 }
 
 class MyApp extends StatelessWidget {

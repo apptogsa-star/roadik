@@ -26,9 +26,10 @@ class SplashBottomBar extends StatelessWidget {
       left: sidePadding,
       right: sidePadding,
       bottom: bottomOffset,
-      child: AnimatedBuilder(
-        animation: Listenable.merge([progress, bottomBarOpacity]),
-        builder: (context, _) {
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([progress, bottomBarOpacity]),
+          builder: (context, _) {
           final opacity = bottomBarOpacity.value.clamp(0.0, 1.0);
           if (opacity <= 0.005) return const SizedBox.shrink();
 
@@ -115,6 +116,7 @@ class SplashBottomBar extends StatelessWidget {
             ),
           );
         },
+      ),
       ),
     );
   }
