@@ -308,7 +308,7 @@ Widget _buildTopHeader() {
                     ? AlignmentDirectional.centerEnd
                     : AlignmentDirectional.centerStart,
                 child: Transform.translate(
-                  offset: Offset(0, -4.h),
+                  offset: Offset(0, -3.h),
                   child: Image.asset(
                     'assets/images/branding/roadik_logo_yellow.png',
                     height: 26.h,
