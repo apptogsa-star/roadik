@@ -39,7 +39,7 @@ class HomeSectionVehicleMakes extends StatelessWidget {
         HomeSectionHeading(section: section),
         if (section.subtitle.isNotEmpty) SizedBox(height: 6.h),
         body,
-        AppSizes.h(16),
+        AppSizes.h(6),
       ],
     );
   }
@@ -49,7 +49,7 @@ class HomeSectionVehicleMakes extends StatelessWidget {
     final textColor = isDark ? Colors.white : AppColors.textPrimaryLight;
 
     return SizedBox(
-      height: 108.h,
+      height: 92.h,
       child: ListView.separated(
         padding: EdgeInsets.symmetric(horizontal: 16.w),
         scrollDirection: Axis.horizontal,

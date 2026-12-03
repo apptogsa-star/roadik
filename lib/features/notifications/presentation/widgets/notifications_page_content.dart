@@ -95,7 +95,7 @@ class NotificationsPageContent extends StatelessWidget {
                 : notifications.isEmpty
                 ? const NotificationsEmptyState()
                 : RefreshIndicator(
-                    color: AppColors.roadikYellow,
+                    color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                     backgroundColor: isDark
                         ? const Color(0xFF1E222D)
                         : Colors.white,
@@ -170,7 +170,9 @@ class _NotificationsAppBar extends StatelessWidget
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Text(
-              '$unreadCount جديدة',
+              Localizations.localeOf(context).languageCode == 'ar'
+                  ? '$unreadCount جديدة'
+                  : '$unreadCount new',
               style: TextStyle(
                 fontSize: 10.sp,
                 color: Colors.white,
@@ -184,8 +186,10 @@ class _NotificationsAppBar extends StatelessWidget
     actions: [
       IconButton(
         key: const Key('notification_preferences_btn'),
-        icon: _AppBarActionIcon(isDark: isDark, icon: Icons.tune_rounded),
-        tooltip: 'تفضيلات الإشعارات',
+        icon: _AppBarActionIcon(isDark: isDark, icon: Icons.settings_outlined),
+        tooltip: Localizations.localeOf(context).languageCode == 'ar'
+            ? 'إعدادات الإشعارات'
+            : 'Notification Settings',
         onPressed: onPreferences,
       ),
       PopupMenuButton<String>(
@@ -208,13 +212,19 @@ class _NotificationsAppBar extends StatelessWidget
             value: 'read_all',
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.done_all_rounded,
                   size: 18,
-                  color: AppColors.roadikYellow,
+                  color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                 ),
                 SizedBox(width: 10.w),
-                Text(AppStringsCatalog07.markAllAsReadTooltip.tr(context)),
+                Flexible(
+                  child: Text(
+                    AppStringsCatalog07.markAllAsReadTooltip.tr(context),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
           ),
@@ -228,7 +238,15 @@ class _NotificationsAppBar extends StatelessWidget
                   color: isDark ? Colors.white70 : Colors.black87,
                 ),
                 SizedBox(width: 10.w),
-                const Text('تحديث القائمة'),
+                Flexible(
+                  child: Text(
+                    Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'تحديث القائمة'
+                        : 'Refresh list',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
           ),

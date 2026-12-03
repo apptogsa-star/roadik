@@ -8,6 +8,8 @@ import 'package:roadik/features/home/data/repositories/home_repository.dart';
 import 'package:roadik/features/products/domain/repositories/product_repository.dart';
 import 'package:roadik/features/categories/domain/repositories/category_repository.dart';
 import 'package:roadik/features/home/data/models/banners_model.dart';
+import 'package:roadik/core/app_config/models/home_contract.dart';
+import 'package:roadik/features/reels/services/reel_thumbnail_service.dart';
 import 'home_location_service.dart';
 import 'home_state.dart';
 
@@ -17,7 +19,21 @@ class HomeCubit extends Cubit<HomeState> {
   final CategoryRepository categoryRepository;
   final HomeLocationService _locationService;
 
+  String? _loadedLocaleCode;
+
   HomeLocationService get locationService => _locationService;
+  String? get loadedLocaleCode => _loadedLocaleCode;
+
+  void invalidateForLocaleChange() {
+    _loadedLocaleCode = null;
+    emit(
+      state.copyWith(
+        clearHomePayload: true,
+        isLoadingCategories: true,
+        clearHomeError: true,
+      ),
+    );
+  }
 
   void emitFilterState(HomeState next) => emit(next);
 
@@ -29,15 +45,36 @@ class HomeCubit extends Cubit<HomeState> {
   }) : _locationService = locationService ?? const HomeLocationService(),
        super(HomeState.initial());
 
+  void _prefetchHomeReels(HomePayload? payload) {
+    if (payload == null || payload.sections.isEmpty) return;
+    var locale = 'ar';
+    try {
+      locale = AppBootstrapService.instance.preferredLocaleCode;
+    } catch (_) {}
+    unawaited(
+      ReelThumbnailService.instance.prefetchHomeReels(
+        payload.sections,
+        locale: locale,
+      ),
+    );
+  }
+
   Future<void> initializeHome() async {
-    final cachedPayload = AppBootstrapService.instance.homePayload;
+    final targetLocale = AppBootstrapService.instance.preferredLocaleCode;
+    final localeChanged =
+        _loadedLocaleCode != null && _loadedLocaleCode != targetLocale;
+    final cachedPayload = localeChanged
+        ? null
+        : AppBootstrapService.instance.homePayload;
     emit(
       state.copyWith(
         isLoadingCategories: true,
         homePayload: cachedPayload,
+        clearHomePayload: localeChanged || cachedPayload == null,
         clearHomeError: true,
       ),
     );
+    _prefetchHomeReels(cachedPayload);
 
     final position = await _locationService.getLastKnownLocationIfAllowed();
     final homeResult = await repository.getHomeData(
@@ -50,6 +87,7 @@ class HomeCubit extends Cubit<HomeState> {
         state.copyWith(isLoadingCategories: false, homeError: failure.message),
       ),
       (homeData) {
+        _loadedLocaleCode = targetLocale;
         emit(
           state.copyWith(
             categories: homeData.categories,
@@ -60,6 +98,7 @@ class HomeCubit extends Cubit<HomeState> {
             isLoadingCategories: false,
           ),
         );
+        _prefetchHomeReels(homeData.payload);
       },
     );
 

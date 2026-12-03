@@ -95,6 +95,7 @@ class HomeState extends Equatable {
     DateTime? timestamp,
     ProductFilterMeta? filterMeta,
     HomePayload? homePayload,
+    bool clearHomePayload = false,
     String? homeError,
     bool clearHomeError = false,
     Category? selectedCategory,
@@ -119,7 +120,7 @@ class HomeState extends Equatable {
       isLoading: isLoading ?? this.isLoading,
       timestamp: timestamp ?? this.timestamp,
       filterMeta: filterMeta ?? this.filterMeta,
-      homePayload: homePayload ?? this.homePayload,
+      homePayload: clearHomePayload ? null : (homePayload ?? this.homePayload),
       homeError: clearHomeError ? null : (homeError ?? this.homeError),
       selectedCategory: clearSelectedCategory
           ? null

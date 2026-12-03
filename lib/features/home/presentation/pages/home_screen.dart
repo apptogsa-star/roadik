@@ -1,4 +1,5 @@
 import 'package:roadik/config/routes/app_routes.dart';
+import 'package:roadik/core/navigation/app_navigator.dart';
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/utils/app_strings.dart';
@@ -11,6 +12,7 @@ import 'package:roadik/features/home/presentation/widgets/banners.dart';
 import 'package:roadik/features/home/presentation/widgets/emergency_quick_dial_sheet.dart';
 import 'package:roadik/features/home/presentation/widgets/explore_car_brands_section.dart';
 import 'package:roadik/features/home/presentation/widgets/header.dart';
+import 'package:roadik/features/chat/presentation/chat_badge_coordinator.dart';
 import 'package:roadik/features/notifications/presentation/notification_badge_coordinator.dart';
 import 'package:roadik/features/home/presentation/widgets/home_dynamic_section.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_categories_grid.dart';
@@ -23,16 +25,21 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final bool isActive;
+
+  const HomeScreen({super.key, this.isActive = true});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, RouteAware {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ScrollController _scrollController = ScrollController();
+  String? _lastLocaleCode;
+  bool _pendingLocaleRefresh = false;
+  ModalRoute<dynamic>? _observedRoute;
 
   @override
   bool get wantKeepAlive => true;
@@ -41,15 +48,96 @@ class _HomeScreenState extends State<HomeScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final cubit = context.read<HomeCubit>();
       if (cubit.state.categories.isEmpty) {
         cubit.initializeHome();
       }
       context.read<ProfileCubit>().loadProfile();
       NotificationBadgeCoordinator.instance.refresh();
+      ChatBadgeCoordinator.instance.refresh();
     });
 
     _scrollController.addListener(_onLoading);
+  }
+
+  bool get _isVisibleHome {
+    final route = ModalRoute.of(context);
+    return (route == null || route.isCurrent) && widget.isActive;
+  }
+
+  void _reloadHomeData() {
+    _pendingLocaleRefresh = false;
+    final cubit = context.read<HomeCubit>();
+    cubit.initializeHome();
+    try {
+      context.read<ProfileCubit>().loadProfile();
+    } catch (_) {}
+    NotificationBadgeCoordinator.instance.refresh();
+    ChatBadgeCoordinator.instance.refresh();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != _observedRoute) {
+      if (_observedRoute != null) {
+        AppNavigator.routeObserver.unsubscribe(this);
+      }
+      _observedRoute = route;
+      if (route != null) {
+        AppNavigator.routeObserver.subscribe(this, route);
+      }
+    }
+
+    final localeCode = Localizations.localeOf(context).languageCode;
+    final cubit = context.read<HomeCubit>();
+    final localeChanged =
+        (_lastLocaleCode != null && _lastLocaleCode != localeCode) ||
+        (cubit.loadedLocaleCode != null && cubit.loadedLocaleCode != localeCode);
+    _lastLocaleCode = localeCode;
+
+    if (localeChanged) {
+      _pendingLocaleRefresh = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        context.read<HomeCubit>().invalidateForLocaleChange();
+        if (_isVisibleHome) {
+          _reloadHomeData();
+        }
+      });
+    } else if (_pendingLocaleRefresh && _isVisibleHome) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _pendingLocaleRefresh && _isVisibleHome) {
+          _reloadHomeData();
+        }
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive && _pendingLocaleRefresh) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _pendingLocaleRefresh && _isVisibleHome) {
+          _reloadHomeData();
+        }
+      });
+    }
+  }
+
+  @override
+  void didPopNext() {
+    if (!mounted) return;
+    final localeCode = Localizations.localeOf(context).languageCode;
+    final cubit = context.read<HomeCubit>();
+    if (_pendingLocaleRefresh ||
+        (cubit.loadedLocaleCode != null &&
+            cubit.loadedLocaleCode != localeCode)) {
+      _reloadHomeData();
+    }
   }
 
   void _onLoading() {
@@ -63,11 +151,13 @@ class _HomeScreenState extends State<HomeScreen>
 
   Future<void> _onRefresh() async {
     NotificationBadgeCoordinator.instance.refresh();
+    ChatBadgeCoordinator.instance.refresh();
     await context.read<HomeCubit>().initializeHome();
   }
 
   @override
   void dispose() {
+    AppNavigator.routeObserver.unsubscribe(this);
     _scrollController.dispose();
     super.dispose();
   }
@@ -215,7 +305,7 @@ class _HomeScreenState extends State<HomeScreen>
 
                           // 2. Official "استكشف عربيتك" Brand Logos (Horizontal Scroll)
                           const ExploreCarBrandsSection(),
-                          AppSizes.h(16),
+                          AppSizes.h(6),
 
                           // 3. Official "أحدث الريلز"
                           const RoadikReelsHorizontalFeed(),
@@ -246,7 +336,7 @@ class _HomeScreenState extends State<HomeScreen>
                               products: state.featuredProducts,
                             ),
                           ],
-                          AppSizes.h(16),
+                          AppSizes.h(8),
                           if (state.isLoading && state.page > 1)
                             Padding(
                               padding: EdgeInsets.all(16.r),
@@ -255,12 +345,12 @@ class _HomeScreenState extends State<HomeScreen>
                               ),
                             )
                           else
-                            AppSizes.h(20),
+                            AppSizes.h(8),
                         ]),
                       );
                     },
                   ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 80)),
+                  SliverToBoxAdapter(child: SizedBox(height: 24.h)),
                 ],
               ),
             ),

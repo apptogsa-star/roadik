@@ -28,6 +28,7 @@ class ReelsScreen extends StatefulWidget {
   final String? initialReelSlug;
   final FeedQuery? initialFilters;
   final int deepLinkNonce;
+  final bool isActive;
 
   const ReelsScreen({
     super.key,
@@ -36,6 +37,7 @@ class ReelsScreen extends StatefulWidget {
     this.initialReelSlug,
     this.initialFilters,
     this.deepLinkNonce = 0,
+    this.isActive = true,
   });
 
   static List<ReelVideoItem> get defaultReels {
@@ -141,6 +143,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
         ),
       );
       if (!mounted || page.tab != _tab) return;
+      ReelThumbnailService.instance.seedFromFeedReels(page.items);
       final seen = _items.map((item) => item.slug).toSet();
       setState(() {
         _items = [
@@ -304,10 +307,13 @@ Widget _buildTopHeader() {
                 alignment: Navigator.of(context).canPop()
                     ? AlignmentDirectional.centerEnd
                     : AlignmentDirectional.centerStart,
-                child: Image.asset(
-                  'assets/images/branding/roadik_logo_yellow.png',
-                  height: 26.h,
-                  fit: BoxFit.contain,
+                child: Transform.translate(
+                  offset: Offset(0, -4.h),
+                  child: Image.asset(
+                    'assets/images/branding/roadik_logo_yellow.png',
+                    height: 26.h,
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
 
@@ -458,6 +464,7 @@ Widget _buildReelsPage(BuildContext context) {
               ),
               reels: items,
               initialIndex: startIndex < 0 ? 0 : startIndex,
+              isActive: widget.isActive,
               onSocialAction: _handleSocialAction,
               onPageChanged: (index) {
                 if (index >= items.length - 3) _loadMore();

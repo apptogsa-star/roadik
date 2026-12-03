@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
@@ -15,8 +16,12 @@ class LocalizationCubit extends Cubit<Locale> {
     emit(Locale(languageCode));
   }
 
-  void changeLanguage(String languageCode) async {
-    await AppPreferences().setString(_localeKey, languageCode);
-    emit(Locale(languageCode));
+  Future<void> changeLanguage(String languageCode) async {
+    final normalized = languageCode.trim().toLowerCase();
+    if (normalized.isEmpty) return;
+    await AppPreferences().setString(_localeKey, normalized);
+    AppBootstrapService.instance.clearHomeCacheForLocaleChange();
+    unawaited(AppBootstrapService.instance.refreshForLocale());
+    emit(Locale(normalized));
   }
 }

@@ -16,13 +16,12 @@ class HomeSectionHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (section.title.isEmpty && section.viewAllLabel.isEmpty) {
+    if (section.title.isEmpty &&
+        section.subtitle.isEmpty &&
+        section.viewAllLabel.isEmpty) {
       return const SizedBox.shrink();
     }
-    final rawViewAll = section.data['view_all'];
-    final viewAll = rawViewAll is Map
-        ? Map<String, dynamic>.from(rawViewAll)
-        : null;
+    final viewAll = section.viewAll;
     final isCategories =
         section.type == 'category_chips' ||
         section.type == 'categories' ||
@@ -44,12 +43,16 @@ class HomeSectionHeading extends StatelessWidget {
       title: section.title,
       subtitle: section.subtitle,
       accentColor: accentColor,
-      actionLabel: section.viewAllLabel.isNotEmpty
-          ? section.viewAllLabel
-          : AppStringsCatalog07.seeAll.tr(context),
+      actionLabel: section.type == 'vehicle_makes'
+          ? AppStringsCatalog07.seeAll.tr(context)
+          : (section.viewAllLabel.isNotEmpty
+                ? section.viewAllLabel
+                : AppStringsCatalog07.seeAll.tr(context)),
       onActionPressed: () {
         final switcher = MainTabSwitcher.of(context);
-        if (isCategories) {
+        if (viewAll != null && viewAll['type']?.toString() == 'screen') {
+          handleHomeDeepLink(context, viewAll);
+        } else if (isCategories) {
           if (switcher != null) {
             switcher.switchToTab(
               1,
@@ -66,8 +69,12 @@ class HomeSectionHeading extends StatelessWidget {
               },
             );
           }
-        } else if (viewAll != null) {
-          handleHomeDeepLink(context, viewAll);
+        } else if (section.type == 'vehicle_makes') {
+          handleHomeDeepLink(context, {
+            'type': 'screen',
+            'screen': 'explore',
+            'params': {'intent': 'vehicle', 'focus': 'reels'},
+          });
         } else if (isReels) {
           if (switcher != null) {
             switcher.switchToTab(3);

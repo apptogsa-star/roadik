@@ -22,7 +22,12 @@ class MainTabSwitcher extends InheritedWidget {
     int index, {
     String? categorySlug,
     String? focus,
+    String? vehicleMake,
+    String? intent,
+    String? search,
     bool? openFilters,
+    String? reelSlug,
+    bool? mapNear,
   }) switchToTab;
 
   const MainTabSwitcher({
@@ -43,14 +48,22 @@ class MainScreen extends StatefulWidget {
   final int initialIndex;
   final String initialExploreFocus;
   final String? initialExploreCategory;
+  final String? initialExploreVehicleMake;
+  final String? initialExploreIntent;
+  final String? initialExploreSearch;
   final String? initialReelSlug;
+  final bool initialMapNear;
 
   const MainScreen({
     super.key,
     this.initialIndex = 0,
     this.initialExploreFocus = 'all',
     this.initialExploreCategory,
+    this.initialExploreVehicleMake,
+    this.initialExploreIntent,
+    this.initialExploreSearch,
     this.initialReelSlug,
+    this.initialMapNear = false,
   });
 
   @override
@@ -64,15 +77,27 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   late PageController _pageController;
   Timer? _badgePollTimer;
   String? _exploreCategorySlug;
+  String? _exploreVehicleMake;
+  String? _exploreIntent;
+  String? _exploreSearch;
   String _exploreFocus = 'all';
   bool _exploreOpenFilters = false;
+  String? _activeReelSlug;
+  int _reelLinkNonce = 0;
+  bool _mapInitialNear = false;
+  int _mapNearNonce = 0;
 
   @override
   void initState() {
     super.initState();
     _selectedIndex = widget.initialIndex.clamp(0, 4);
     _exploreCategorySlug = widget.initialExploreCategory;
+    _exploreVehicleMake = widget.initialExploreVehicleMake;
+    _exploreIntent = widget.initialExploreIntent;
+    _exploreSearch = widget.initialExploreSearch;
     _exploreFocus = widget.initialExploreFocus;
+    _activeReelSlug = widget.initialReelSlug;
+    _mapInitialNear = widget.initialMapNear;
     _pageController = PageController(initialPage: _selectedIndex);
     WidgetsBinding.instance.addObserver(this);
 
@@ -130,6 +155,13 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       if (index == 1) {
         _exploreFocus = 'all';
         _exploreCategorySlug = null;
+        _exploreVehicleMake = null;
+        _exploreIntent = null;
+        _exploreSearch = null;
+      } else if (index == 3) {
+        _activeReelSlug = null;
+      } else if (index == 4) {
+        _mapInitialNear = false;
       }
       _exploreOpenFilters = false;
     });
@@ -140,17 +172,35 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     int index, {
     String? categorySlug,
     String? focus,
+    String? vehicleMake,
+    String? intent,
+    String? search,
     bool? openFilters,
+    String? reelSlug,
+    bool? mapNear,
   }) {
     setState(() {
       _selectedIndex = index.clamp(0, 4);
-      if (categorySlug != null) {
-        _exploreCategorySlug = categorySlug;
-      }
+      _exploreCategorySlug = categorySlug;
+      _exploreVehicleMake = vehicleMake;
+      _exploreIntent = intent;
+      _exploreSearch = search;
       if (focus != null) {
         _exploreFocus = focus;
       }
       _exploreOpenFilters = openFilters ?? false;
+      if (_selectedIndex == 3) {
+        _activeReelSlug = reelSlug;
+        if (reelSlug != null && reelSlug.isNotEmpty) {
+          _reelLinkNonce++;
+        }
+      }
+      if (_selectedIndex == 4) {
+        _mapInitialNear = mapNear ?? false;
+        if (_mapInitialNear) {
+          _mapNearNonce++;
+        }
+      }
     });
     _pageController.jumpToPage(_selectedIndex);
   }
@@ -193,22 +243,31 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             physics: const NeverScrollableScrollPhysics(), // Tab driven
             children: [
               // 0: الرئيسية (Home)
-              const HomeScreen(),
+              HomeScreen(isActive: _selectedIndex == 0),
               // 1: استكشاف (Explore - includes businesses and reels toggle)
               ExploreScreen(
                 key: ValueKey(
-                  'explore_${_exploreCategorySlug}_${_exploreFocus}_$_exploreOpenFilters',
+                  'explore_${_exploreCategorySlug}_${_exploreVehicleMake}_${_exploreIntent}_${_exploreSearch}_${_exploreFocus}_$_exploreOpenFilters',
                 ),
                 initialFocus: _exploreFocus,
                 initialCategorySlug: _exploreCategorySlug,
+                initialVehicleBrand: _exploreVehicleMake,
+                initialIntent: _exploreIntent,
+                initialSearch: _exploreSearch,
                 openFiltersInitially: _exploreOpenFilters,
               ),
               // 2: إضافة (Add / Request)
               const AddRequestScreen(),
               // 3: الريلز (Reels)
-              ReelsScreen(initialReelSlug: widget.initialReelSlug),
+              ReelsScreen(
+                initialReelSlug: _activeReelSlug,
+                deepLinkNonce: _reelLinkNonce,
+                isActive: _selectedIndex == 3,
+              ),
               // 4: الخريطة (Map)
               RoadikMapScreen(
+                initialNear: _mapInitialNear,
+                nearRequestNonce: _mapNearNonce,
                 onSwitchToChat: () =>
                     Navigator.pushNamed(context, AppRoutes.chatsList),
               ),

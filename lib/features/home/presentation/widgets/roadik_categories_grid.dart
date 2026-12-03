@@ -152,9 +152,7 @@ class RoadikCategoriesGrid extends StatelessWidget {
                           ),
                           SizedBox(width: 4.w),
                           Icon(
-                            Directionality.of(context) == TextDirection.rtl
-                                ? Icons.chevron_left_rounded
-                                : Icons.chevron_right_rounded,
+                            Icons.chevron_right_rounded,
                             size: 13.sp,
                             color: accentColor,
                           ),
@@ -261,9 +259,9 @@ class RoadikCategoriesGrid extends StatelessWidget {
 
               // Centered Bottom Title & Subtitle
               Positioned(
-                left: 10.w,
-                right: 10.w,
-                bottom: 12.h,
+                left: 8.w,
+                right: 8.w,
+                bottom: 7.h,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -274,7 +272,10 @@ class RoadikCategoriesGrid extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 14.sp,
+                        fontSize:
+                            Localizations.localeOf(context).languageCode == 'en'
+                            ? 12.sp
+                            : 14.sp,
                         fontWeight: FontWeight.w900,
                         shadows: const [
                           Shadow(

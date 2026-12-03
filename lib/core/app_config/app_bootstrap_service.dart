@@ -58,6 +58,21 @@ class AppBootstrapService {
     unawaited(_refreshFromApi());
   }
 
+  /// Clears cached home sections immediately when switching app language so stale
+  /// locale content is never displayed before fresh data arrives.
+  void clearHomeCacheForLocaleChange() {
+    homePayload = null;
+    unawaited(AppPreferences().remove(_cachedHomeKey));
+  }
+
+  /// Refreshes bootstrap settings, languages, and home payload for the active locale.
+  Future<void> refreshForLocale() async {
+    clearHomeCacheForLocaleChange();
+    _remoteRefreshStarted = true;
+    _deferredRefreshPending = false;
+    await _refreshFromApi();
+  }
+
   Future<void> _loadCachedValues() async {
     final prefs = AppPreferences();
     final cachedSettings = prefs.getString(_cachedSettingsKey);

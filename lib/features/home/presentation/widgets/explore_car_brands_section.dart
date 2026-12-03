@@ -125,7 +125,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
         ? AppColors.secondary
         : Theme.of(context).colorScheme.primary;
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 8.h),
+      padding: EdgeInsets.only(top: 8.h, bottom: 2.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -205,9 +205,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
                             ),
                             SizedBox(width: 5.w),
                             Icon(
-                              Directionality.of(context) == TextDirection.rtl
-                                  ? Icons.chevron_left_rounded
-                                  : Icons.chevron_right_rounded,
+                              Icons.chevron_right_rounded,
                               size: 13.sp,
                               color: accentColor,
                             ),
@@ -224,7 +222,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
 
           // 2. Horizontal Scrolling ListView.separated (يمين وشمال)
           SizedBox(
-            height: 106.h,
+            height: 92.h,
             child: ListView.separated(
               padding: EdgeInsets.symmetric(horizontal: 16.w),
               scrollDirection: Axis.horizontal,
