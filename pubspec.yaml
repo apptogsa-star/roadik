@@ -106,6 +106,7 @@ flutter:
     - assets/images/reels/
     - assets/images/partners/
     - assets/images/branding/
+    - assets/images/onboarding/
     - assets/icon/
     - assets/animations/
 
@@ -143,8 +144,7 @@ flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
   image_path: "assets/icon/app_icon.png"
-  adaptive_icon_background: "#09090b"
-  adaptive_icon_foreground: "assets/icon/app_icon.png"
-  # Note: Manual fix applied in android/app/src/main/res/drawable/ic_launcher_foreground.xml
-  # to add padding via <inset> because this package doesn't always handle it correctly.
+  # Adaptive icons use drawable-*/ic_launcher_background.png (full-bleed radial gradient)
+  # paired with drawable-*/ic_launcher_foreground.png (centered transparent R scaled to
+  # 30% of the 108dp canvas = ~45% inside the visible 72dp launcher mask).
   min_sdk_android: 21
