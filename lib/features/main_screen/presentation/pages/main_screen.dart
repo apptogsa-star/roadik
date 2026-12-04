@@ -263,6 +263,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                 initialReelSlug: _activeReelSlug,
                 deepLinkNonce: _reelLinkNonce,
                 isActive: _selectedIndex == 3,
+                embedded: true,
               ),
               // 4: الخريطة (Map)
               RoadikMapScreen(

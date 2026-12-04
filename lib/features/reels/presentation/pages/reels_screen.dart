@@ -29,6 +29,7 @@ class ReelsScreen extends StatefulWidget {
   final FeedQuery? initialFilters;
   final int deepLinkNonce;
   final bool isActive;
+  final bool embedded;
 
   const ReelsScreen({
     super.key,
@@ -38,6 +39,7 @@ class ReelsScreen extends StatefulWidget {
     this.initialFilters,
     this.deepLinkNonce = 0,
     this.isActive = true,
+    this.embedded = false,
   });
 
   static List<ReelVideoItem> get defaultReels {
@@ -279,8 +281,8 @@ Widget _buildTopHeader() {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // Back Button (Start: Right in RTL Arabic, Left in LTR)
-              if (Navigator.of(context).canPop())
+              // Back Button (Start: Right in RTL Arabic, Left in LTR; hidden on main tab)
+              if (!widget.embedded && Navigator.of(context).canPop())
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: GestureDetector(
@@ -301,10 +303,10 @@ Widget _buildTopHeader() {
                 ),
 
               // Roadik Logo:
-              // When canPop() is true: placed at the opposite end (Left / أقصى الشمال in RTL Arabic)
-              // When canPop() is false: placed at Start
+              // When standalone with back button: placed at opposite end (Left in RTL)
+              // Otherwise: placed at Start
               Align(
-                alignment: Navigator.of(context).canPop()
+                alignment: (!widget.embedded && Navigator.of(context).canPop())
                     ? AlignmentDirectional.centerEnd
                     : AlignmentDirectional.centerStart,
                 child: Transform.translate(

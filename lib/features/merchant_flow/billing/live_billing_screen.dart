@@ -303,7 +303,7 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
       backgroundColor: colors.surface,
       appBar: MainAppbar(
         title: AppStringsCatalog07.plansTitle.tr(context),
-        backBtn: true,
+        backBtn: !widget.embedded && Navigator.canPop(context),
         onBack: () {
           final nav = Navigator.of(context);
           if (nav.canPop()) {

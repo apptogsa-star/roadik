@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:roadik/config/shared_preference/shared_preference.dart';
+import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/widgets/verified_badge.dart';
+import 'package:roadik/features/add_request/presentation/pages/add_request_screen.dart';
 import 'package:roadik/features/reels/presentation/widgets/tiktok_style_reel_player.dart';
 import 'package:roadik/features/reels/services/reel_cache_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -50,7 +56,7 @@ void main() {
     expect(find.byType(RoadikVerifiedBadge), findsNothing);
   });
 
-  testWidgets('demo reel keeps its preview actions', (tester) async {
+  testWidgets('demo reel keeps follow and verified badge while bottom CTA stays hidden', (tester) async {
     await pumpPlayer(
       tester,
       const ReelVideoItem(
@@ -64,7 +70,7 @@ void main() {
       ),
     );
 
-    expect(find.byKey(const ValueKey('reel-primary-cta-demo')), findsOneWidget);
+    expect(find.byKey(const ValueKey('reel-primary-cta-demo')), findsNothing);
     expect(find.byKey(const ValueKey('follow-author-Demo')), findsOneWidget);
     expect(find.byType(RoadikVerifiedBadge), findsOneWidget);
   });
@@ -100,7 +106,7 @@ void main() {
     );
   });
 
-  testWidgets('link CTA leads to the live business profile', (tester) async {
+  testWidgets('bottom CTA button stays hidden for link CTA reels too', (tester) async {
     await pumpPlayer(
       tester,
       const ReelVideoItem(
@@ -118,7 +124,7 @@ void main() {
     );
     expect(
       find.byKey(const ValueKey('reel-business-cta-link-live')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.byKey(const ValueKey('reel-primary-cta-link-live')),
@@ -168,5 +174,82 @@ void main() {
 
     expect(requests, 1);
     expect(find.text('4'), findsOneWidget);
+  });
+
+  testWidgets('photo-only reel hides the bottom video loading bar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(375, 812),
+        builder: (_, _) => MaterialApp(
+          home: TikTokStyleReelPlayer(
+            reels: const [
+              ReelVideoItem(
+                id: 'photo-only-reel',
+                videoUrl: '',
+                thumbnailUrl: '',
+                authorName: 'Giza Motors',
+                authorCategory: 'سيارات',
+                title: 'Toyota Camry 2020',
+                canContact: false,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('reel-video-loading-bar')), findsNothing);
+  });
+
+  testWidgets('AddRequestScreen never shows a back button even when Navigator canPop', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+    await AppPreferences.init();
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(375, 812),
+        builder: (_, _) => MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AddRequestScreen()),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsNothing);
   });
 }

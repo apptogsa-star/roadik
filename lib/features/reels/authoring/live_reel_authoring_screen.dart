@@ -13,6 +13,7 @@ import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/core/widgets/custom_shimmer.dart';
 import 'package:roadik/core/widgets/main_appbar.dart';
+import 'package:roadik/core/widgets/roadik_object_dropdown.dart';
 import 'package:roadik/core/widgets/roadik_guest_placeholder.dart';
 import 'package:roadik/features/explore/data/discovery_api.dart';
 import 'package:roadik/features/merchant_flow/billing/billing_api.dart';
@@ -29,6 +30,7 @@ class LiveReelAuthoringScreen extends StatefulWidget {
     this.discoveryApi,
     this.portalApi,
     this.billingApi,
+    this.initialMedia,
   });
 
   final String? reelId;
@@ -37,6 +39,7 @@ class LiveReelAuthoringScreen extends StatefulWidget {
   final DiscoveryApi? discoveryApi;
   final OwnerPortalApi? portalApi;
   final BillingApi? billingApi;
+  final List<XFile>? initialMedia;
 
   @override
   State<LiveReelAuthoringScreen> createState() =>
@@ -60,6 +63,7 @@ class _LiveReelAuthoringScreenState extends State<LiveReelAuthoringScreen> {
 
   final _caption = TextEditingController();
   final _price = TextEditingController();
+  final _scrollController = ScrollController();
 
   ReelContentKind _kind = ReelContentKind.general;
   ReelMediaType _mediaType = ReelMediaType.video;
@@ -89,6 +93,7 @@ class _LiveReelAuthoringScreenState extends State<LiveReelAuthoringScreen> {
   bool _working = false;
   String? _workingStep;
   bool _upgradeRequired = false;
+  bool _savedAsDraftDueToLimit = false;
   String? _createdDraftId;
   String? _successMessage;
   String? _error;
@@ -98,6 +103,9 @@ class _LiveReelAuthoringScreenState extends State<LiveReelAuthoringScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialMedia != null && widget.initialMedia!.isNotEmpty) {
+      _media = List<XFile>.from(widget.initialMedia!);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -105,7 +113,57 @@ class _LiveReelAuthoringScreenState extends State<LiveReelAuthoringScreen> {
   void dispose() {
     _caption.dispose();
     _price.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _scrollToTop() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      if (_scrollController.offset <= 0) return;
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  Future<void> _refreshSubscription() async {
+    if (_editing || !AppPreferences().isLoggedIn) return;
+    try {
+      final latest = await _billingApi.getSubscription();
+      if (mounted) {
+        _updateAuthoringState(() => _subscription = latest);
+      }
+    } catch (_) {
+      // Best-effort refresh; keep current subscription display on failure.
+    }
+  }
+
+  void _resetForNewReel() {
+    _caption.clear();
+    _price.clear();
+    _updateAuthoringState(() {
+      _media = const [];
+      _categoryId = null;
+      _selectedMainCategory = null;
+      _selectedSubCategory = null;
+      _make = null;
+      _model = null;
+      _generation = null;
+      _trim = null;
+      _year = null;
+      _mileageBand = null;
+      _models = const [];
+      _generations = const [];
+      _trims = const [];
+      _createdDraftId = null;
+      _successMessage = null;
+      _error = null;
+      _upgradeRequired = false;
+      _savedAsDraftDueToLimit = false;
+    });
   }
 
   String _t(String key) => AppLocalizations.of(context)?.translate(key) ?? key;
@@ -173,15 +231,22 @@ List<Widget> _buildAuthoringUploadOverlay() {
   }
 
   // --- Merged from live_reel_authoring_actions.part.dart ---
-Widget _buildDropdownContainer({required Widget child}) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1B202B),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: const Color(0xFF2B3344), width: 1.0),
-      ),
-      child: child,
+Widget _catalogDropdown({
+    required List<ReelCatalogOption> items,
+    required ReelCatalogOption? value,
+    required String hint,
+    required ValueChanged<ReelCatalogOption?> onChanged,
+  }) {
+    return RoadikObjectDropdown<ReelCatalogOption>(
+      items: items,
+      value: value,
+      hint: hint,
+      enabled: !_working,
+      keyOf: (item) => item.id.toString(),
+      labelOf: (item) => item.label,
+      fillColor: const Color(0xFF1B202B),
+      borderColor: const Color(0xFF2B3344),
+      onChanged: onChanged,
     );
   }
 
@@ -193,7 +258,7 @@ Widget _buildDropdownContainer({required Widget child}) {
         child: ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Colors.white,
+            foregroundColor: Theme.of(context).colorScheme.onPrimary,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12.r),
             ),
@@ -224,6 +289,90 @@ Widget _buildDropdownContainer({required Widget child}) {
     final isDark = c.isDark;
     final publishBg = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
     final publishFg = isDark ? Colors.black : Colors.white;
+
+    if (_createdDraftId != null) {
+      return Row(
+        children: [
+          Expanded(
+            child: SizedBox(
+              height: 48.h,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: isDark ? Colors.white : c.textPrimary,
+                  side: BorderSide(
+                    color: isDark ? Colors.white24 : c.border,
+                    width: 1.2,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 8.w),
+                ),
+                onPressed: () =>
+                    Navigator.pushNamed(context, AppRoutes.myReels),
+                icon: Icon(
+                  Icons.video_library_outlined,
+                  size: 16.sp,
+                  color: isDark ? Colors.white : c.textPrimary,
+                ),
+                label: Text(
+                  _t(AppStringsCatalog02.myReels),
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : c.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: SizedBox(
+              height: 48.h,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: publishBg,
+                  foregroundColor: publishFg,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  elevation: 0,
+                  padding: EdgeInsets.symmetric(horizontal: 8.w),
+                ),
+                onPressed: _upgradeRequired
+                    ? () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.plansAndPricing,
+                      )
+                    : _resetForNewReel,
+                icon: Icon(
+                  _upgradeRequired
+                      ? Icons.workspace_premium_outlined
+                      : Icons.add_rounded,
+                  size: 17.sp,
+                  color: publishFg,
+                ),
+                label: Text(
+                  _upgradeRequired
+                      ? _t(AppStringsCatalog07.viewPlans)
+                      : _t(AppStringsCatalog11.newReel),
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.bold,
+                    color: publishFg,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
 
     return Row(
       children: [
@@ -307,6 +456,7 @@ Widget _buildDropdownContainer({required Widget child}) {
 
   // --- Merged from live_reel_authoring_media.part.dart ---
 Widget _buildMediaSection() {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     return Column(
       children: [
         // Pill Switcher [فيديو] | [الصور]
@@ -426,8 +576,9 @@ Widget _buildMediaSection() {
                     ? _pickVideo()
                     : _pickPhotos(),
           child: Container(
-            height: 160.h,
+            constraints: BoxConstraints(minHeight: 156.h),
             width: double.infinity,
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
             decoration: BoxDecoration(
               color: const Color(0xFF1B202B),
               borderRadius: BorderRadius.circular(16.r),
@@ -470,10 +621,20 @@ Widget _buildMediaSection() {
                 SizedBox(height: 10.h),
                 Text(
                   _media.isNotEmpty
-                      ? '${_media.length} ${_mediaType == ReelMediaType.video ? "فيديو جاهز" : "صور تم اختيارها"}'
+                      ? (_mediaType == ReelMediaType.video
+                            ? (isAr
+                                  ? '${_media.length} فيديو جاهز'
+                                  : '${_media.length} ${_media.length == 1 ? 'video ready' : 'videos ready'}')
+                            : (isAr
+                                  ? '${_media.length} ${_media.length == 1 ? 'صورة تم اختيارها' : 'صور تم اختيارها'}'
+                                  : '${_media.length} ${_media.length == 1 ? 'photo selected' : 'photos selected'}'))
                       : (_mediaType == ReelMediaType.video
-                            ? 'اضغط لاختيار فيديو للريل'
-                            : 'اضغط لاختيار مجموعة صور'),
+                            ? (isAr
+                                  ? 'اضغط لاختيار فيديو للريل'
+                                  : 'Tap to choose a reel video')
+                            : (isAr
+                                  ? 'اضغط لاختيار مجموعة صور'
+                                  : 'Tap to choose photos')),
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 13.sp,
@@ -483,10 +644,16 @@ Widget _buildMediaSection() {
                 SizedBox(height: 4.h),
                 Text(
                   _media.isNotEmpty
-                      ? 'اضغط هنا للتغيير أو الاستبدال'
+                      ? (isAr
+                            ? 'اضغط هنا للتغيير أو الاستبدال'
+                            : 'Tap here to change or replace')
                       : (_mediaType == ReelMediaType.video
-                            ? 'MP4, MOV (بحد أقصى 60 ثانية)'
-                            : 'JPG, PNG (حتى 10 صور متتابعة)'),
+                            ? (isAr
+                                  ? 'MP4, MOV (بحد أقصى 60 ثانية)'
+                                  : 'MP4, MOV (max 60 seconds)')
+                            : (isAr
+                                  ? 'JPG, PNG (حتى 10 صور متتابعة)'
+                                  : 'JPG, PNG (up to 10 photos)')),
                   style: TextStyle(
                     color: _media.isNotEmpty
                         ? AppColors.roadikYellow
@@ -524,242 +691,153 @@ Widget _buildMediaSection() {
     return Icons.category_rounded;
   }
 
-  Widget _buildContentTypeSelector() {
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+  Widget _topicChip({
+    required String label,
+    required bool selected,
+    required VoidCallback? onTap,
+    IconData? icon,
+  }) {
     final c = AppColors.of(context);
     final isDark = c.isDark;
     final activeColor = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
-    final isGeneral = _selectedMainCategory == null;
+    final idleText = isDark ? Colors.white70 : c.textSecondary;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10.r),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+        decoration: BoxDecoration(
+          color: selected
+              ? (isDark
+                    ? const Color(0xFF1E2330)
+                    : AppColors.roadikRed.withValues(alpha: 0.08))
+              : (isDark ? const Color(0xFF161922) : c.surfaceSecondary),
+          borderRadius: BorderRadius.circular(10.r),
+          border: Border.all(
+            color: selected
+                ? activeColor
+                : (isDark ? const Color(0xFF262C3A) : c.border),
+            width: selected ? 1.4 : 1.0,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 14.sp, color: selected ? activeColor : idleText),
+              SizedBox(width: 4.w),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                color: selected
+                    ? (isDark ? Colors.white : c.textPrimary)
+                    : idleText,
+                fontSize: 11.sp,
+                fontWeight: selected ? FontWeight.bold : FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  bool _isVehicleCategory(DiscoveryCategory cat) =>
+      cat.requiresVehicleFields ||
+      cat.slug == 'vehicles' ||
+      cat.id?.toString() == '1';
+
+  Widget _buildContentTypeSelector() {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final main = _selectedMainCategory;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 1. Horizontal Scrollable Row: [عام] | [الفئات من الباك إند: معارض وسيارات، الصيانة، إلخ]
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: [
-              // زر عام (Globe Icon - مساوي لـ clearCategory() في الويب)
-              InkWell(
+        // [عام] + الفئات القادمة من الباك إند، متجاورة وتنزل لسطر جديد بدل التمرير
+        Wrap(
+          spacing: 6.w,
+          runSpacing: 6.h,
+          children: [
+            _topicChip(
+              label: isAr ? 'عام' : 'General',
+              icon: Icons.public_rounded,
+              selected: main == null,
+              onTap: _working
+                  ? null
+                  : () {
+                      _updateAuthoringState(() {
+                        _selectedMainCategory = null;
+                        _selectedSubCategory = null;
+                        _categoryId = null;
+                        _kind = ReelContentKind.general;
+                      });
+                    },
+            ),
+            for (final cat in _categories)
+              _topicChip(
+                label: cat.name,
+                icon: _iconForCategory(cat),
+                selected: main?.id == cat.id,
                 onTap: _working
                     ? null
                     : () {
+                        final isVehicles = _isVehicleCategory(cat);
                         _updateAuthoringState(() {
-                          _selectedMainCategory = null;
-                          _selectedSubCategory = null;
-                          _categoryId = null;
-                          _kind = ReelContentKind.general;
+                          _selectedMainCategory = cat;
+                          if (cat.children.isNotEmpty) {
+                            _selectedSubCategory = cat.children.first;
+                            _categoryId = _selectedSubCategory!.id;
+                          } else {
+                            _selectedSubCategory = null;
+                            _categoryId = cat.id;
+                          }
+                          if (isVehicles) {
+                            _kind = ReelContentKind.commercial;
+                            _loadVehicleCatalogs();
+                          } else {
+                            _kind = ReelContentKind.service;
+                          }
                         });
                       },
-                borderRadius: BorderRadius.circular(12.r),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-                  decoration: BoxDecoration(
-                    color: isGeneral
-                        ? (isDark
-                            ? const Color(0xFF1E2330)
-                            : AppColors.roadikRed.withValues(alpha: 0.08))
-                        : (isDark
-                            ? const Color(0xFF161922)
-                            : c.surfaceSecondary),
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(
-                      color: isGeneral
-                          ? activeColor
-                          : (isDark ? const Color(0xFF262C3A) : c.border),
-                      width: isGeneral ? 1.5 : 1.0,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.public_rounded,
-                        size: 18.sp,
-                        color: isGeneral
-                            ? activeColor
-                            : (isDark ? Colors.white60 : c.textSecondary),
-                      ),
-                      SizedBox(width: 6.w),
-                      Text(
-                        isAr ? 'عام' : 'General',
-                        style: TextStyle(
-                          color: isGeneral
-                              ? (isDark ? Colors.white : c.textPrimary)
-                              : (isDark ? Colors.white70 : c.textSecondary),
-                          fontSize: 12.sp,
-                          fontWeight:
-                              isGeneral ? FontWeight.bold : FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ),
-
-              // فاصل عمودي مطابق تماماً للويب
-              Container(
-                width: 1.w,
-                height: 26.h,
-                margin: EdgeInsets.symmetric(horizontal: 8.w),
-                color: isDark ? const Color(0xFF2B3344) : c.border,
-              ),
-
-              // الفئات القادمة 100% ديناميكياً من الباك إند
-              ..._categories.map((cat) {
-                final isSelected = _selectedMainCategory?.id == cat.id;
-                final isVehicles = cat.slug == 'vehicles' || cat.id == '1';
-
-                return Padding(
-                  padding: EdgeInsetsDirectional.only(end: 8.w),
-                  child: InkWell(
-                    onTap: _working
-                        ? null
-                        : () {
-                            _updateAuthoringState(() {
-                              _selectedMainCategory = cat;
-                              if (cat.children.isNotEmpty) {
-                                _selectedSubCategory = cat.children.first;
-                                _categoryId = _selectedSubCategory!.id;
-                              } else {
-                                _selectedSubCategory = null;
-                                _categoryId = cat.id;
-                              }
-
-                              if (isVehicles) {
-                                _kind = ReelContentKind.commercial;
-                                _loadVehicleCatalogs();
-                              } else {
-                                _kind = ReelContentKind.service;
-                              }
-                            });
-                          },
-                    borderRadius: BorderRadius.circular(12.r),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 14.w, vertical: 8.h),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? (isDark
-                                ? const Color(0xFF1E2330)
-                                : AppColors.roadikRed.withValues(alpha: 0.08))
-                            : (isDark
-                                ? const Color(0xFF161922)
-                                : c.surfaceSecondary),
-                        borderRadius: BorderRadius.circular(12.r),
-                        border: Border.all(
-                          color: isSelected
-                              ? activeColor
-                              : (isDark ? const Color(0xFF262C3A) : c.border),
-                          width: isSelected ? 1.5 : 1.0,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _iconForCategory(cat),
-                            size: 18.sp,
-                            color: isSelected
-                                ? activeColor
-                                : (isDark ? Colors.white60 : c.textSecondary),
-                          ),
-                          SizedBox(width: 6.w),
-                          Text(
-                            cat.name,
-                            style: TextStyle(
-                              color: isSelected
-                                  ? (isDark ? Colors.white : c.textPrimary)
-                                  : (isDark ? Colors.white70 : c.textSecondary),
-                              fontSize: 12.sp,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ],
-          ),
+          ],
         ),
 
-        // 2. الفئات الفرعية (نوع الإعلان / نوع الخدمة) القادمة من الباك إند
-        if (_selectedMainCategory != null &&
-            _selectedMainCategory!.children.isNotEmpty) ...[
-          SizedBox(height: 14.h),
+        // الفئات الفرعية (نوع الإعلان / نوع الخدمة) من الباك إند
+        if (main != null && main.children.isNotEmpty) ...[
+          SizedBox(height: 12.h),
           Text(
-            _selectedMainCategory!.slug == 'vehicles' ||
-                    _selectedMainCategory!.id == '1'
+            _isVehicleCategory(main)
                 ? (isAr ? 'نوع الإعلان' : 'Listing Type')
                 : (isAr ? 'نوع الخدمة' : 'Service Type'),
             style: TextStyle(
               color: Colors.white70,
-              fontSize: 11.5.sp,
+              fontSize: 11.sp,
               fontWeight: FontWeight.w600,
             ),
           ),
-          SizedBox(height: 8.h),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            child: Row(
-              children: _selectedMainCategory!.children.map((sub) {
-                final isSubSelected = _selectedSubCategory?.id == sub.id;
-                return Padding(
-                  padding: EdgeInsetsDirectional.only(end: 8.w),
-                  child: InkWell(
-                    onTap: _working
-                        ? null
-                        : () {
-                            _updateAuthoringState(() {
-                              _selectedSubCategory = sub;
-                              _categoryId = sub.id;
-                            });
-                          },
-                    borderRadius: BorderRadius.circular(20.r),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 14.w, vertical: 6.h),
-                      decoration: BoxDecoration(
-                        color: isSubSelected
-                            ? activeColor.withValues(alpha: isDark ? 0.2 : 0.12)
-                            : (isDark
-                                ? const Color(0xFF14171E)
-                                : c.surfaceSecondary),
-                        borderRadius: BorderRadius.circular(20.r),
-                        border: Border.all(
-                          color: isSubSelected
-                              ? activeColor
-                              : (isDark ? const Color(0xFF262C3A) : c.border),
-                          width: isSubSelected ? 1.4 : 1.0,
-                        ),
-                      ),
-                      child: Text(
-                        sub.name,
-                        style: TextStyle(
-                          color: isSubSelected
-                              ? (isDark ? AppColors.roadikYellow : activeColor)
-                              : (isDark ? Colors.white70 : c.textSecondary),
-                          fontSize: 11.5.sp,
-                          fontWeight: isSubSelected
-                              ? FontWeight.bold
-                              : FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
+          SizedBox(height: 6.h),
+          Wrap(
+            spacing: 6.w,
+            runSpacing: 6.h,
+            children: [
+              for (final sub in main.children)
+                _topicChip(
+                  label: sub.name,
+                  selected: _selectedSubCategory?.id == sub.id,
+                  onTap: _working
+                      ? null
+                      : () {
+                          _updateAuthoringState(() {
+                            _selectedSubCategory = sub;
+                            _categoryId = sub.id;
+                          });
+                        },
+                ),
+            ],
           ),
         ],
       ],
@@ -774,6 +852,7 @@ Widget _buildAuthoringShimmer() {
         title: _t(
           _editing ? AppStringsCatalog02.editReel : AppStringsCatalog08.reelAuthoringTitle,
         ),
+        backBtn: !widget.embedded && Navigator.canPop(context),
         showBottomBorder: true,
       ),
       body: ListView(
@@ -913,25 +992,63 @@ Widget _buildAuthoringShimmer() {
   // --- Merged from live_reel_authoring_cards.part.dart ---
 Widget _buildListingUsageCard(RoadikThemeColors c) {
     final subscription = _subscription;
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final isDark = c.isDark;
 
     final usage = subscription?.usage ?? const {};
     final effectivePlan = subscription?.effectivePlan ?? const {};
 
-    final used = usage['listings_used'] ?? usage['active_listings'] ?? '1';
-    final limit = usage['listings_limit'];
-    final limitStr = (limit == null || limit == 0)
-        ? (isAr ? 'غير محدود' : 'Unlimited')
-        : limit.toString();
+    final rawUsed = usage['listings_used'] ?? usage['active_listings'];
+    final usedCount = int.tryParse(rawUsed?.toString() ?? '') ?? 0;
+    final usedStr = rawUsed?.toString() ?? '0';
+    final rawLimit = usage['listings_limit'];
+    final limitCount = rawLimit == null
+        ? null
+        : int.tryParse(rawLimit.toString());
+    final isUnlimited = limitCount == null;
+    final limitStr = isUnlimited
+        ? _t(AppStringsCatalog11.unlimitedListings)
+        : limitCount.toString();
+
+    final rawRemaining = usage['listings_remaining'] ?? usage['remaining'];
+    final remaining = isUnlimited
+        ? null
+        : (rawRemaining != null
+                  ? (int.tryParse(rawRemaining.toString()) ?? 0)
+                  : (limitCount - usedCount))
+              .clamp(0, limitCount > 0 ? limitCount : 0);
+    final isAtLimit =
+        !isUnlimited && (usage['at_limit'] == true || (remaining ?? 0) <= 0);
+    final progress = isUnlimited
+        ? 0.0
+        : (limitCount <= 0 ? 1.0 : (usedCount / limitCount).clamp(0.0, 1.0));
 
     final badge =
-        effectivePlan['badge']?.toString() ?? (isAr ? 'مجاني' : 'Free');
+        effectivePlan['badge']?.toString() ?? _t(AppStringsCatalog11.freeBadge);
     final planName =
         effectivePlan['name']?.toString() ??
         (subscription?.onIncludedPlan == true
-            ? (isAr ? 'باقة الأعمال المضمّنة' : 'Included Business Plan')
-            : (isAr ? 'الخطة الحالية' : 'Current Plan'));
+            ? _t(AppStringsCatalog11.includedBusinessPlan)
+            : _t(AppStringsCatalog11.currentPlan));
+    final isFreePlan =
+        subscription?.onIncludedPlan == true ||
+        badge.contains('مجاني') ||
+        badge.toLowerCase().contains('free');
+
+    const amberAccent = Color(0xFFF59E0B);
+    const emeraldAccent = Color(0xFF10B981);
+    final statusColor = isAtLimit ? amberAccent : emeraldAccent;
+
+    final String? quotaCaption = isUnlimited
+        ? null
+        : isAtLimit
+        ? _t(
+            isFreePlan
+                ? AppStringsCatalog11.freePlanLimitReached
+                : AppStringsCatalog11.planLimitReached,
+          )
+        : _t(
+            AppStringsCatalog11.remainingListingsToPublish,
+          ).replaceFirst('{count}', '$remaining');
 
     return Container(
       key: const ValueKey('authoring-listing-usage-card'),
@@ -941,7 +1058,9 @@ Widget _buildListingUsageCard(RoadikThemeColors c) {
         color: isDark ? const Color(0xFF14171E) : c.surface,
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(
-          color: isDark ? const Color(0xFF262C3A) : c.border,
+          color: isAtLimit
+              ? amberAccent.withValues(alpha: isDark ? 0.4 : 0.5)
+              : (isDark ? const Color(0xFF262C3A) : c.border),
           width: 1.0,
         ),
         boxShadow: isDark
@@ -976,7 +1095,7 @@ Widget _buildListingUsageCard(RoadikThemeColors c) {
                     ),
                     SizedBox(height: 4.h),
                     Text(
-                      '$used / $limitStr',
+                      '$usedStr / $limitStr',
                       style: TextStyle(
                         color: isDark ? Colors.white : c.textPrimary,
                         fontSize: 17.sp,
@@ -1009,8 +1128,8 @@ Widget _buildListingUsageCard(RoadikThemeColors c) {
                       Container(
                         width: 6.w,
                         height: 6.w,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF10B981),
+                        decoration: BoxDecoration(
+                          color: statusColor,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -1036,55 +1155,130 @@ Widget _buildListingUsageCard(RoadikThemeColors c) {
               ),
             ],
           ),
-          SizedBox(height: 12.h),
-          Align(
-            alignment: isAr ? Alignment.centerLeft : Alignment.centerRight,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: const ValueKey('authoring-view-limits-btn'),
-                onTap: () =>
-                    Navigator.pushNamed(context, AppRoutes.planAndLimits),
-                borderRadius: BorderRadius.circular(10.r),
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 14.w,
-                    vertical: 7.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF22252E)
-                        : const Color(0xFFF4F4F6),
-                    borderRadius: BorderRadius.circular(10.r),
-                    border: Border.all(
-                      color: isDark
-                          ? const Color(0xFF333846)
-                          : const Color(0xFFD4D4D8),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.tune_rounded,
-                        size: 15.sp,
-                        color: isDark
-                            ? AppColors.roadikYellow
-                            : AppColors.roadikRed,
-                      ),
-                      SizedBox(width: 6.w),
-                      Text(
-                        _t(AppStringsCatalog09.viewLimits),
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+          if (!isUnlimited) ...[
+            SizedBox(height: 10.h),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 4.h,
+                backgroundColor: isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : Colors.black.withValues(alpha: 0.07),
+                valueColor: AlwaysStoppedAnimation<Color>(statusColor),
+              ),
+            ),
+            if (quotaCaption != null) ...[
+              SizedBox(height: 7.h),
+              Text(
+                quotaCaption,
+                key: const ValueKey('authoring-quota-caption'),
+                style: TextStyle(
+                  color: isAtLimit
+                      ? (isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309))
+                      : (isDark ? Colors.white60 : c.textSecondary),
+                  fontSize: 11.5.sp,
+                  height: 1.35,
+                  fontWeight: isAtLimit ? FontWeight.w600 : FontWeight.w500,
                 ),
               ),
+            ],
+          ],
+          SizedBox(height: 12.h),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Wrap(
+              spacing: 8.w,
+              runSpacing: 8.h,
+              alignment: WrapAlignment.end,
+              children: [
+                if (isAtLimit)
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: const ValueKey('authoring-upgrade-plan-btn'),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.plansAndPricing,
+                      ),
+                      borderRadius: BorderRadius.circular(10.r),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12.w,
+                          vertical: 7.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppColors.roadikYellow.withValues(alpha: 0.14)
+                              : AppColors.roadikRed.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(10.r),
+                          border: Border.all(
+                            color: isDark
+                                ? AppColors.roadikYellow.withValues(alpha: 0.45)
+                                : AppColors.roadikRed.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Text(
+                          _t(AppStringsCatalog07.viewPlans),
+                          style: TextStyle(
+                            color: isDark
+                                ? AppColors.roadikYellow
+                                : AppColors.roadikRed,
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const ValueKey('authoring-view-limits-btn'),
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.planAndLimits),
+                    borderRadius: BorderRadius.circular(10.r),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 14.w,
+                        vertical: 7.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFF22252E)
+                            : const Color(0xFFF4F4F6),
+                        borderRadius: BorderRadius.circular(10.r),
+                        border: Border.all(
+                          color: isDark
+                              ? const Color(0xFF333846)
+                              : const Color(0xFFD4D4D8),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.tune_rounded,
+                            size: 15.sp,
+                            color: isDark
+                                ? AppColors.roadikYellow
+                                : AppColors.roadikRed,
+                          ),
+                          SizedBox(width: 6.w),
+                          Text(
+                            _t(AppStringsCatalog09.viewLimits),
+                            style: TextStyle(
+                              color: isDark ? Colors.white : Colors.black87,
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1173,11 +1367,15 @@ Future<void> _pickPhotos() async {
       return;
     }
     if (_kind == ReelContentKind.service && _categoryId == null) {
-      _updateAuthoringState(() => _error = _t(AppStringsCatalog08.chooseCategory));
+      final msg = _t(AppStringsCatalog08.chooseCategory);
+      AppToast.showWarning(context, msg);
+      _updateAuthoringState(() => _error = msg);
       return;
     }
     if (_kind == ReelContentKind.commercial && _make == null) {
-      _updateAuthoringState(() => _error = _t(AppStringsCatalog08.chooseMake));
+      final msg = _t(AppStringsCatalog08.chooseMake);
+      AppToast.showWarning(context, msg);
+      _updateAuthoringState(() => _error = msg);
       return;
     }
 
@@ -1186,6 +1384,8 @@ Future<void> _pickPhotos() async {
       _workingStep = _t(AppStringsCatalog08.mediaUploadProgress);
       _error = null;
       _successMessage = null;
+      _savedAsDraftDueToLimit = false;
+      _upgradeRequired = false;
     });
 
     final tokens = <String>[];
@@ -1228,11 +1428,17 @@ Future<void> _pickPhotos() async {
       if (publish) {
         if (!reel.canPublish) {
           if (mounted) {
+            final limitNotice = _t(AppStringsCatalog11.savedAsDraftDueToLimit);
+            AppToast.showWarning(context, limitNotice);
             _updateAuthoringState(() {
-              _error = _t(AppStringsCatalog08.reelDraftCreated);
+              _error = null;
+              _successMessage = limitNotice;
+              _savedAsDraftDueToLimit = true;
               _upgradeRequired = true;
               _createdDraftId = reel.id;
             });
+            _scrollToTop();
+            _refreshSubscription();
           }
           return;
         }
@@ -1240,19 +1446,22 @@ Future<void> _pickPhotos() async {
       }
 
       if (!mounted) return;
+      final successText = _t(
+        publish
+            ? AppStringsCatalog08.reelPublished
+            : AppStringsCatalog08.reelDraftCreated,
+      );
+      AppToast.showSuccess(context, successText);
       if (widget.embedded) {
         _updateAuthoringState(() {
           _createdDraftId = reel.id;
-          _successMessage = _t(
-            publish ? AppStringsCatalog08.reelPublished : AppStringsCatalog08.reelDraftCreated,
-          );
+          _successMessage = successText;
+          _savedAsDraftDueToLimit = false;
         });
+        _scrollToTop();
+        _refreshSubscription();
         return;
       }
-      AppToast.showSuccess(
-        context,
-        _t(publish ? AppStringsCatalog08.reelPublished : AppStringsCatalog08.reelDraftCreated),
-      );
       Navigator.pop(context, reel.id);
     } catch (error) {
       if (createdReel == null) {
@@ -1265,10 +1474,13 @@ Future<void> _pickPhotos() async {
         }
       }
       if (mounted) {
+        final message = _errorText(error);
+        AppToast.showError(context, message);
         _updateAuthoringState(() {
-          _error = _errorText(error);
+          _error = message;
           _upgradeRequired = error is ApiException && error.upgradeHint;
         });
+        _scrollToTop();
       }
     } finally {
       if (mounted) {
@@ -1493,177 +1705,70 @@ List<Widget> _buildAuthoringVehicleFields(
           child: Column(
             children: [
               // Make
-              _buildDropdownContainer(
-                child: DropdownButton<ReelCatalogOption>(
-                  value: _make,
-                  hint: Text(
-                    _t(AppStringsCatalog08.chooseMake),
-                    style: TextStyle(color: Colors.white38, fontSize: 12.sp),
-                  ),
-                  isExpanded: true,
-                  dropdownColor: const Color(0xFF14171E),
-                  underline: const SizedBox.shrink(),
-                  icon: const Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    color: AppColors.roadikYellow,
-                  ),
-                  style: TextStyle(color: Colors.white, fontSize: 13.sp),
-                  items: _makes
-                      .map(
-                        (m) => DropdownMenuItem(value: m, child: Text(m.label)),
-                      )
-                      .toList(),
-                  onChanged: _working
-                      ? null
-                      : (val) {
-                          if (val != null) _loadModels(val);
-                        },
-                ),
+              _catalogDropdown(
+                items: _makes,
+                value: _make,
+                hint: _t(AppStringsCatalog08.chooseMake),
+                onChanged: (val) {
+                  if (val != null) _loadModels(val);
+                },
               ),
               SizedBox(height: 10.h),
 
               // Model
               if (_models.isNotEmpty) ...[
-                _buildDropdownContainer(
-                  child: DropdownButton<ReelCatalogOption>(
-                    value: _model,
-                    hint: Text(
-                      _t(AppStringsCatalog08.chooseModel),
-                      style: TextStyle(color: Colors.white38, fontSize: 12.sp),
-                    ),
-                    isExpanded: true,
-                    dropdownColor: const Color(0xFF14171E),
-                    underline: const SizedBox.shrink(),
-                    icon: const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.roadikYellow,
-                    ),
-                    style: TextStyle(color: Colors.white, fontSize: 13.sp),
-                    items: _models
-                        .map(
-                          (m) =>
-                              DropdownMenuItem(value: m, child: Text(m.label)),
-                        )
-                        .toList(),
-                    onChanged: _working
-                        ? null
-                        : (val) {
-                            if (val != null) _loadGenerations(val);
-                          },
-                  ),
+                _catalogDropdown(
+                  items: _models,
+                  value: _model,
+                  hint: _t(AppStringsCatalog08.chooseModel),
+                  onChanged: (val) {
+                    if (val != null) _loadGenerations(val);
+                  },
                 ),
                 SizedBox(height: 10.h),
               ],
 
               // Generation
               if (_generations.isNotEmpty) ...[
-                _buildDropdownContainer(
-                  child: DropdownButton<ReelCatalogOption>(
-                    value: _generation,
-                    hint: Text(
-                      _t(AppStringsCatalog08.chooseGeneration),
-                      style: TextStyle(color: Colors.white38, fontSize: 12.sp),
-                    ),
-                    isExpanded: true,
-                    dropdownColor: const Color(0xFF14171E),
-                    underline: const SizedBox.shrink(),
-                    icon: const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.roadikYellow,
-                    ),
-                    style: TextStyle(color: Colors.white, fontSize: 13.sp),
-                    items: _generations
-                        .map(
-                          (g) =>
-                              DropdownMenuItem(value: g, child: Text(g.label)),
-                        )
-                        .toList(),
-                    onChanged: _working
-                        ? null
-                        : (val) {
-                            if (val != null) _loadTrims(val);
-                          },
-                  ),
+                _catalogDropdown(
+                  items: _generations,
+                  value: _generation,
+                  hint: _t(AppStringsCatalog08.chooseGeneration),
+                  onChanged: (val) {
+                    if (val != null) _loadTrims(val);
+                  },
                 ),
                 SizedBox(height: 10.h),
               ],
 
               // Trim
               if (_trims.isNotEmpty) ...[
-                _buildDropdownContainer(
-                  child: DropdownButton<ReelCatalogOption>(
-                    value: _trim,
-                    hint: Text(
-                      _t(AppStringsCatalog08.chooseTrim),
-                      style: TextStyle(color: Colors.white38, fontSize: 12.sp),
-                    ),
-                    isExpanded: true,
-                    dropdownColor: const Color(0xFF14171E),
-                    underline: const SizedBox.shrink(),
-                    icon: const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.roadikYellow,
-                    ),
-                    style: TextStyle(color: Colors.white, fontSize: 13.sp),
-                    items: _trims
-                        .map(
-                          (t) =>
-                              DropdownMenuItem(value: t, child: Text(t.label)),
-                        )
-                        .toList(),
-                    onChanged: _working
-                        ? null
-                        : (val) => _updateAuthoringState(() => _trim = val),
-                  ),
+                _catalogDropdown(
+                  items: _trims,
+                  value: _trim,
+                  hint: _t(AppStringsCatalog08.chooseTrim),
+                  onChanged: (val) => _updateAuthoringState(() => _trim = val),
                 ),
                 SizedBox(height: 10.h),
               ],
 
               // Year & Mileage Row
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (_years.isNotEmpty) ...[
                     Expanded(
-                      child: _buildDropdownContainer(
-                        child: DropdownButton<ReelCatalogOption>(
-                          value: _years
-                              .where(
-                                (item) =>
-                                    item.id.toString() == _year?.toString(),
-                              )
-                              .firstOrNull,
-                          hint: Text(
-                            _t(AppStringsCatalog08.chooseYear),
-                            style: TextStyle(
-                              color: Colors.white38,
-                              fontSize: 12.sp,
-                            ),
-                          ),
-                          isExpanded: true,
-                          dropdownColor: const Color(0xFF14171E),
-                          underline: const SizedBox.shrink(),
-                          icon: const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: AppColors.roadikYellow,
-                          ),
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13.sp,
-                          ),
-                          items: _years
-                              .map(
-                                (y) => DropdownMenuItem(
-                                  value: y,
-                                  child: Text(y.label),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: _working
-                              ? null
-                              : (val) => _updateAuthoringState(
-                                  () => _year =
-                                      int.tryParse(val?.label ?? '') ?? val?.id,
-                                ),
+                      child: _catalogDropdown(
+                        items: _years,
+                        value: _years
+                            .where(
+                              (item) => item.id.toString() == _year?.toString(),
+                            )
+                            .firstOrNull,
+                        hint: _t(AppStringsCatalog08.chooseYear),
+                        onChanged: (val) => _updateAuthoringState(
+                          () => _year =
+                              int.tryParse(val?.label ?? '') ?? val?.id,
                         ),
                       ),
                     ),
@@ -1671,44 +1776,16 @@ List<Widget> _buildAuthoringVehicleFields(
                   ],
                   if (_mileages.isNotEmpty)
                     Expanded(
-                      child: _buildDropdownContainer(
-                        child: DropdownButton<ReelCatalogOption>(
-                          value: _mileages
-                              .where(
-                                (item) => item.id.toString() == _mileageBand,
-                              )
-                              .firstOrNull,
-                          hint: Text(
-                            _t(AppStringsCatalog08.mileageBand),
-                            style: TextStyle(
-                              color: Colors.white38,
-                              fontSize: 12.sp,
-                            ),
-                          ),
-                          isExpanded: true,
-                          dropdownColor: const Color(0xFF14171E),
-                          underline: const SizedBox.shrink(),
-                          icon: const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: AppColors.roadikYellow,
-                          ),
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13.sp,
-                          ),
-                          items: _mileages
-                              .map(
-                                (m) => DropdownMenuItem(
-                                  value: m,
-                                  child: Text(m.label),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: _working
-                              ? null
-                              : (val) => _updateAuthoringState(
-                                  () => _mileageBand = val?.id.toString(),
-                                ),
+                      child: _catalogDropdown(
+                        items: _mileages,
+                        value: _mileages
+                            .where(
+                              (item) => item.id.toString() == _mileageBand,
+                            )
+                            .firstOrNull,
+                        hint: _t(AppStringsCatalog08.mileageBand),
+                        onChanged: (val) => _updateAuthoringState(
+                          () => _mileageBand = val?.id.toString(),
                         ),
                       ),
                     ),
@@ -1735,7 +1812,10 @@ List<Widget> _buildAuthoringVehicleFields(
                       fontSize: 12.sp,
                     ),
                     border: InputBorder.none,
-                    suffixText: 'ج.م',
+                    suffixText:
+                        Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'ج.م'
+                        : 'EGP',
                     suffixStyle: TextStyle(
                       color: AppColors.roadikYellow,
                       fontWeight: FontWeight.bold,
@@ -1792,42 +1872,29 @@ List<Widget> _buildAuthoringBasicFields(
                   ),
                 ),
                 SizedBox(height: 6.h),
-                _buildDropdownContainer(
-                  child: DropdownButton<DiscoveryCategory>(
-                    value: _selectedMainCategory ??
-                        _categories
-                            .where((item) =>
+                RoadikObjectDropdown<DiscoveryCategory>(
+                  items: _categories,
+                  value: _selectedMainCategory ??
+                      _categories
+                          .where(
+                            (item) =>
                                 item.id == _categoryId ||
-                                item.children.any((c) => c.id == _categoryId))
-                            .firstOrNull,
-                    hint: Text(
-                      _t(AppStringsCatalog08.chooseCategory),
-                      style: TextStyle(color: Colors.white38, fontSize: 12.sp),
-                    ),
-                    isExpanded: true,
-                    dropdownColor: const Color(0xFF141720),
-                    underline: const SizedBox.shrink(),
-                    icon: Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.secondary,
-                    ),
-                    style: TextStyle(color: Colors.white, fontSize: 13.sp),
-                    items: _categories
-                        .map((cat) => DropdownMenuItem(
-                              value: cat,
-                              child: Text(cat.name),
-                            ))
-                        .toList(),
-                    onChanged: _working
-                        ? null
-                        : (cat) {
-                            _updateAuthoringState(() {
-                              _selectedMainCategory = cat;
-                              _selectedSubCategory = null;
-                              _categoryId = cat?.id;
-                            });
-                          },
-                  ),
+                                item.children.any((c) => c.id == _categoryId),
+                          )
+                          .firstOrNull,
+                  hint: _t(AppStringsCatalog08.chooseCategory),
+                  enabled: !_working,
+                  keyOf: (cat) => cat.id?.toString() ?? cat.slug,
+                  labelOf: (cat) => cat.name,
+                  fillColor: const Color(0xFF1B202B),
+                  borderColor: const Color(0xFF2B3344),
+                  onChanged: (cat) {
+                    _updateAuthoringState(() {
+                      _selectedMainCategory = cat;
+                      _selectedSubCategory = null;
+                      _categoryId = cat?.id;
+                    });
+                  },
                 ),
                 if (_selectedMainCategory != null &&
                     _selectedMainCategory!.children.isNotEmpty) ...[
@@ -1841,42 +1908,24 @@ List<Widget> _buildAuthoringBasicFields(
                     ),
                   ),
                   SizedBox(height: 6.h),
-                  _buildDropdownContainer(
-                    child: DropdownButton<DiscoveryCategory>(
-                      value: _selectedSubCategory,
-                      hint: Text(
-                        isAr
-                            ? 'اختر الفئة الفرعية (اختياري)'
-                            : 'Choose sub-category (optional)',
-                        style: TextStyle(
-                          color: Colors.white38,
-                          fontSize: 12.sp,
-                        ),
-                      ),
-                      isExpanded: true,
-                      dropdownColor: const Color(0xFF141720),
-                      underline: const SizedBox.shrink(),
-                      icon: Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: AppColors.secondary,
-                      ),
-                      style: TextStyle(color: Colors.white, fontSize: 13.sp),
-                      items: _selectedMainCategory!.children
-                          .map((sub) => DropdownMenuItem(
-                                value: sub,
-                                child: Text(sub.name),
-                              ))
-                          .toList(),
-                      onChanged: _working
-                          ? null
-                          : (sub) {
-                              _updateAuthoringState(() {
-                                _selectedSubCategory = sub;
-                                _categoryId =
-                                    sub?.id ?? _selectedMainCategory?.id;
-                              });
-                            },
-                    ),
+                  RoadikObjectDropdown<DiscoveryCategory>(
+                    items: _selectedMainCategory!.children,
+                    value: _selectedSubCategory,
+                    hint: isAr
+                        ? 'اختر الفئة الفرعية (اختياري)'
+                        : 'Choose sub-category (optional)',
+                    enabled: !_working,
+                    allowClear: true,
+                    keyOf: (sub) => sub.id?.toString() ?? sub.slug,
+                    labelOf: (sub) => sub.name,
+                    fillColor: const Color(0xFF1B202B),
+                    borderColor: const Color(0xFF2B3344),
+                    onChanged: (sub) {
+                      _updateAuthoringState(() {
+                        _selectedSubCategory = sub;
+                        _categoryId = sub?.id ?? _selectedMainCategory?.id;
+                      });
+                    },
                   ),
                 ],
               ],
@@ -1927,105 +1976,221 @@ List<Widget> _buildAuthoringBasicFields(
   }
 
   // --- Merged from live_reel_authoring_status.part.dart ---
-List<Widget> _buildAuthoringStatusMessages() {
+  List<Widget> _buildAuthoringStatusMessages() {
+    final c = AppColors.of(context);
+    final isDark = c.isDark;
+    final textColor = isDark ? Colors.white : c.textPrimary;
+    final accentActionColor = isDark
+        ? AppColors.roadikYellow
+        : AppColors.roadikRed;
+
     return [
-      // Error banner
       if (_error != null)
         Container(
           margin: EdgeInsets.only(bottom: 14.h),
           padding: EdgeInsets.all(12.r),
           decoration: BoxDecoration(
-            color: AppColors.roadikRed.withValues(alpha: 0.15),
+            color: AppColors.roadikRed.withValues(alpha: isDark ? 0.14 : 0.08),
             borderRadius: BorderRadius.circular(12.r),
             border: Border.all(
-              color: AppColors.roadikRed.withValues(alpha: 0.4),
+              color: AppColors.roadikRed.withValues(alpha: 0.35),
             ),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.info_outline_rounded,
-                color: AppColors.roadikRed,
-                size: 18.sp,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.error_outline_rounded,
+                    color: AppColors.roadikRed,
+                    size: 18.sp,
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      _error!,
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 12.sp,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Colors.white, fontSize: 12.sp),
+              if (_upgradeRequired) ...[
+                SizedBox(height: 8.h),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: accentActionColor,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 10.w,
+                        vertical: 4.h,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () =>
+                        Navigator.pushNamed(context, AppRoutes.plansAndPricing),
+                    icon: Icon(Icons.workspace_premium_outlined, size: 15.sp),
+                    label: Text(
+                      _t(AppStringsCatalog07.viewPlans),
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
 
-      // Success banner
       if (_successMessage != null)
         Container(
+          key: const ValueKey('authoring-status-banner'),
           margin: EdgeInsets.only(bottom: 14.h),
           padding: EdgeInsets.all(12.r),
           decoration: BoxDecoration(
-            color: const Color(0xFF10B981).withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(12.r),
+            color:
+                (_savedAsDraftDueToLimit
+                        ? const Color(0xFFF59E0B)
+                        : const Color(0xFF10B981))
+                    .withValues(alpha: isDark ? 0.14 : 0.09),
+            borderRadius: BorderRadius.circular(14.r),
             border: Border.all(
-              color: const Color(0xFF10B981).withValues(alpha: 0.4),
+              color:
+                  (_savedAsDraftDueToLimit
+                          ? const Color(0xFFF59E0B)
+                          : const Color(0xFF10B981))
+                      .withValues(alpha: 0.38),
             ),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981)),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: Text(
-                  _successMessage!,
-                  style: TextStyle(color: Colors.white, fontSize: 12.sp),
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    _savedAsDraftDueToLimit
+                        ? Icons.info_outline_rounded
+                        : Icons.check_circle_rounded,
+                    color: _savedAsDraftDueToLimit
+                        ? const Color(0xFFF59E0B)
+                        : const Color(0xFF10B981),
+                    size: 19.sp,
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      _successMessage!,
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
               ),
+              if (_createdDraftId != null) ...[
+                SizedBox(height: 10.h),
+                Wrap(
+                  spacing: 8.w,
+                  runSpacing: 6.h,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const ValueKey('authoring-open-my-reels'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: accentActionColor,
+                        side: BorderSide(
+                          color: accentActionColor.withValues(alpha: 0.5),
+                        ),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12.w,
+                          vertical: 6.h,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10.r),
+                        ),
+                      ),
+                      onPressed: () =>
+                          Navigator.pushNamed(context, AppRoutes.myReels),
+                      icon: Icon(Icons.video_library_outlined, size: 15.sp),
+                      label: Text(
+                        _t(AppStringsCatalog02.myReels),
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (_upgradeRequired)
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: accentActionColor,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10.w,
+                            vertical: 6.h,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.plansAndPricing,
+                        ),
+                        icon: Icon(
+                          Icons.workspace_premium_outlined,
+                          size: 15.sp,
+                        ),
+                        label: Text(
+                          _t(AppStringsCatalog07.viewPlans),
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      )
+                    else
+                      TextButton.icon(
+                        key: const ValueKey('authoring-new-reel-btn'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: isDark
+                              ? Colors.white70
+                              : c.textSecondary,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10.w,
+                            vertical: 6.h,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: _resetForNewReel,
+                        icon: Icon(Icons.add_rounded, size: 16.sp),
+                        label: Text(
+                          _t(AppStringsCatalog11.newReel),
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ],
-          ),
-        ),
-
-      // Draft created notification button
-      if (_createdDraftId != null)
-        Padding(
-          padding: EdgeInsets.only(bottom: 14.h),
-          child: SizedBox(
-            height: 44.h,
-            child: ElevatedButton.icon(
-              key: const ValueKey('authoring-open-my-reels'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1C212B),
-                foregroundColor: AppColors.roadikYellow,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12.r),
-                  side: const BorderSide(color: AppColors.roadikYellow),
-                ),
-              ),
-              onPressed: () => Navigator.pushNamed(context, AppRoutes.myReels),
-              icon: const Icon(Icons.video_library_outlined),
-              label: Text(
-                _t(AppStringsCatalog02.myReels),
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
-        ),
-
-      // Upgrade required notice
-      if (_upgradeRequired)
-        Padding(
-          padding: EdgeInsets.only(bottom: 14.h),
-          child: TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.roadikYellow,
-            ),
-            onPressed: () =>
-                Navigator.pushNamed(context, AppRoutes.plansAndPricing),
-            icon: const Icon(Icons.star_rounded),
-            label: Text(
-              _t(AppStringsCatalog07.viewPlans),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
           ),
         ),
     ];
@@ -2040,7 +2205,7 @@ Widget _buildAuthoringPage() {
           title: _t(
             _editing ? AppStringsCatalog02.editReel : AppStringsCatalog08.reelAuthoringTitle,
           ),
-          backBtn: Navigator.canPop(context),
+          backBtn: !widget.embedded && Navigator.canPop(context),
         ),
         body: RoadikGuestPlaceholder(
           icon: Icons.video_call_rounded,
@@ -2058,7 +2223,10 @@ Widget _buildAuthoringPage() {
     if (_error != null && _categories.isEmpty && _makes.isEmpty && !_editing) {
       return Scaffold(
         backgroundColor: const Color(0xFF090A0E),
-        appBar: MainAppbar(title: _t(AppStringsCatalog08.reelAuthoringTitle)),
+        appBar: MainAppbar(
+          title: _t(AppStringsCatalog08.reelAuthoringTitle),
+          backBtn: !widget.embedded && Navigator.canPop(context),
+        ),
         body: Center(
           child: Padding(
             padding: EdgeInsets.all(24.r),
@@ -2080,7 +2248,7 @@ Widget _buildAuthoringPage() {
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.primary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10.r),
                     ),
@@ -2108,11 +2276,13 @@ Widget _buildAuthoringPage() {
         title: _t(
           _editing ? AppStringsCatalog02.editReel : AppStringsCatalog08.reelAuthoringTitle,
         ),
+        backBtn: !widget.embedded && Navigator.canPop(context),
         showBottomBorder: true,
       ),
       body: Stack(
         children: [
           ListView(
+            controller: _scrollController,
             padding: EdgeInsets.fromLTRB(
               16.w,
               14.h,

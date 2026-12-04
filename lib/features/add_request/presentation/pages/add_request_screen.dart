@@ -25,11 +25,13 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
     }
 
     final colors = AppColors.of(context);
+    final activeCol = colors.isDark ? AppColors.roadikYellow : colors.primary;
+    final activeFg = colors.isDark ? Colors.black : Colors.white;
     return Scaffold(
-      backgroundColor: colors.surface,
+      backgroundColor: colors.bg,
       appBar: MainAppbar(
         title: AppStringsCatalog08.reelMedia.tr(context),
-        backBtn: Navigator.canPop(context),
+        backBtn: false,
         showBottomBorder: true,
       ),
       body: Center(
@@ -42,12 +44,12 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
                 width: 72.r,
                 height: 72.r,
                 decoration: BoxDecoration(
-                  color: AppColors.roadikYellow.withValues(alpha: 0.12),
+                  color: activeCol.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.video_call_rounded,
-                  color: AppColors.roadikYellow,
+                  color: activeCol,
                   size: 38.r,
                 ),
               ),
@@ -56,7 +58,7 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
                 AppStringsCatalog10.loginRequiredToPublishReel.tr(context),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: colors.textPrimary,
                   fontSize: 17.sp,
                   fontWeight: FontWeight.bold,
                 ),
@@ -66,7 +68,7 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
                 AppStringsCatalog10.loginToPublishSubtitle.tr(context),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.white60,
+                  color: colors.textSecondary,
                   fontSize: 12.5.sp,
                   height: 1.4,
                 ),
@@ -80,17 +82,18 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
                     await Navigator.pushNamed(context, AppRoutes.login);
                     if (mounted) setState(() {});
                   },
-                  icon: const Icon(Icons.login_rounded, color: Colors.black),
+                  icon: Icon(Icons.login_rounded, color: activeFg),
                   label: Text(
                     AppStringsCatalog01.login.tr(context),
                     style: TextStyle(
-                      color: Colors.white,
+                      color: activeFg,
                       fontSize: 14.sp,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    backgroundColor: activeCol,
+                    foregroundColor: activeFg,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/navigation/app_navigator.dart';
 import 'package:roadik/core/network/api_response_parser.dart';
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/utils/app_assets.dart';
@@ -24,13 +27,18 @@ import 'package:roadik/injection_container.dart';
 import 'package:video_player/video_player.dart';
 import 'reel_comments_bottom_sheet.dart';
 import '../../services/reel_cache_service.dart';
+import '../../services/reel_thumbnail_service.dart';
 
 export 'snappy_vertical_page_scroll_physics.dart';
 
 
 class TikTokStyleReelPlayer extends StatefulWidget {
+  static const bool showBottomCta = false;
+
   final List<ReelVideoItem> reels;
   final int initialIndex;
+  final bool isActive;
+  final ReelCacheService? cacheService;
   final ValueChanged<int>? onPageChanged;
   final Future<ReelSocialResult?> Function(ReelVideoItem, ReelSocialAction)?
   onSocialAction;
@@ -39,6 +47,8 @@ class TikTokStyleReelPlayer extends StatefulWidget {
     super.key,
     required this.reels,
     this.initialIndex = 0,
+    this.isActive = true,
+    this.cacheService,
     this.onPageChanged,
     this.onSocialAction,
   });
@@ -60,12 +70,18 @@ class TikTokStyleReelPlayer extends StatefulWidget {
 }
 
 class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
-    with TickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver, RouteAware {
   late PageController _pageController;
-  final ReelCacheService _cacheService = ReelCacheService();
+  late final ReelCacheService _cacheService =
+      widget.cacheService ?? ReelCacheService();
   int _currentIndex = 0;
+  int? _dragStartPage;
   bool _commentsOpen = false;
+  bool _routeVisible = true;
+  bool _navigatingAway = false;
+  bool _userPaused = false;
   bool _isCaptionExpanded = false;
+  ModalRoute<void>? _subscribedRoute;
   AppLifecycleState _lifecycleState = AppLifecycleState.resumed;
 
   // Track liked reels & following status
@@ -147,11 +163,13 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
     _breathingOpacityAnim = Tween<double>(begin: 0.20, end: 0.85).animate(
       CurvedAnimation(parent: _breathingAnimCtrl, curve: Curves.easeInOut),
     );
-    if (!WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
+    if (!WidgetsBinding.instance.runtimeType.toString().contains('Test') &&
+        widget.reels.any((reel) => reel.videoUrl.isNotEmpty)) {
       _breathingAnimCtrl.repeat(reverse: true);
     }
 
-    // Initialize TikTok-style pre-cacher sliding window
+    // Initialize TikTok-style pre-cacher sliding window respecting visibility state
+    _cacheService.setPlaybackEnabled(_shouldPlay);
     _cacheService.updateActiveIndex(
       currentIndex: _currentIndex,
       reels: widget.reels,
@@ -161,16 +179,78 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
     );
   }
 
+  bool get _shouldPlay =>
+      widget.isActive &&
+      _routeVisible &&
+      !_navigatingAway &&
+      _lifecycleState == AppLifecycleState.resumed &&
+      !_commentsOpen &&
+      !_userPaused;
+
+  Future<void> _syncPlaybackState() =>
+      _cacheService.setPlaybackEnabled(_shouldPlay);
+
+  Future<void> _pushNamedPaused(
+    String routeName, {
+    Object? arguments,
+  }) async {
+    _navigatingAway = true;
+    await _syncPlaybackState();
+    if (!mounted) return;
+    try {
+      await Navigator.pushNamed(context, routeName, arguments: arguments);
+    } finally {
+      _navigatingAway = false;
+      if (mounted) {
+        await _syncPlaybackState();
+      }
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is ModalRoute<void> && route != _subscribedRoute) {
+      if (_subscribedRoute != null) {
+        AppNavigator.routeObserver.unsubscribe(this);
+      }
+      _subscribedRoute = route;
+      AppNavigator.routeObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPushNext() {
+    _routeVisible = false;
+    _syncPlaybackState();
+  }
+
+  @override
+  void didPopNext() {
+    _routeVisible = true;
+    _syncPlaybackState();
+  }
+
   @override
   void didUpdateWidget(covariant TikTokStyleReelPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.isActive != widget.isActive) {
+      _syncPlaybackState();
+    }
     if (oldWidget.reels.length < widget.reels.length) {
       _seedLiveSocialState(widget.reels.skip(oldWidget.reels.length));
+      if (!WidgetsBinding.instance.runtimeType.toString().contains('Test') &&
+          !_breathingAnimCtrl.isAnimating &&
+          widget.reels.any((reel) => reel.videoUrl.isNotEmpty)) {
+        _breathingAnimCtrl.repeat(reverse: true);
+      }
     }
   }
 
   @override
   void dispose() {
+    AppNavigator.routeObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     _starAnimCtrl.dispose();
@@ -183,9 +263,7 @@ class _TikTokStyleReelPlayerState extends State<TikTokStyleReelPlayer>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _lifecycleState = state;
-    _cacheService.setPlaybackEnabled(
-      state == AppLifecycleState.resumed && !_commentsOpen,
-    );
+    _syncPlaybackState();
   }
 
   @override
@@ -301,9 +379,11 @@ void _recordView(int index) {
       return;
     }
     if (controller.value.isPlaying) {
-      await controller.pause();
+      _userPaused = true;
+      await _syncPlaybackState();
     } else {
-      await controller.play();
+      _userPaused = false;
+      await _syncPlaybackState();
     }
     if (mounted) _updatePlayerState(() {});
   }
@@ -311,8 +391,10 @@ void _recordView(int index) {
   void _onPageChanged(int index) {
     _updatePlayerState(() {
       _currentIndex = index;
+      _userPaused = false;
       _isCaptionExpanded = false;
     });
+    _syncPlaybackState();
     widget.onPageChanged?.call(index);
     _recordView(index);
     // Silent scroll without intrusive tick vibration
@@ -354,16 +436,29 @@ Widget _buildPlayer(BuildContext context) {
       body: Stack(
         children: [
           // Vertical Reels PageView (Ultra-Smooth Snappy TikTok Swipe)
-          PageView.builder(
-            controller: _pageController,
-            scrollDirection: Axis.vertical,
-            physics: SnappyVerticalPageScrollPhysics(
-              parent: const BouncingScrollPhysics(),
-              getActiveIndex: () => _currentIndex,
-              transitionThreshold: 0.04,
-            ),
-            itemCount: widget.reels.length,
-            onPageChanged: _onPageChanged,
+          NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (notification.metrics.axis != Axis.vertical) return false;
+              if (notification is ScrollStartNotification &&
+                  notification.dragDetails != null) {
+                _dragStartPage = _pageController.hasClients
+                    ? (_pageController.page?.round() ?? _currentIndex)
+                    : _currentIndex;
+              } else if (notification is ScrollEndNotification) {
+                _dragStartPage = null;
+              }
+              return false;
+            },
+            child: PageView.builder(
+              controller: _pageController,
+              scrollDirection: Axis.vertical,
+              physics: SnappyVerticalPageScrollPhysics(
+                parent: const BouncingScrollPhysics(),
+                getActiveIndex: () => _dragStartPage ?? _currentIndex,
+                transitionThreshold: 0.025,
+              ),
+              itemCount: widget.reels.length,
+              onPageChanged: _onPageChanged,
             itemBuilder: (context, index) {
               final reel = widget.reels[index];
               final controller = _cacheService.getController(index);
@@ -397,6 +492,7 @@ Widget _buildPlayer(BuildContext context) {
                         else
                           _buildThumbnail(
                             reel.thumbnailUrl,
+                            reelSlug: reel.id,
                             fit: isWideOrSquare ? BoxFit.contain : BoxFit.cover,
                           ),
 
@@ -434,7 +530,7 @@ Widget _buildPlayer(BuildContext context) {
                           ),
                         ),
 
-                        // 4. Center Play/Pause indicator if paused
+                        // 4. Center Play/Pause or Retry indicator
                         if (controller != null &&
                             controller.value.isInitialized &&
                             !controller.value.isPlaying)
@@ -449,6 +545,22 @@ Widget _buildPlayer(BuildContext context) {
                                 Icons.play_arrow_rounded,
                                 color: Colors.white,
                                 size: 48.r,
+                              ),
+                            ),
+                          )
+                        else if (reel.videoUrl.isNotEmpty &&
+                            _cacheService.hasError(index))
+                          Center(
+                            child: Container(
+                              padding: EdgeInsets.all(14.r),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.6),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.refresh_rounded,
+                                color: Colors.white,
+                                size: 36.r,
                               ),
                             ),
                           ),
@@ -480,71 +592,85 @@ Widget _buildPlayer(BuildContext context) {
 
                   // 6. Action Rail (End-aligned: Right in LTR, Left in RTL)
                   PositionedDirectional(
-                    bottom: MediaQuery.paddingOf(context).bottom + 66.h,
+                    bottom: MediaQuery.paddingOf(context).bottom +
+                        (TikTokStyleReelPlayer.showBottomCta ? 66.h : 20.h),
                     end: 12.w,
                     child: _buildActionRail(reel),
                   ),
 
                   // 7. Bottom Creator & Car Details Overlay (Start-aligned: Left in LTR, Right in RTL)
                   PositionedDirectional(
-                    bottom: MediaQuery.paddingOf(context).bottom + 52.h,
+                    bottom: MediaQuery.paddingOf(context).bottom +
+                        (TikTokStyleReelPlayer.showBottomCta ? 52.h : 14.h),
                     start: 16.w,
                     end: 80.w,
                     child: _buildBottomDetails(reel),
                   ),
 
-                  // 8. Full-width Prominent Bottom CTA (Directly above Bottom Nav Bar)
-                  PositionedDirectional(
-                    bottom: MediaQuery.paddingOf(context).bottom + 8.h,
-                    start: 16.w,
-                    end: 16.w,
-                    child: _buildBottomCtaButton(reel),
-                  ),
+                  // 8. Full-width Prominent Bottom CTA (Currently hidden)
+                  if (TikTokStyleReelPlayer.showBottomCta)
+                    PositionedDirectional(
+                      bottom: MediaQuery.paddingOf(context).bottom + 8.h,
+                      start: 16.w,
+                      end: 16.w,
+                      child: _buildBottomCtaButton(reel),
+                    ),
 
-                  // 9. Progress Scrubbing Bar (Slim scrubber at bottom with TikTok breathing effect)
-                  Positioned(
-                    bottom: MediaQuery.paddingOf(context).bottom,
-                    left: 0,
-                    right: 0,
-                    child: (controller != null &&
-                            controller.value.isInitialized &&
-                            !_cacheService.hasError(index))
-                        ? SizedBox(
-                            height: 2.h,
-                            child: VideoProgressIndicator(
-                              controller,
-                              allowScrubbing: true,
-                              padding: EdgeInsets.zero,
-                              colors: const VideoProgressColors(
-                                playedColor: AppColors.roadikRed,
-                                bufferedColor: Colors.white30,
-                                backgroundColor: Colors.white12,
-                              ),
-                            ),
-                          )
-                        : AnimatedBuilder(
-                            animation: _breathingOpacityAnim,
-                            builder: (context, _) => Container(
+                  // 9. Progress Scrubbing Bar (Only for video reels — never shown on photo-only reels)
+                  if (reel.videoUrl.isNotEmpty)
+                    Positioned(
+                      bottom: MediaQuery.paddingOf(context).bottom,
+                      left: 0,
+                      right: 0,
+                      child: (controller != null &&
+                              controller.value.isInitialized &&
+                              !_cacheService.hasError(index))
+                          ? SizedBox(
                               height: 2.h,
-                              color: Colors.white.withValues(
-                                alpha: _breathingOpacityAnim.value,
+                              child: VideoProgressIndicator(
+                                controller,
+                                allowScrubbing: true,
+                                padding: EdgeInsets.zero,
+                                colors: const VideoProgressColors(
+                                  playedColor: AppColors.roadikRed,
+                                  bufferedColor: Colors.white30,
+                                  backgroundColor: Colors.white12,
+                                ),
                               ),
-                            ),
-                          ),
-                  ),
+                            )
+                          : _cacheService.hasError(index)
+                              ? const SizedBox.shrink()
+                              : AnimatedBuilder(
+                                  key: const ValueKey('reel-video-loading-bar'),
+                                  animation: _breathingOpacityAnim,
+                                  builder: (context, _) => Container(
+                                    height: 2.h,
+                                    color: Colors.white.withValues(
+                                      alpha: _breathingOpacityAnim.value,
+                                    ),
+                                  ),
+                                ),
+                    ),
                 ],
               );
             },
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildThumbnail(String source, {BoxFit fit = BoxFit.cover}) {
-    final uri = Uri.tryParse(source);
+  Widget _buildThumbnail(
+    String source, {
+    String? reelSlug,
+    BoxFit fit = BoxFit.cover,
+  }) {
+    final trimmed = source.trim();
+    final uri = Uri.tryParse(trimmed);
     final isRemote =
         uri != null && (uri.scheme == 'https' || uri.scheme == 'http');
+    final emptyBackdrop = Container(color: Colors.black);
     final errorPlaceholder = Container(
       color: Colors.black26,
       alignment: Alignment.center,
@@ -554,15 +680,31 @@ Widget _buildPlayer(BuildContext context) {
       ),
     );
 
+    if (trimmed.isEmpty) {
+      final cachedPath = reelSlug != null && reelSlug.isNotEmpty
+          ? ReelThumbnailService.instance.getCachedPathSync(reelSlug)
+          : null;
+      if (cachedPath != null) {
+        return SizedBox.expand(
+          child: Image.file(
+            File(cachedPath),
+            fit: fit,
+            errorBuilder: (_, _, _) => emptyBackdrop,
+          ),
+        );
+      }
+      return SizedBox.expand(child: emptyBackdrop);
+    }
+
     return SizedBox.expand(
       child: isRemote
           ? Image.network(
-              source,
+              trimmed,
               fit: fit,
               errorBuilder: (_, _, _) => errorPlaceholder,
             )
           : Image.asset(
-              source,
+              trimmed,
               fit: fit,
               errorBuilder: (_, _, _) => errorPlaceholder,
             ),
@@ -701,14 +843,11 @@ Widget _buildActionRail(ReelVideoItem reel) {
       }
     } catch (_) {}
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          currentReel.isDemoData
-              ? AppStringsCatalog06.demoReportSubmitted.tr(context)
-              : AppStringsCatalog10.reportSubmitted.tr(context),
-        ),
-      ),
+    AppToast.showSuccess(
+      context,
+      currentReel.isDemoData
+          ? AppStringsCatalog06.demoReportSubmitted.tr(context)
+          : AppStringsCatalog10.reportSubmitted.tr(context),
     );
   }
 
@@ -851,23 +990,20 @@ Widget _buildBottomDetails(ReelVideoItem reel) {
               reel.isDemoData ||
                   reel.businessSlug?.isNotEmpty == true ||
                   reel.sellerPublicId?.isNotEmpty == true
-              ? () {
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.sellerProfile,
-                    arguments: {
-                      'public_id': reel.isDemoData
-                          ? (reel.backendReference ?? reel.id)
-                          : reel.sellerPublicId,
-                      if (reel.businessSlug?.isNotEmpty == true)
-                        'business_slug': reel.businessSlug,
-                      'name': reel.authorName,
-                      'category': reel.authorCategory,
-                      'phone_url': reel.phoneUrl,
-                      'is_demo': reel.isDemoData,
-                    },
-                  );
-                }
+              ? () => _pushNamedPaused(
+                  AppRoutes.sellerProfile,
+                  arguments: {
+                    'public_id': reel.isDemoData
+                        ? (reel.backendReference ?? reel.id)
+                        : reel.sellerPublicId,
+                    if (reel.businessSlug?.isNotEmpty == true)
+                      'business_slug': reel.businessSlug,
+                    'name': reel.authorName,
+                    'category': reel.authorCategory,
+                    'phone_url': reel.phoneUrl,
+                    'is_demo': reel.isDemoData,
+                  },
+                )
               : null,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -959,51 +1095,64 @@ Widget _buildBottomDetails(ReelVideoItem reel) {
                               }
                               _applySocialAction(reel, ReelSocialAction.follow);
                             },
-                            child: Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 7.w,
-                                vertical: 2.h,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isFollowed
-                                    ? Colors.black.withValues(alpha: 0.45)
-                                    : Theme.of(context).colorScheme.primary,
-                                borderRadius: BorderRadius.circular(10.r),
-                                border: Border.all(
-                                  color: isFollowed
-                                      ? const Color(0xFF10B981)
-                                      : Theme.of(context).colorScheme.primary,
-                                  width: 1.0,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    isFollowed
-                                        ? Icons.check_rounded
-                                        : Icons.add,
-                                    size: 10.r,
-                                    color: isFollowed
-                                        ? const Color(0xFF10B981)
-                                        : Colors.white,
+                            child: Builder(
+                              builder: (context) {
+                                final followBg =
+                                    Theme.of(context).colorScheme.primary;
+                                final followFg =
+                                    ThemeData.estimateBrightnessForColor(
+                                          followBg,
+                                        ) ==
+                                        Brightness.light
+                                    ? Colors.black
+                                    : Colors.white;
+                                return Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 7.w,
+                                    vertical: 2.h,
                                   ),
-                                  SizedBox(width: 3.w),
-                                  Text(
-                                    (isFollowed
-                                            ? AppStringsCatalog06.following
-                                            : AppStringsCatalog06.follow)
-                                        .tr(context),
-                                    style: TextStyle(
+                                  decoration: BoxDecoration(
+                                    color: isFollowed
+                                        ? Colors.black.withValues(alpha: 0.45)
+                                        : followBg,
+                                    borderRadius: BorderRadius.circular(10.r),
+                                    border: Border.all(
                                       color: isFollowed
                                           ? const Color(0xFF10B981)
-                                          : Colors.white,
-                                      fontSize: 9.5.sp,
-                                      fontWeight: FontWeight.bold,
+                                          : followBg,
+                                      width: 1.0,
                                     ),
                                   ),
-                                ],
-                              ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        isFollowed
+                                            ? Icons.check_rounded
+                                            : Icons.add,
+                                        size: 10.r,
+                                        color: isFollowed
+                                            ? const Color(0xFF10B981)
+                                            : followFg,
+                                      ),
+                                      SizedBox(width: 3.w),
+                                      Text(
+                                        (isFollowed
+                                                ? AppStringsCatalog06.following
+                                                : AppStringsCatalog06.follow)
+                                            .tr(context),
+                                        style: TextStyle(
+                                          color: isFollowed
+                                              ? const Color(0xFF10B981)
+                                              : followFg,
+                                          fontSize: 9.5.sp,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         ],
@@ -1134,14 +1283,13 @@ Widget _buildBottomCtaButton(ReelVideoItem reel) {
         height: 38.h,
         child: ElevatedButton(
           key: ValueKey('reel-business-cta-${reel.id}'),
-          onPressed: () => Navigator.pushNamed(
-            context,
+          onPressed: () => _pushNamedPaused(
             AppRoutes.sellerProfile,
             arguments: {'business_slug': reel.businessSlug, 'is_demo': false},
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Colors.white,
+            foregroundColor: Theme.of(context).colorScheme.onPrimary,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(9999.r),
@@ -1201,6 +1349,9 @@ Widget _buildBottomCtaButton(ReelVideoItem reel) {
     }
 
     if (reel.shouldShowContact) {
+      final c = AppColors.of(context);
+      final btnBg = c.isDark ? AppColors.secondary : c.primary;
+      final btnFg = c.isDark ? Colors.black : Colors.white;
       final hasPhone = reel.phoneUrl != null && reel.phoneUrl!.isNotEmpty;
       final ctaLabel =
           reel.title.contains('سيار') ||
@@ -1237,8 +1388,8 @@ Widget _buildBottomCtaButton(ReelVideoItem reel) {
             }
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.secondary,
-            foregroundColor: Colors.black,
+            backgroundColor: btnBg,
+            foregroundColor: btnFg,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(9999.r),
@@ -1251,7 +1402,7 @@ Widget _buildBottomCtaButton(ReelVideoItem reel) {
             style: TextStyle(
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
-              color: Colors.black,
+              color: btnFg,
             ),
           ),
         ),
@@ -1263,7 +1414,7 @@ Widget _buildBottomCtaButton(ReelVideoItem reel) {
 
   Future<void> _showCommentsSheet(ReelVideoItem reel) async {
     _commentsOpen = true;
-    await _cacheService.setPlaybackEnabled(false);
+    await _syncPlaybackState();
     if (!mounted) return;
     await showModalBottomSheet(
       context: context,
@@ -1283,9 +1434,7 @@ Widget _buildBottomCtaButton(ReelVideoItem reel) {
     );
     _commentsOpen = false;
     if (mounted) {
-      await _cacheService.setPlaybackEnabled(
-        _lifecycleState == AppLifecycleState.resumed,
-      );
+      await _syncPlaybackState();
     }
   }
 
