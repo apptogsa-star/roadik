@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_assets.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/widgets/user_avatar.dart';
@@ -26,7 +27,6 @@ class RoadikDrawerHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = colors;
     final isDark = darkMode;
-    final isRtl = rightToLeft;
     return // 1. Compact Header: Avatar + Name/Status + Logo badge
     BlocBuilder<ProfileCubit, ProfileState>(
       builder: (context, state) {
@@ -60,15 +60,30 @@ class RoadikDrawerHeader extends StatelessWidget {
               // Top Row: Official Roadik Yellow Brand Logo + Red Badge "روديك" + Account Status Pill
               Row(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(7.r),
-                    child: Image.asset(
-                      'assets/images/roadik_official_logo.png',
+                  if (isDark)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(7.r),
+                      child: Image.asset(
+                        AppAssets.appIcon,
+                        width: 26.r,
+                        height: 26.r,
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  else
+                    Container(
                       width: 26.r,
                       height: 26.r,
-                      fit: BoxFit.cover,
+                      padding: EdgeInsets.all(4.5.r),
+                      decoration: BoxDecoration(
+                        color: AppColors.roadikRed,
+                        borderRadius: BorderRadius.circular(7.r),
+                      ),
+                      child: Image.asset(
+                        'assets/images/branding/roadik_emblem_white.png',
+                        fit: BoxFit.contain,
+                      ),
                     ),
-                  ),
                   SizedBox(width: 8.w),
                   Expanded(
                     child: Column(
@@ -78,7 +93,9 @@ class RoadikDrawerHeader extends StatelessWidget {
                         Text(
                           'روديك',
                           style: TextStyle(
-                            color: AppColors.roadikYellow,
+                            color: isDark
+                                ? AppColors.roadikYellow
+                                : AppColors.roadikRed,
                             fontSize: 10.sp,
                             fontWeight: FontWeight.bold,
                             height: 1.1,
@@ -87,7 +104,9 @@ class RoadikDrawerHeader extends StatelessWidget {
                         Text(
                           'Roadik',
                           style: TextStyle(
-                            color: AppColors.roadikYellow,
+                            color: isDark
+                                ? AppColors.roadikYellow
+                                : AppColors.roadikRed,
                             fontSize: 13.sp,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 0.5,
@@ -109,8 +128,12 @@ class RoadikDrawerHeader extends StatelessWidget {
                                     0xFF10B981,
                                   ).withValues(alpha: 0.15)
                                 : (isDark
-                                      ? const Color(0xFF242833)
-                                      : Colors.grey.shade200))
+                                      ? AppColors.secondary.withValues(
+                                          alpha: 0.15,
+                                        )
+                                      : AppColors.roadikRed.withValues(
+                                          alpha: 0.10,
+                                        )))
                           : (isDark
                                 ? const Color(0xFF242833)
                                 : Colors.grey.shade200),
@@ -121,9 +144,13 @@ class RoadikDrawerHeader extends StatelessWidget {
                                   ? const Color(
                                       0xFF10B981,
                                     ).withValues(alpha: 0.5)
-                                  : AppColors.secondary.withValues(
-                                      alpha: 0.4,
-                                    ))
+                                  : (isDark
+                                        ? AppColors.secondary.withValues(
+                                            alpha: 0.4,
+                                          )
+                                        : AppColors.roadikRed.withValues(
+                                            alpha: 0.35,
+                                          )))
                             : Colors.white12,
                         width: 0.8,
                       ),
@@ -141,7 +168,9 @@ class RoadikDrawerHeader extends StatelessWidget {
                         color: isLoggedIn
                             ? (hasBusiness
                                   ? const Color(0xFF10B981)
-                                  : AppColors.secondary)
+                                  : (isDark
+                                        ? AppColors.secondary
+                                        : AppColors.roadikRed))
                             : Colors.grey,
                         fontWeight: FontWeight.bold,
                       ),
@@ -154,11 +183,12 @@ class RoadikDrawerHeader extends StatelessWidget {
               // User profile clickable card
               InkWell(
                 onTap: () {
-                  Navigator.pop(context);
+                  final nav = Navigator.of(context);
+                  nav.pop();
                   if (isLoggedIn) {
-                    Navigator.pushNamed(context, AppRoutes.profile);
+                    nav.pushNamed(AppRoutes.profile);
                   } else {
-                    Navigator.pushNamed(context, AppRoutes.login);
+                    nav.pushNamed(AppRoutes.login);
                   }
                 },
                 borderRadius: BorderRadius.circular(12.r),
@@ -178,7 +208,9 @@ class RoadikDrawerHeader extends StatelessWidget {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppColors.roadikYellow,
+                            color: isDark
+                                ? AppColors.roadikYellow
+                                : AppColors.roadikRed,
                             width: 1.5,
                           ),
                         ),
@@ -210,7 +242,9 @@ class RoadikDrawerHeader extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 10.sp,
                                 color: isLoggedIn
-                                    ? AppColors.secondary
+                                    ? (isDark
+                                          ? AppColors.secondary
+                                          : c.textSecondary)
                                     : Colors.grey,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -219,9 +253,7 @@ class RoadikDrawerHeader extends StatelessWidget {
                         ),
                       ),
                       Icon(
-                        isRtl
-                            ? Icons.chevron_left_rounded
-                            : Icons.chevron_right_rounded,
+                        Icons.chevron_right_rounded,
                         size: 16.sp,
                         color: c.textMuted,
                       ),
