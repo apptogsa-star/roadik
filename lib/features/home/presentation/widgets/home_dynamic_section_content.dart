@@ -3,7 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/app_config/models/home_contract.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/features/home/data/models/banners_model.dart';
-import 'package:roadik/features/home/presentation/utils/home_navigation.dart';
+import 'package:roadik/features/home/presentation/utils/home_banner_navigation.dart';
 import 'package:roadik/features/home/presentation/widgets/banners.dart';
 import 'package:roadik/core/widgets/app_search_bar.dart';
 import 'package:roadik/features/home/presentation/widgets/home_dynamic_section_catalogs.dart';
@@ -13,6 +13,7 @@ import 'package:roadik/features/home/presentation/widgets/home_section_businesse
 import 'package:roadik/features/home/presentation/widgets/home_section_quick_actions.dart';
 import 'package:roadik/features/home/presentation/widgets/home_section_heading.dart';
 import 'package:roadik/features/home/presentation/widgets/home_section_cards.dart';
+import 'package:roadik/features/home/presentation/widgets/home_section_vehicle_makes.dart';
 
 class HomeDynamicSectionContent extends StatelessWidget {
   final HomeSection section;
@@ -30,12 +31,25 @@ class HomeDynamicSectionContent extends StatelessWidget {
       'sliders' ||
       'slider' ||
       'category_chips' ||
+      'categories' ||
+      'category' ||
+      'product_categories' ||
+      'vehicle_makes' ||
       'reels_rail' ||
       'sale_reels' ||
       'featured_businesses' ||
-      'nearby_businesses' => hasNoItems,
+      'nearby_businesses' ||
+      'product_list' ||
+      'products_curated' ||
+      'brands' ||
+      'brand' ||
+      'stores' ||
+      'store' ||
+      'coupons' => hasNoItems,
       'quick_actions' => _hasNoQuickActions,
-      _ => false,
+      'search' || 'search_bar' => false,
+      // Unknown section types are skipped cleanly with no stray spacing/divider.
+      _ => true,
     };
   }
 
@@ -51,6 +65,7 @@ class HomeDynamicSectionContent extends StatelessWidget {
     'categories' ||
     'category' ||
     'product_categories' => HomeSectionCategories(section: section, mode: mode),
+    'vehicle_makes' => HomeSectionVehicleMakes(section: section, mode: mode),
     'reels_rail' ||
     'sale_reels' => HomeSectionReels(section: section, mode: mode),
     'featured_businesses' ||
@@ -101,7 +116,10 @@ class HomeSectionSlider extends StatelessWidget {
               itemCount: items.length,
               itemBuilder: (context, index) => HomeSectionSliderCard(
                 item: items[index],
-                onTap: () => handleHomeSectionLink(context, items[index]),
+                onTap: () => HomeBannerNavigation.handleTap(
+                  context,
+                  BannerModel.fromJson({...items[index].raw, 'type': 'slider'}),
+                ),
               ),
             ),
           ),
@@ -112,23 +130,9 @@ class HomeSectionSlider extends StatelessWidget {
 
     final banners = items
         .map(
-          (item) => BannerModel(
-            id: item.raw['id'] ?? 0,
-            image:
-                item.raw['mobile_image']?.toString() ??
-                item.raw['image']?.toString() ??
-                '',
-            title: item.raw['title']?.toString(),
-            description: item.raw['subtitle']?.toString(),
-            type: 'slider',
-            buttonUrl:
-                item.link?['url']?.toString() ??
-                item.raw['button_url']?.toString(),
-            deepLink: item.deepLink,
-            link: item.link,
-          ),
+          (item) => BannerModel.fromJson({...item.raw, 'type': 'slider'}),
         )
-        .toList();
+        .toList(growable: false);
     return Column(
       children: [
         HomeSectionHeading(section: section),

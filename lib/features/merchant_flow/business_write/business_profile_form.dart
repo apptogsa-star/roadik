@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
+import 'package:roadik/core/widgets/custom_dropdown.dart';
+import 'business_brand_image_cropper.dart';
 import 'business_write_api.dart';
 import 'business_write_error_widgets.dart';
 
@@ -90,14 +91,45 @@ class _BusinessProfileFormState extends State<BusinessProfileForm> {
   }
 
   Future<void> _pick(bool logo) async {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (file != null && mounted) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    String? croppedPath;
+    try {
+      croppedPath = await BusinessBrandImageCropper.pickAndCrop(
+        context,
+        isLogo: logo,
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _error = isAr
+              ? 'تعذر قراءة الصورة المختارة، يرجى اختيار صورة أخرى.'
+              : 'Could not load the selected image, please choose another.';
+        });
+      }
+      return;
+    }
+    if (croppedPath == null || !mounted) return;
+    final bytes = await File(croppedPath).length();
+    final maxBytes = logo ? 5 * 1024 * 1024 : 8 * 1024 * 1024;
+    if (bytes > maxBytes) {
+      if (mounted) {
+        final limitMb = logo ? 5 : 8;
+        setState(() {
+          _error = isAr
+              ? 'حجم الصورة يتجاوز الحد المسموح ($limitMb ميجابايت)'
+              : 'Image size exceeds $limitMb MB limit';
+        });
+      }
+      return;
+    }
+    if (mounted) {
       setState(() {
+        _error = null;
         if (logo) {
-          _logoPath = file.path;
+          _logoPath = croppedPath;
           _removeLogo = false;
         } else {
-          _coverPath = file.path;
+          _coverPath = croppedPath;
           _removeCover = false;
         }
       });
@@ -179,6 +211,13 @@ class _BusinessProfileFormState extends State<BusinessProfileForm> {
           removeLogo: _removeLogo,
           removeCover: _removeCover,
         );
+        if (mounted) {
+          final isAr = Localizations.localeOf(context).languageCode == 'ar';
+          AppToast.showSuccess(
+            context,
+            isAr ? 'تم حفظ التعديلات بنجاح' : 'Changes saved successfully',
+          );
+        }
       }
       if (mounted) await widget.onSaved();
     } catch (error) {
@@ -228,9 +267,9 @@ class _BusinessProfileFormState extends State<BusinessProfileForm> {
           ),
           SizedBox(height: 12.h),
           if (_error != null) InlineError(_error!),
-          if (!_creating) ..._buildProfileNotice(isDark),
+          if (!_creating) ..._buildProfileNotice(context, isDark),
           if (!_creating)
-            ..._buildProfileBranding(isDark, logoUrl, coverUrl, slug),
+            ..._buildProfileBranding(context, isDark, logoUrl, coverUrl, slug),
           ..._buildProfileIdentity(context, isDark, slug),
           ..._buildProfileTypeAndDescription(context, isDark, types, cities),
           ..._buildFirstBranchFields(context, isDark),
@@ -286,7 +325,10 @@ extension _BusinessProfileFormDecorations on _BusinessProfileFormState {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10.r),
-        borderSide: const BorderSide(color: AppColors.roadikYellow, width: 1.5),
+        borderSide: BorderSide(
+          color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
+          width: 1.5,
+        ),
       ),
     );
   }
@@ -294,11 +336,26 @@ extension _BusinessProfileFormDecorations on _BusinessProfileFormState {
 
 
 extension _BusinessProfileFormNotice on _BusinessProfileFormState {
-  List<Widget> _buildProfileNotice(bool isDark) {
+  List<Widget> _buildProfileNotice(BuildContext context, bool isDark) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final fields = widget.state.profile?.fields ?? const <String, dynamic>{};
+    final businessType =
+        (fields['business_type'] ?? fields['business_type_name'])
+            ?.toString()
+            .trim() ??
+        '';
+    final titleText = businessType.isNotEmpty
+        ? (isAr
+              ? 'نوع النشاط التجاري · $businessType · يُحدَّد عند التسجيل ولا يمكن تغييره.'
+              : 'Business type · $businessType · Set at registration and cannot be changed.')
+        : (isAr
+              ? 'نوع النشاط التجاري يُحدَّد عند التسجيل ولا يمكن تغييره.'
+              : 'Business type is set at registration and cannot be changed.');
+
     return [
       Container(
-        margin: EdgeInsets.only(bottom: 16.h),
-        padding: EdgeInsets.all(12.r),
+        margin: EdgeInsets.only(bottom: 14.h),
+        padding: EdgeInsets.all(11.r),
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF171B26) : const Color(0xFFF0F4FF),
           borderRadius: BorderRadius.circular(12.r),
@@ -311,8 +368,8 @@ extension _BusinessProfileFormNotice on _BusinessProfileFormState {
           children: [
             Icon(
               Icons.info_outline_rounded,
-              color: AppColors.roadikYellow,
-              size: 18.sp,
+              color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
+              size: 17.sp,
             ),
             SizedBox(width: 8.w),
             Expanded(
@@ -320,19 +377,23 @@ extension _BusinessProfileFormNotice on _BusinessProfileFormState {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'نوع النشاط التجاري · معرض سيارات · يُحدَّد عند التسجيل ولا يمكن تغييره.',
+                    titleText,
                     style: TextStyle(
                       color: isDark ? Colors.white : Colors.black87,
-                      fontSize: 11.5.sp,
+                      fontSize: 11.sp,
                       fontWeight: FontWeight.w600,
+                      height: 1.35,
                     ),
                   ),
                   SizedBox(height: 2.h),
                   Text(
-                    'يُدار الهاتف وواتساب لكل فرع بحيث يصل العملاء إلى الموقع الصحيح.',
+                    isAr
+                        ? 'يُدار الهاتف وواتساب لكل فرع بحيث يصل العملاء إلى الموقع الصحيح.'
+                        : 'Phone and WhatsApp are managed per branch so customers reach the right location.',
                     style: TextStyle(
                       color: isDark ? Colors.white60 : Colors.black54,
-                      fontSize: 10.5.sp,
+                      fontSize: 10.sp,
+                      height: 1.3,
                     ),
                   ),
                 ],
@@ -348,15 +409,17 @@ extension _BusinessProfileFormNotice on _BusinessProfileFormState {
 
 extension _BusinessProfileFormBranding on _BusinessProfileFormState {
   List<Widget> _buildProfileBranding(
+    BuildContext context,
     bool isDark,
     String? logoUrl,
     String? coverUrl,
     String slug,
   ) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     return [
-      // Section: صور العلامة التجارية (Branding Images)
+      // Section: Branding Images
       Text(
-        'صور العلامة التجارية',
+        isAr ? 'صور العلامة التجارية' : 'Branding Images',
         style: TextStyle(
           color: isDark ? Colors.white : Colors.black87,
           fontSize: 14.sp,
@@ -410,12 +473,15 @@ extension _BusinessProfileFormBranding on _BusinessProfileFormState {
                               ),
                               SizedBox(height: 2.h),
                               Text(
-                                'صورة الغلاف (9:4) - حد أدنى 450×200',
+                                isAr
+                                    ? 'صورة الغلاف (9:4) · المفضّل 900×400 · حتى 8 ميجابايت'
+                                    : 'Cover photo (9:4) · 900×400 recommended · Max 8 MB',
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: isDark
                                       ? Colors.white38
                                       : Colors.black38,
-                                  fontSize: 10.5.sp,
+                                  fontSize: 10.sp,
                                 ),
                               ),
                             ],
@@ -443,8 +509,8 @@ extension _BusinessProfileFormBranding on _BusinessProfileFormState {
                       icon: const Icon(Icons.camera_alt_outlined, size: 16),
                       label: Text(
                         _coverPath == null && coverUrl == null
-                            ? 'رفع الغلاف'
-                            : 'استبدال الغلاف',
+                            ? (isAr ? 'رفع الغلاف' : 'Upload cover')
+                            : (isAr ? 'استبدال الغلاف' : 'Replace cover'),
                         style: TextStyle(fontSize: 11.sp),
                       ),
                       onPressed: _working ? null : () => _pick(false),
@@ -501,7 +567,8 @@ extension _BusinessProfileFormBranding on _BusinessProfileFormState {
                     : const Color(0xFFEFF1F4),
                 borderRadius: BorderRadius.circular(12.r),
                 border: Border.all(
-                  color: AppColors.roadikYellow.withValues(alpha: 0.4),
+                  color: (isDark ? AppColors.roadikYellow : AppColors.roadikRed)
+                      .withValues(alpha: 0.4),
                 ),
               ),
               clipBehavior: Clip.antiAlias,
@@ -516,7 +583,9 @@ extension _BusinessProfileFormBranding on _BusinessProfileFormState {
                       errorBuilder: (_, __, ___) => Center(
                         child: FaIcon(
                           FontAwesomeIcons.store,
-                          color: AppColors.roadikYellow,
+                          color: isDark
+                              ? AppColors.roadikYellow
+                              : AppColors.roadikRed,
                           size: 24.sp,
                         ),
                       ),
@@ -524,7 +593,9 @@ extension _BusinessProfileFormBranding on _BusinessProfileFormState {
                   : Center(
                       child: FaIcon(
                         FontAwesomeIcons.store,
-                        color: AppColors.roadikYellow,
+                        color: isDark
+                            ? AppColors.roadikYellow
+                            : AppColors.roadikRed,
                         size: 24.sp,
                       ),
                     ),
@@ -535,7 +606,7 @@ extension _BusinessProfileFormBranding on _BusinessProfileFormState {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'شعار النشاط التجاري (1:1)',
+                    isAr ? 'شعار النشاط التجاري (1:1)' : 'Business Logo (1:1)',
                     style: TextStyle(
                       color: isDark ? Colors.white : Colors.black87,
                       fontSize: 13.sp,
@@ -544,10 +615,12 @@ extension _BusinessProfileFormBranding on _BusinessProfileFormState {
                   ),
                   SizedBox(height: 2.h),
                   Text(
-                    'نسبة مربعة 1:1 · حد أدنى 256×256',
+                    isAr
+                        ? '1:1 · المفضّل 512×512 · حتى 5 ميجابايت'
+                        : '1:1 · 512×512 recommended · Max 5 MB',
                     style: TextStyle(
                       color: isDark ? Colors.white54 : Colors.black54,
-                      fontSize: 10.5.sp,
+                      fontSize: 10.sp,
                     ),
                   ),
                   SizedBox(height: 6.h),
@@ -571,8 +644,8 @@ extension _BusinessProfileFormBranding on _BusinessProfileFormState {
                         icon: const Icon(Icons.upload_rounded, size: 14),
                         label: Text(
                           _logoPath == null && logoUrl == null
-                              ? 'رفع الشعار'
-                              : 'استبدال الشعار',
+                              ? (isAr ? 'رفع الشعار' : 'Upload logo')
+                              : (isAr ? 'استبدال الشعار' : 'Replace logo'),
                           style: TextStyle(
                             fontSize: 11.sp,
                             color: isDark ? Colors.white : Colors.black87,
@@ -604,11 +677,11 @@ extension _BusinessProfileFormBranding on _BusinessProfileFormState {
           ],
         ),
       ),
-      SizedBox(height: 18.h),
+      SizedBox(height: 16.h),
 
-      // Section: بيانات النشاط
+      // Section: Business Data
       Text(
-        'بيانات النشاط التجاري',
+        isAr ? 'بيانات النشاط التجاري' : 'Business Info',
         style: TextStyle(
           color: isDark ? Colors.white : Colors.black87,
           fontSize: 14.sp,
@@ -627,6 +700,7 @@ extension _BusinessProfileFormIdentity on _BusinessProfileFormState {
     bool isDark,
     String slug,
   ) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     return [
       // Business Name
       TextFormField(
@@ -658,17 +732,19 @@ extension _BusinessProfileFormIdentity on _BusinessProfileFormState {
           decoration: _profileFieldDeco(
             context,
             isDark,
-            'شعار النشاط (اختياري)',
+            isAr ? 'شعار النشاط (اختياري)' : 'Tagline (Optional)',
             icon: Icons.badge_outlined,
-            hint: 'مثل: خيارك الأول لشراء وصيانة السيارات',
+            hint: isAr
+                ? 'مثل: خيارك الأول لشراء وصيانة السيارات'
+                : 'e.g. Your first choice for car sales & service',
           ),
         ),
         SizedBox(height: 10.h),
 
-        // Public Username / Slug
+        // Compact Public Store Link
         if (slug.isNotEmpty) ...[
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF141720) : const Color(0xFFF7F8FA),
               borderRadius: BorderRadius.circular(10.r),
@@ -680,50 +756,58 @@ extension _BusinessProfileFormIdentity on _BusinessProfileFormState {
               children: [
                 Icon(
                   Icons.link_rounded,
-                  color: AppColors.roadikYellow,
-                  size: 18.sp,
+                  color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
+                  size: 16.sp,
                 ),
                 SizedBox(width: 8.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'رابط المتجر العام',
+                        isAr ? 'رابط المتجر العام' : 'Public store link',
                         style: TextStyle(
                           color: isDark ? Colors.white54 : Colors.black54,
-                          fontSize: 10.sp,
+                          fontSize: 9.5.sp,
                         ),
                       ),
                       Text(
                         'https://goroadik.com/businesses/$slug',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: TextDirection.ltr,
                         style: TextStyle(
                           color: isDark ? Colors.white70 : Colors.black87,
-                          fontSize: 11.5.sp,
+                          fontSize: 10.5.sp,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
                 ),
+                SizedBox(width: 6.w),
                 IconButton(
                   icon: Icon(
                     Icons.copy_rounded,
-                    size: 16.sp,
+                    size: 15.sp,
                     color: isDark
                         ? AppColors.roadikYellow
                         : AppColors.roadikRed,
                   ),
-                  tooltip: 'نسخ الرابط',
+                  tooltip: isAr ? 'نسخ الرابط' : 'Copy link',
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
+                  constraints: BoxConstraints.tightFor(width: 28.r, height: 28.r),
                   onPressed: () {
                     Clipboard.setData(
                       ClipboardData(
                         text: 'https://goroadik.com/businesses/$slug',
                       ),
                     );
-                    AppToast.showSuccess(context, 'تم نسخ الرابط بنجاح');
+                    AppToast.showSuccess(
+                      context,
+                      isAr ? 'تم نسخ الرابط بنجاح' : 'Link copied',
+                    );
                   },
                 ),
               ],
@@ -744,22 +828,24 @@ extension _BusinessProfileFormDetails on _BusinessProfileFormState {
     List<BusinessOption> types,
     List<BusinessOption> cities,
   ) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return [
       // Types dropdown (When creating or option present)
       if (types.isNotEmpty) ...[
-        DropdownButtonFormField<String>(
-          initialValue: types.any((item) => item.id == _typeId)
+        CustomDropdown<String>(
+          value: types.any((item) => item.id == _typeId)
               ? _typeId
               : null,
-          decoration: _profileFieldDeco(
-            context,
-            isDark,
-            AppStringsCatalog08.businessTypeLabel.tr(context),
-            icon: Icons.category_outlined,
-          ),
-          items: [
+          hint: AppStringsCatalog08.businessTypeLabel.tr(context),
+          sheetTitle: AppStringsCatalog08.businessTypeLabel.tr(context),
+          prefixIcon: Icons.category_outlined,
+          fillColor: isDark ? const Color(0xFF141720) : const Color(0xFFF7F8FA),
+          borderColor: isDark ? const Color(0xFF262C3A) : Colors.grey.shade300,
+          borderRadius: BorderRadius.circular(10.r),
+          contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+          roadikItems: [
             for (final item in types)
-              DropdownMenuItem(value: item.id, child: Text(item.name)),
+              RoadikDropdownItem<String>(value: item.id, label: item.name),
           ],
           onChanged: (value) => _setFormState(() => _typeId = value),
         ),
@@ -768,19 +854,22 @@ extension _BusinessProfileFormDetails on _BusinessProfileFormState {
 
       // Cities dropdown (When creating)
       if (_creating && cities.isNotEmpty) ...[
-        DropdownButtonFormField<String>(
-          initialValue: cities.any((item) => item.id == _cityId)
+        CustomDropdown<String>(
+          value: cities.any((item) => item.id == _cityId)
               ? _cityId
               : null,
-          decoration: _profileFieldDeco(
-            context,
-            isDark,
-            AppStringsCatalog08.firstBranchCity.tr(context),
-            icon: Icons.location_city_outlined,
-          ),
-          items: [
+          hint: AppStringsCatalog08.firstBranchCity.tr(context),
+          sheetTitle: AppStringsCatalog08.firstBranchCity.tr(context),
+          prefixIcon: Icons.location_city_outlined,
+          isSearchable: true,
+          searchHint: isArabic ? 'ابحث عن مدينة...' : 'Search city...',
+          fillColor: isDark ? const Color(0xFF141720) : const Color(0xFFF7F8FA),
+          borderColor: isDark ? const Color(0xFF262C3A) : Colors.grey.shade300,
+          borderRadius: BorderRadius.circular(10.r),
+          contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+          roadikItems: [
             for (final item in cities)
-              DropdownMenuItem(value: item.id, child: Text(item.name)),
+              RoadikDropdownItem<String>(value: item.id, label: item.name),
           ],
           onChanged: (value) => _setFormState(() => _cityId = value),
         ),
@@ -800,7 +889,9 @@ extension _BusinessProfileFormDetails on _BusinessProfileFormState {
           isDark,
           AppStringsCatalog08.businessDescription.tr(context),
           icon: Icons.description_outlined,
-          hint: 'اكتب نبذة تعريفية بالنشاط والخدمات التي يقدمها...',
+          hint: isArabic
+              ? 'اكتب نبذة تعريفية بالنشاط والخدمات التي يقدمها...'
+              : 'Describe your business and the services you offer...',
         ),
       ),
       SizedBox(height: 12.h),
@@ -869,28 +960,37 @@ extension _BusinessProfileFormBranchFields on _BusinessProfileFormState {
             padding: EdgeInsets.only(bottom: 8.h),
             child: Text(
               '${_latitude!.toStringAsFixed(5)}, ${_longitude!.toStringAsFixed(5)}',
-              style: TextStyle(color: AppColors.roadikYellow, fontSize: 11.sp),
-            ),
-          ),
-        Wrap(
-          spacing: 8,
-          children: [
-            OutlinedButton.icon(
-              onPressed: _working ? null : () => _pick(true),
-              icon: const Icon(Icons.image_outlined),
-              label: Text(
-                _logoPath == null
-                    ? AppStringsCatalog08.chooseLogo.tr(context)
-                    : AppStringsCatalog10.selectedStatus.tr(context),
+              style: TextStyle(
+                color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
+                fontSize: 11.sp,
               ),
             ),
-            OutlinedButton.icon(
-              onPressed: _working ? null : () => _pick(false),
-              icon: const Icon(Icons.panorama_outlined),
-              label: Text(
-                _coverPath == null
+          ),
+        Row(
+          children: [
+            Expanded(
+              child: _buildImagePickerButton(
+                context: context,
+                isDark: isDark,
+                icon: Icons.image_outlined,
+                label: _logoPath == null
+                    ? AppStringsCatalog08.chooseLogo.tr(context)
+                    : AppStringsCatalog10.selectedStatus.tr(context),
+                isSelected: _logoPath != null,
+                onTap: _working ? null : () => _pick(true),
+              ),
+            ),
+            SizedBox(width: 8.w),
+            Expanded(
+              child: _buildImagePickerButton(
+                context: context,
+                isDark: isDark,
+                icon: Icons.panorama_outlined,
+                label: _coverPath == null
                     ? AppStringsCatalog08.chooseCover.tr(context)
                     : AppStringsCatalog10.selectedStatus.tr(context),
+                isSelected: _coverPath != null,
+                onTap: _working ? null : () => _pick(false),
               ),
             ),
           ],
@@ -899,6 +999,65 @@ extension _BusinessProfileFormBranchFields on _BusinessProfileFormState {
 
       SizedBox(height: 20.h),
     ];
+  }
+
+  Widget _buildImagePickerButton({
+    required BuildContext context,
+    required bool isDark,
+    required IconData icon,
+    required String label,
+    required bool isSelected,
+    required VoidCallback? onTap,
+  }) {
+    final activeCol = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+    final borderCol = isSelected
+        ? activeCol
+        : (isDark ? const Color(0xFF262C3A) : Colors.grey.shade300);
+    final bgCol = isSelected
+        ? (isDark
+            ? const Color(0xFF1E2018)
+            : AppColors.roadikRed.withValues(alpha: 0.08))
+        : (isDark ? const Color(0xFF141720) : const Color(0xFFF7F8FA));
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10.r),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: bgCol,
+          borderRadius: BorderRadius.circular(10.r),
+          border: Border.all(color: borderCol, width: isSelected ? 1.4 : 1.0),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              isSelected ? Icons.check_circle_rounded : icon,
+              size: 18.sp,
+              color: isSelected
+                  ? activeCol
+                  : (isDark ? Colors.white70 : Colors.black54),
+            ),
+            SizedBox(width: 6.w),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected
+                      ? activeCol
+                      : (isDark ? Colors.white : Colors.black87),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -918,7 +1077,7 @@ extension _BusinessProfileFormSubmit on _BusinessProfileFormState {
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Colors.white,
+            foregroundColor: isDark ? const Color(0xFF111827) : Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14.r),
             ),
@@ -926,12 +1085,12 @@ extension _BusinessProfileFormSubmit on _BusinessProfileFormState {
           ),
           onPressed: _working ? null : _save,
           child: _working
-              ? const SizedBox(
+              ? SizedBox(
                   width: 22,
                   height: 22,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.2,
-                    color: Colors.black,
+                    color: isDark ? const Color(0xFF111827) : Colors.white,
                   ),
                 )
               : Text(

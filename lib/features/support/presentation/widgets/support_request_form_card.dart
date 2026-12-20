@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/widgets/roadik_object_dropdown.dart';
 
 class SupportRequestFormCard extends StatelessWidget {
   const SupportRequestFormCard({
@@ -53,50 +54,22 @@ class SupportRequestFormCard extends StatelessWidget {
             ),
           ),
           SizedBox(height: 6.h),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 14.w),
-            decoration: BoxDecoration(
-              color: inputBg,
-              borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: borderColor),
+          RoadikObjectDropdown<String>(
+            items: categories,
+            value: selectedCategory,
+            hint: AppStringsCatalog10.chooseATopic.tr(context),
+            keyOf: (item) => item,
+            labelOf: (item) => _categoryLabel(context, item),
+            iconOf: (item) => Icon(
+              _categoryIcon(item),
+              size: 16.sp,
+              color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
             ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: selectedCategory,
-                isExpanded: true,
-                dropdownColor: isDark ? const Color(0xFF1E2129) : Colors.white,
-                icon: Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 20.sp,
-                  color: Colors.grey,
-                ),
-                items: categories.map((category) {
-                  return DropdownMenuItem<String>(
-                    value: category,
-                    child: Row(
-                      children: [
-                        Icon(
-                          _categoryIcon(category),
-                          size: 16.sp,
-                          color: AppColors.roadikYellow,
-                        ),
-                        SizedBox(width: 10.w),
-                        Text(
-                          _categoryLabel(context, category),
-                          style: TextStyle(
-                            fontSize: 12.5.sp,
-                            color: isDark ? Colors.white : Colors.black87,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
-                onChanged: (value) {
-                  if (value != null) onCategoryChanged(value);
-                },
-              ),
-            ),
+            fillColor: inputBg,
+            borderColor: borderColor,
+            onChanged: (value) {
+              if (value != null) onCategoryChanged(value);
+            },
           ),
           SizedBox(height: 14.h),
           Text(
@@ -128,8 +101,8 @@ class SupportRequestFormCard extends StatelessWidget {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.r),
-                borderSide: const BorderSide(
-                  color: AppColors.roadikYellow,
+                borderSide: BorderSide(
+                  color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                   width: 1.5,
                 ),
               ),
@@ -182,8 +155,8 @@ class SupportRequestFormCard extends StatelessWidget {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.r),
-                borderSide: const BorderSide(
-                  color: AppColors.roadikYellow,
+                borderSide: BorderSide(
+                  color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                   width: 1.5,
                 ),
               ),
@@ -212,7 +185,7 @@ class SupportRequestFormCard extends StatelessWidget {
               key: const ValueKey('support-submit-btn'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: isDark ? Colors.black : Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
                 ),
@@ -223,9 +196,9 @@ class SupportRequestFormCard extends StatelessWidget {
                   ? SizedBox(
                       width: 20.r,
                       height: 20.r,
-                      child: const CircularProgressIndicator(
+                      child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: isDark ? Colors.black : Colors.white,
                       ),
                     )
                   : Row(
@@ -234,7 +207,7 @@ class SupportRequestFormCard extends StatelessWidget {
                         Icon(
                           Icons.send_rounded,
                           size: 18.sp,
-                          color: Colors.white,
+                          color: isDark ? Colors.black : Colors.white,
                         ),
                         SizedBox(width: 8.w),
                         Text(
@@ -242,7 +215,7 @@ class SupportRequestFormCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13.sp,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: isDark ? Colors.black : Colors.white,
                           ),
                         ),
                       ],

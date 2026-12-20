@@ -34,11 +34,29 @@ class HomeSectionQuickActions extends StatelessWidget {
       final deepLink = action['deep_link'] is Map
           ? Map<String, dynamic>.from(action['deep_link'] as Map)
           : null;
+      final actionLink = action['link'] is Map
+          ? Map<String, dynamic>.from(action['link'] as Map)
+          : null;
+      final linkUrl = actionLink?['url']?.toString().trim() ?? '';
+      final parsedUri = Uri.tryParse(linkUrl);
+      final hasExternalHttpLink =
+          actionLink != null &&
+          actionLink['type']?.toString() == 'url' &&
+          parsedUri != null &&
+          (parsedUri.scheme == 'https' || parsedUri.scheme == 'http') &&
+          parsedUri.host.isNotEmpty;
+      final canTap =
+          (deepLink != null && deepLink['type']?.toString() == 'screen') ||
+          (deepLink == null && hasExternalHttpLink);
       return InkWell(
         borderRadius: BorderRadius.circular(14.r),
-        onTap: deepLink == null
+        onTap: !canTap
             ? null
-            : () => handleHomeDeepLink(context, deepLink),
+            : () => handleContractLinkTap(
+                context,
+                deepLink: deepLink,
+                link: actionLink,
+              ),
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
           decoration: BoxDecoration(

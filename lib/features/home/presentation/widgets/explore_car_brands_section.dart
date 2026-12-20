@@ -6,10 +6,13 @@ import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/features/home/data/models/car_brand_item.dart';
 import 'package:roadik/features/home/presentation/widgets/explore_car_brand_logos.dart';
 import 'package:roadik/features/home/presentation/widgets/explore_car_brand_tile.dart';
-import '../../../explore/presentation/pages/explore_screen.dart';
+import '../../domain/entities/home_vehicle_make.dart';
+import '../utils/home_vehicle_make_navigation.dart';
+import '../../domain/repositories/home_vehicle_makes_repository.dart';
 
 class ExploreCarBrandsSection extends StatelessWidget {
-  const ExploreCarBrandsSection({super.key});
+  const ExploreCarBrandsSection({super.key, this.makesRepository});
+  final HomeVehicleMakesRepository? makesRepository;
 
   // Top Car Brands
   static final List<CarBrandItem> brands = [
@@ -23,7 +26,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
       id: 'bmw',
       nameAr: 'بي إم دبليو',
       nameEn: 'BMW',
-      logoPath: 'assets/images/brands/bmw.webp',
+      logoPath: '',
       customEmblem: const BmwLogoEmblem(),
     ),
     CarBrandItem(
@@ -75,7 +78,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
       id: 'hyundai',
       nameAr: 'هيونداي',
       nameEn: 'Hyundai',
-      logoPath: 'assets/images/brands/hyundai.webp',
+      logoPath: '',
     ),
     const CarBrandItem(
       id: 'kia',
@@ -93,7 +96,7 @@ class ExploreCarBrandsSection extends StatelessWidget {
       id: 'nissan',
       nameAr: 'نيسان',
       nameEn: 'Nissan',
-      logoPath: 'assets/images/brands/nissan.webp',
+      logoPath: '',
     ),
     const CarBrandItem(
       id: 'mitsubishi',
@@ -170,12 +173,25 @@ class ExploreCarBrandsSection extends StatelessWidget {
                   label: AppStringsCatalog07.viewAllBrands.tr(context),
                   child: GestureDetector(
                     onTap: () {
-                      Navigator.push(
+                      showHomeVehicleMakes(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              const ExploreScreen(initialFocus: 'businesses'),
-                        ),
+                        repository: makesRepository,
+                        featured: [
+                          for (final brand in brands)
+                            HomeVehicleMake(
+                              id: 0,
+                              slug: brand.id == 'mercedes'
+                                  ? 'mercedes-benz'
+                                  : brand.id,
+                              name:
+                                  Localizations.localeOf(
+                                        context,
+                                      ).languageCode ==
+                                      'ar'
+                                  ? brand.nameAr
+                                  : brand.nameEn,
+                            ),
+                        ],
                       );
                     },
                     child: ExcludeSemantics(

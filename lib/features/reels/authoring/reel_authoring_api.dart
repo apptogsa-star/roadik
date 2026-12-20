@@ -1,13 +1,28 @@
-import 'dart:typed_data';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:roadik/core/constants/end_points.dart';
 import 'package:roadik/core/network/api_client.dart';
 import 'package:roadik/core/network/api_exception.dart';
 import 'package:roadik/core/network/api_response_parser.dart';
+import 'package:roadik/features/explore/data/models/discovery_models.dart';
 import 'reel_authoring_models.dart';
 
 export 'reel_authoring_models.dart';
+
+class ReelCategoryOptionsResult {
+  const ReelCategoryOptionsResult({
+    required this.categories,
+    this.canCreateServiceReels = true,
+    this.serviceReelsAwaitingVerification = false,
+  });
+
+  final List<DiscoveryCategory> categories;
+  final bool canCreateServiceReels;
+  final bool serviceReelsAwaitingVerification;
+}
 
 class ReelAuthoringApi {
   const ReelAuthoringApi({required ApiClient apiClient}) : _client = apiClient;
@@ -15,6 +30,74 @@ class ReelAuthoringApi {
   final ApiClient _client;
 
   static const int _chunkSize = 4 * 1024 * 1024;
+
+  Future<List<DiscoveryCategory>> categoryOptions({String? locale}) async =>
+      (await categoryOptionsResult(locale: locale)).categories;
+
+  Future<ReelCategoryOptionsResult> categoryOptionsResult({
+    String? locale,
+  }) async {
+    final response = await _client.get(
+      AppEndPoints.reelCategoryOptionsEndPoint,
+      queryParameters: {
+        if (locale != null && locale.trim().isNotEmpty) 'locale': locale.trim(),
+      },
+    );
+    _logFullResponse(
+      'REEL AUTHORING GET /${AppEndPoints.reelCategoryOptionsEndPoint}',
+      response.statusCode,
+      response.data,
+    );
+    return ApiResponseParser.requireData(
+      response,
+      parser: (data) {
+        final rawItems = data is List
+            ? data
+            : data is Map
+            ? (data['categories'] ??
+                  data['options'] ??
+                  data['topics'] ??
+                  data['items'] ??
+                  const [])
+            : const [];
+        final categories = rawItems is List
+            ? rawItems
+                  .whereType<Map>()
+                  .map(
+                    (raw) =>
+                        _normalizeCategoryMap(Map<String, dynamic>.from(raw)),
+                  )
+                  .map(DiscoveryCategory.fromJson)
+                  .toList()
+            : const <DiscoveryCategory>[];
+        final canCreateServiceReels = data is Map
+            ? data['can_create_service_reels'] != false
+            : true;
+        final awaitingVerification = data is Map
+            ? data['service_reels_awaiting_verification'] == true
+            : false;
+        return ReelCategoryOptionsResult(
+          categories: categories,
+          canCreateServiceReels: canCreateServiceReels,
+          serviceReelsAwaitingVerification: awaitingVerification,
+        );
+      },
+    );
+  }
+
+  Map<String, dynamic> _normalizeCategoryMap(Map<String, dynamic> raw) {
+    final normalized = <String, dynamic>{...raw};
+    normalized['id'] ??= raw['value'];
+    normalized['name'] ??= raw['label'] ?? raw['title'] ?? raw['slug'] ?? '';
+    final rawChildren = raw['children'];
+    if (rawChildren is List) {
+      normalized['children'] = rawChildren
+          .whereType<Map>()
+          .map((child) => _normalizeCategoryMap(Map<String, dynamic>.from(child)))
+          .toList();
+    }
+    return normalized;
+  }
 
   Future<List<ReelCatalogOption>> vehicleOptions(
     String resource, {
@@ -122,9 +205,28 @@ class ReelAuthoringApi {
     );
   }
 
+  void _logFullResponse(String tag, int? statusCode, Object? payload) {
+    if (!kDebugMode) return;
+    debugPrint('================ BEGIN $tag (status=$statusCode) ================');
+    try {
+      final formatted = const JsonEncoder.withIndent('  ').convert(payload);
+      for (final line in formatted.split('\n')) {
+        debugPrint(line);
+      }
+    } catch (_) {
+      debugPrint(payload.toString());
+    }
+    debugPrint('================ END $tag ================');
+  }
+
   Future<ManagedReel> getManage(String reelId) async {
     final response = await _client.get(
       'reels/${Uri.encodeComponent(reelId)}/manage',
+    );
+    _logFullResponse(
+      'REEL AUTHORING GET /reels/$reelId/manage',
+      response.statusCode,
+      response.data,
     );
     return ApiResponseParser.requireData(
       response,
@@ -136,9 +238,18 @@ class ReelAuthoringApi {
     String reelId,
     Map<String, dynamic> changes,
   ) async {
+    if (kDebugMode) {
+      debugPrint('================ BEGIN REEL AUTHORING PUT /reels/$reelId REQUEST ================');
+      debugPrint(const JsonEncoder.withIndent('  ').convert(changes));
+    }
     final response = await _client.put(
       'reels/${Uri.encodeComponent(reelId)}',
       data: changes,
+    );
+    _logFullResponse(
+      'REEL AUTHORING PUT /reels/$reelId',
+      response.statusCode,
+      response.data,
     );
     return ApiResponseParser.requireData(
       response,

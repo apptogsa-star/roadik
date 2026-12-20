@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
+import 'package:roadik/core/app_config/app_bootstrap_service.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/network/api_client.dart';
 import 'package:roadik/core/network/api_exception.dart';
@@ -25,6 +26,9 @@ class LiveReelAuthoringScreen extends StatefulWidget {
   const LiveReelAuthoringScreen({
     super.key,
     this.reelId,
+    this.initialIntent,
+    this.initialCategory,
+    this.initialMake,
     this.embedded = false,
     this.api,
     this.discoveryApi,
@@ -34,6 +38,9 @@ class LiveReelAuthoringScreen extends StatefulWidget {
   });
 
   final String? reelId;
+  final String? initialIntent;
+  final String? initialCategory;
+  final String? initialMake;
   final bool embedded;
   final ReelAuthoringApi? api;
   final DiscoveryApi? discoveryApi;
@@ -94,15 +101,35 @@ class _LiveReelAuthoringScreenState extends State<LiveReelAuthoringScreen> {
   String? _workingStep;
   bool _upgradeRequired = false;
   bool _savedAsDraftDueToLimit = false;
+  bool _relatesToVehicle = false;
+  bool _serviceReelsAwaitingVerification = false;
   String? _createdDraftId;
   String? _successMessage;
   String? _error;
 
   bool get _editing => widget.reelId?.isNotEmpty == true;
+  bool get _isTopicLocked {
+    if (!_editing) return false;
+    final status =
+        _managed?.data['status']?.toString().trim().toLowerCase() ?? '';
+    return status.isNotEmpty && status != 'draft';
+  }
 
   @override
   void initState() {
     super.initState();
+    if (!_editing) {
+      final intent = widget.initialIntent?.trim().toLowerCase();
+      if (intent == 'service') {
+        _kind = ReelContentKind.service;
+      } else if (intent == 'sale' ||
+          intent == 'commercial' ||
+          intent == 'vehicle') {
+        _kind = ReelContentKind.commercial;
+      } else if (intent == 'general') {
+        _kind = ReelContentKind.general;
+      }
+    }
     if (widget.initialMedia != null && widget.initialMedia!.isNotEmpty) {
       _media = List<XFile>.from(widget.initialMedia!);
     }
@@ -345,7 +372,11 @@ Widget _catalogDropdown({
                 onPressed: _upgradeRequired
                     ? () => Navigator.pushNamed(
                         context,
-                        AppRoutes.plansAndPricing,
+                        AppBootstrapService
+                                .instance
+                                .isInAppBillingCheckoutEnabled
+                            ? AppRoutes.plansAndPricing
+                            : AppRoutes.planAndLimits,
                       )
                     : _resetForNewReel,
                 icon: Icon(
@@ -357,7 +388,13 @@ Widget _catalogDropdown({
                 ),
                 label: Text(
                   _upgradeRequired
-                      ? _t(AppStringsCatalog07.viewPlans)
+                      ? _t(
+                          AppBootstrapService
+                                  .instance
+                                  .isInAppBillingCheckoutEnabled
+                              ? AppStringsCatalog07.viewPlans
+                              : AppStringsCatalog09.viewLimits,
+                        )
                       : _t(AppStringsCatalog11.newReel),
                   style: TextStyle(
                     fontSize: 13.sp,
@@ -455,6 +492,179 @@ Widget _catalogDropdown({
   }
 
   // --- Merged from live_reel_authoring_media.part.dart ---
+  Widget _buildLockedTopicBadge(RoadikThemeColors c, bool isAr) {
+    final reelData = _managed?.data ?? const <String, dynamic>{};
+    final rawCategoryName = reelData['category_name']?.toString().trim() ?? '';
+    String label;
+    IconData icon;
+
+    if (_kind == ReelContentKind.general && rawCategoryName.isEmpty) {
+      label = isAr ? 'عام' : 'General';
+      icon = Icons.public_rounded;
+    } else if (rawCategoryName.isNotEmpty) {
+      final parentName = _selectedMainCategory?.name.trim() ?? '';
+      if (parentName.isNotEmpty &&
+          parentName != rawCategoryName &&
+          _selectedSubCategory != null) {
+        label = '$parentName · $rawCategoryName';
+      } else {
+        label = rawCategoryName;
+      }
+      icon = _selectedMainCategory != null
+          ? _iconForCategory(_selectedMainCategory!)
+          : (_kind == ReelContentKind.commercial
+                ? Icons.directions_car_rounded
+                : Icons.build_circle_outlined);
+    } else if (_selectedSubCategory != null) {
+      label = _selectedSubCategory!.name;
+      icon = _selectedMainCategory != null
+          ? _iconForCategory(_selectedMainCategory!)
+          : Icons.category_outlined;
+    } else if (_selectedMainCategory != null) {
+      label = _selectedMainCategory!.name;
+      icon = _iconForCategory(_selectedMainCategory!);
+    } else {
+      label = isAr ? 'عام' : 'General';
+      icon = Icons.public_rounded;
+    }
+
+    final isDark = c.isDark;
+    return Container(
+      key: const ValueKey('authoring-locked-topic-badge'),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1B202B) : const Color(0xFFF3F4F6),
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(
+          color: isDark ? const Color(0xFF2B3344) : const Color(0xFFE2E8F0),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 16.sp,
+            color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
+          ),
+          SizedBox(width: 8.w),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: isDark ? Colors.white : c.textPrimary,
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          SizedBox(width: 8.w),
+          Icon(
+            Icons.lock_outline_rounded,
+            size: 14.sp,
+            color: isDark ? Colors.white38 : Colors.black38,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLockedMediaPreview(RoadikThemeColors c, bool isAr) {
+    final reelData = _managed?.data ?? const <String, dynamic>{};
+    final rawPhotos = reelData['photos'];
+    final photoUrls = <String>[
+      if (rawPhotos is List)
+        for (final item in rawPhotos)
+          if (item != null && item.toString().trim().isNotEmpty)
+            item.toString().trim(),
+    ];
+    final thumbUrl = reelData['thumbnail_url']?.toString().trim() ?? '';
+    if (photoUrls.isEmpty && thumbUrl.isNotEmpty) {
+      photoUrls.add(thumbUrl);
+    }
+    final hasVideo = reelData['has_video'] == true;
+    final isDark = c.isDark;
+
+    if (photoUrls.isEmpty) {
+      return SizedBox(
+        key: const ValueKey('authoring-locked-media-notice'),
+        height: 44.h,
+        child: Row(
+          children: [
+            Icon(
+              hasVideo ? Icons.videocam_outlined : Icons.photo_outlined,
+              size: 18.sp,
+              color: isDark ? Colors.white38 : Colors.black38,
+            ),
+            SizedBox(width: 8.w),
+            Text(
+              hasVideo
+                  ? (isAr ? 'فيديو محفوظ' : 'Saved video')
+                  : (isAr ? 'وسائط محفوظة' : 'Saved media'),
+              style: TextStyle(
+                color: isDark ? Colors.white54 : c.textSecondary,
+                fontSize: 12.sp,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SizedBox(
+      key: const ValueKey('authoring-locked-media-notice'),
+      height: 92.h,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: photoUrls.length,
+        separatorBuilder: (_, __) => SizedBox(width: 10.w),
+        itemBuilder: (context, index) {
+          final url = photoUrls[index];
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(12.r),
+            child: Stack(
+              children: [
+                Container(
+                  width: 92.w,
+                  height: 92.h,
+                  color: isDark
+                      ? const Color(0xFF1B202B)
+                      : const Color(0xFFF1F5F9),
+                  child: Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Center(
+                      child: Icon(
+                        hasVideo
+                            ? Icons.videocam_outlined
+                            : Icons.photo_outlined,
+                        color: isDark ? Colors.white38 : Colors.black38,
+                        size: 24.sp,
+                      ),
+                    ),
+                  ),
+                ),
+                if (hasVideo)
+                  Positioned.fill(
+                    child: Container(
+                      color: Colors.black38,
+                      child: Center(
+                        child: Icon(
+                          Icons.play_circle_fill_rounded,
+                          color: Colors.white,
+                          size: 30.sp,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
 Widget _buildMediaSection() {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     return Column(
@@ -558,16 +768,6 @@ Widget _buildMediaSection() {
         ),
         SizedBox(height: 12.h),
 
-        // Specs text
-        Text(
-          _mediaType == ReelMediaType.video
-              ? AppStringsCatalog09.videoSpecsDesc.tr(context)
-              : AppStringsCatalog09.photoGallerySpecsDesc.tr(context),
-          style: TextStyle(color: Colors.grey, fontSize: 10.5.sp),
-          textAlign: TextAlign.center,
-        ),
-        SizedBox(height: 12.h),
-
         // Dashed/Styled Upload Drop Zone
         GestureDetector(
           onTap: _working
@@ -576,7 +776,7 @@ Widget _buildMediaSection() {
                     ? _pickVideo()
                     : _pickPhotos(),
           child: Container(
-            constraints: BoxConstraints(minHeight: 156.h),
+            constraints: BoxConstraints(minHeight: 136.h),
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
             decoration: BoxDecoration(
@@ -645,8 +845,8 @@ Widget _buildMediaSection() {
                 Text(
                   _media.isNotEmpty
                       ? (isAr
-                            ? 'اضغط هنا للتغيير أو الاستبدال'
-                            : 'Tap here to change or replace')
+                            ? 'اضغط للتغيير'
+                            : 'Tap to change')
                       : (_mediaType == ReelMediaType.video
                             ? (isAr
                                   ? 'MP4, MOV (بحد أقصى 60 ثانية)'
@@ -745,65 +945,246 @@ Widget _buildMediaSection() {
   }
 
   bool _isVehicleCategory(DiscoveryCategory cat) =>
+      cat.requiresVehiclePicker ||
       cat.requiresVehicleFields ||
+      cat.listingKind == 'commercial' ||
       cat.slug == 'vehicles' ||
-      cat.id?.toString() == '1';
+      cat.id?.toString() == '1' ||
+      cat.children.any(
+        (child) =>
+            child.requiresVehiclePicker ||
+            child.requiresVehicleFields ||
+            child.listingKind == 'commercial',
+      );
+
+  bool _hasUsableTopicImage(String? imageUrl) {
+    final trimmed = imageUrl?.trim() ?? '';
+    if (trimmed.isEmpty || !trimmed.startsWith('http')) return false;
+    final lower = trimmed.toLowerCase();
+    return !lower.endsWith('/placeholder.png') &&
+        !lower.endsWith('/placeholder.jpg') &&
+        !lower.endsWith('/default.png');
+  }
+
+  Widget _topicGridTile({
+    required String title,
+    String? imageUrl,
+    required IconData fallbackIcon,
+    required bool selected,
+    required VoidCallback? onTap,
+  }) {
+    final c = AppColors.of(context);
+    final isDark = c.isDark;
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
+    final activeBorder = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+    final hasImage = _hasUsableTopicImage(imageUrl);
+
+    Widget fallbackCanvas() => Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: selected
+              ? [
+                  activeBorder.withValues(alpha: 0.28),
+                  const Color(0xFF131722),
+                ]
+              : const [
+                  Color(0xFF202737),
+                  Color(0xFF121621),
+                ],
+        ),
+      ),
+      child: Align(
+        alignment: const Alignment(0, -0.25),
+        child: Icon(
+          fallbackIcon,
+          size: 24.sp,
+          color: selected
+              ? activeBorder
+              : Colors.white.withValues(alpha: 0.72),
+        ),
+      ),
+    );
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(13.r),
+          border: Border.all(
+            color: selected
+                ? activeBorder
+                : (isDark
+                      ? const Color(0xFF2B3344)
+                      : const Color(0xFFE2E8F0)),
+            width: selected ? 2.0 : 1.0,
+          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: activeBorder.withValues(alpha: 0.22),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(11.5.r),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (hasImage)
+                Image.network(
+                  imageUrl!.trim(),
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => fallbackCanvas(),
+                )
+              else
+                fallbackCanvas(),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.35),
+                        Colors.black.withValues(alpha: 0.90),
+                      ],
+                      stops: const [0.30, 0.62, 1.0],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                  ),
+                ),
+              ),
+              if (selected)
+                PositionedDirectional(
+                  top: 5.h,
+                  end: 5.w,
+                  child: Container(
+                    width: 18.r,
+                    height: 18.r,
+                    decoration: BoxDecoration(
+                      color: activeBorder,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.check_rounded,
+                      size: 12.sp,
+                      color: isDark ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: 3.w,
+                right: 3.w,
+                bottom: 4.h,
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: isEn ? 9.2.sp : 10.sp,
+                    fontWeight: FontWeight.w800,
+                    height: 1.15,
+                    shadows: const [
+                      Shadow(
+                        color: Colors.black87,
+                        blurRadius: 4,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildContentTypeSelector() {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final main = _selectedMainCategory;
+    final topicCategories = _categories
+        .where(
+          (cat) => cat.id != null && cat.slug.trim().toLowerCase() != 'general',
+        )
+        .toList();
+    final totalTopics = 1 + topicCategories.length;
+    final hasChildImages =
+        main != null &&
+        main.children.any((sub) => _hasUsableTopicImage(sub.imageUrl));
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // [عام] + الفئات القادمة من الباك إند، متجاورة وتنزل لسطر جديد بدل التمرير
-        Wrap(
-          spacing: 6.w,
-          runSpacing: 6.h,
-          children: [
-            _topicChip(
-              label: isAr ? 'عام' : 'General',
-              icon: Icons.public_rounded,
-              selected: main == null,
-              onTap: _working
-                  ? null
-                  : () {
-                      _updateAuthoringState(() {
-                        _selectedMainCategory = null;
-                        _selectedSubCategory = null;
-                        _categoryId = null;
-                        _kind = ReelContentKind.general;
-                      });
-                    },
-            ),
-            for (final cat in _categories)
-              _topicChip(
-                label: cat.name,
-                icon: _iconForCategory(cat),
-                selected: main?.id == cat.id,
+        // Grid من 3 أعمدة في السطر [عام] + الفئات بالصورة والاسم فقط (مثل الرئيسية)
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: totalTopics,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 8.w,
+            mainAxisSpacing: 8.h,
+            childAspectRatio: 0.90,
+          ),
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return _topicGridTile(
+                title: isAr ? 'عام' : 'General',
+                fallbackIcon: Icons.public_rounded,
+                selected: main == null,
                 onTap: _working
                     ? null
                     : () {
-                        final isVehicles = _isVehicleCategory(cat);
                         _updateAuthoringState(() {
-                          _selectedMainCategory = cat;
-                          if (cat.children.isNotEmpty) {
-                            _selectedSubCategory = cat.children.first;
-                            _categoryId = _selectedSubCategory!.id;
-                          } else {
-                            _selectedSubCategory = null;
-                            _categoryId = cat.id;
-                          }
-                          if (isVehicles) {
-                            _kind = ReelContentKind.commercial;
-                            _loadVehicleCatalogs();
-                          } else {
-                            _kind = ReelContentKind.service;
-                          }
+                          _selectedMainCategory = null;
+                          _selectedSubCategory = null;
+                          _categoryId = null;
+                          _kind = ReelContentKind.general;
                         });
                       },
-              ),
-          ],
+              );
+            }
+            final cat = topicCategories[index - 1];
+            return _topicGridTile(
+              title: cat.name,
+              imageUrl: cat.imageUrl,
+              fallbackIcon: _iconForCategory(cat),
+              selected: main?.id?.toString() == cat.id?.toString(),
+              onTap: _working
+                  ? null
+                  : () {
+                      final isVehicles = _isVehicleCategory(cat);
+                      _updateAuthoringState(() {
+                        _selectedMainCategory = cat;
+                        if (cat.children.isNotEmpty) {
+                          _selectedSubCategory = cat.children.first;
+                          _categoryId = _selectedSubCategory!.id;
+                        } else {
+                          _selectedSubCategory = null;
+                          _categoryId = cat.id;
+                        }
+                        if (isVehicles) {
+                          _kind = ReelContentKind.commercial;
+                          _relatesToVehicle = true;
+                          _loadVehicleCatalogs();
+                        } else {
+                          _kind = ReelContentKind.service;
+                          _relatesToVehicle = false;
+                        }
+                      });
+                    },
+            );
+          },
         ),
 
         // الفئات الفرعية (نوع الإعلان / نوع الخدمة) من الباك إند
@@ -819,15 +1200,27 @@ Widget _buildMediaSection() {
               fontWeight: FontWeight.w600,
             ),
           ),
-          SizedBox(height: 6.h),
-          Wrap(
-            spacing: 6.w,
-            runSpacing: 6.h,
-            children: [
-              for (final sub in main.children)
-                _topicChip(
-                  label: sub.name,
-                  selected: _selectedSubCategory?.id == sub.id,
+          SizedBox(height: 8.h),
+          if (hasChildImages)
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: main.children.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 8.w,
+                mainAxisSpacing: 8.h,
+                childAspectRatio: 0.90,
+              ),
+              itemBuilder: (context, index) {
+                final sub = main.children[index];
+                return _topicGridTile(
+                  title: sub.name,
+                  imageUrl: sub.imageUrl,
+                  fallbackIcon: _iconForCategory(sub),
+                  selected:
+                      _selectedSubCategory?.id?.toString() ==
+                      sub.id?.toString(),
                   onTap: _working
                       ? null
                       : () {
@@ -836,8 +1229,91 @@ Widget _buildMediaSection() {
                             _categoryId = sub.id;
                           });
                         },
+                );
+              },
+            )
+          else
+            Wrap(
+              spacing: 6.w,
+              runSpacing: 6.h,
+              children: [
+                for (final sub in main.children)
+                  _topicChip(
+                    label: sub.name,
+                    selected:
+                        _selectedSubCategory?.id?.toString() ==
+                        sub.id?.toString(),
+                    onTap: _working
+                        ? null
+                        : () {
+                            _updateAuthoringState(() {
+                              _selectedSubCategory = sub;
+                              _categoryId = sub.id;
+                            });
+                          },
+                  ),
+              ],
+            ),
+        ],
+
+        if (!_editing && _serviceReelsAwaitingVerification) ...[
+          SizedBox(height: 12.h),
+          Container(
+            key: const ValueKey('authoring-service-verification-gate'),
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.verified_user_outlined,
+                  size: 18.sp,
+                  color: const Color(0xFFF59E0B),
                 ),
-            ],
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: Text(
+                    isAr
+                        ? 'تُفتح مواضيع الخدمة بعد توثيق النشاط التجاري.'
+                        : 'Service topics unlock after business verification.',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11.5.sp,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                TextButton(
+                  key: const ValueKey('authoring-verify-now-btn'),
+                  onPressed: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.businessVerification,
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.roadikYellow,
+                    minimumSize: Size.zero,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 8.w,
+                      vertical: 4.h,
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    isAr ? 'وثّق الآن' : 'Verify now',
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ],
@@ -899,15 +1375,7 @@ Widget _buildAuthoringShimmer() {
                   borderRadius: BorderRadius.circular(4.r),
                 ),
               ),
-              SizedBox(height: 6.h),
-              CustomShimmer.rectangular(
-                height: 12.h,
-                width: 200.w,
-                shapeBorder: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(4.r),
-                ),
-              ),
-              SizedBox(height: 14.h),
+              SizedBox(height: 12.h),
               CustomShimmer.rectangular(
                 height: 120.h,
                 width: double.infinity,
@@ -1078,7 +1546,7 @@ Widget _buildListingUsageCard(RoadikThemeColors c) {
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Column(
@@ -1089,71 +1557,107 @@ Widget _buildListingUsageCard(RoadikThemeColors c) {
                       _t(AppStringsCatalog09.adUsage),
                       style: TextStyle(
                         color: isDark ? Colors.white60 : c.textSecondary,
-                        fontSize: 11.5.sp,
+                        fontSize: 11.sp,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    SizedBox(height: 4.h),
+                    SizedBox(height: 2.h),
                     Text(
                       '$usedStr / $limitStr',
                       style: TextStyle(
                         color: isDark ? Colors.white : c.textPrimary,
-                        fontSize: 17.sp,
+                        fontSize: 14.5.sp,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],
                 ),
               ),
-              Flexible(
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 10.w,
-                    vertical: 4.5.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF181B22)
-                        : const Color(0xFFF4F4F6),
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(
-                      color: isDark
-                          ? const Color(0xFF2E3545)
-                          : const Color(0xFFE4E4E7),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: const ValueKey('authoring-view-limits-btn'),
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.planAndLimits),
+                  borderRadius: BorderRadius.circular(8.r),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 10.w,
+                      vertical: 5.5.h,
                     ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6.w,
-                        height: 6.w,
-                        decoration: BoxDecoration(
-                          color: statusColor,
-                          shape: BoxShape.circle,
+                    decoration: BoxDecoration(
+                      color: AppColors.roadikRed,
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.tune_rounded,
+                          size: 13.sp,
+                          color: Colors.white,
                         ),
-                      ),
-                      SizedBox(width: 6.w),
-                      Flexible(
-                        child: Text(
-                          badge.isNotEmpty
-                              ? (planName.isNotEmpty
-                                    ? '$badge · $planName'
-                                    : badge)
-                              : planName,
-                          overflow: TextOverflow.ellipsis,
+                        SizedBox(width: 5.w),
+                        Text(
+                          _t(AppStringsCatalog09.viewLimits),
                           style: TextStyle(
-                            color: isDark ? Colors.white70 : c.textPrimary,
-                            fontSize: 10.5.sp,
-                            fontWeight: FontWeight.w500,
+                            color: Colors.white,
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ],
+          ),
+          SizedBox(height: 8.h),
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: 10.w,
+              vertical: 4.5.h,
+            ),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF181B22)
+                  : const Color(0xFFF4F4F6),
+              borderRadius: BorderRadius.circular(20.r),
+              border: Border.all(
+                color: isDark
+                    ? const Color(0xFF2E3545)
+                    : const Color(0xFFE4E4E7),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 6.w,
+                  height: 6.w,
+                  decoration: BoxDecoration(
+                    color: statusColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                SizedBox(width: 6.w),
+                Flexible(
+                  child: Text(
+                    badge.isNotEmpty
+                        ? (planName.isNotEmpty
+                              ? '$badge · $planName'
+                              : badge)
+                        : planName,
+                    style: TextStyle(
+                      color: isDark ? Colors.white70 : c.textPrimary,
+                      fontSize: 10.5.sp,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           if (!isUnlimited) ...[
             SizedBox(height: 10.h),
@@ -1184,103 +1688,51 @@ Widget _buildListingUsageCard(RoadikThemeColors c) {
               ),
             ],
           ],
-          SizedBox(height: 12.h),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: Wrap(
-              spacing: 8.w,
-              runSpacing: 8.h,
-              alignment: WrapAlignment.end,
-              children: [
-                if (isAtLimit)
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      key: const ValueKey('authoring-upgrade-plan-btn'),
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.plansAndPricing,
-                      ),
-                      borderRadius: BorderRadius.circular(10.r),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12.w,
-                          vertical: 7.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColors.roadikYellow.withValues(alpha: 0.14)
-                              : AppColors.roadikRed.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10.r),
-                          border: Border.all(
-                            color: isDark
-                                ? AppColors.roadikYellow.withValues(alpha: 0.45)
-                                : AppColors.roadikRed.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Text(
-                          _t(AppStringsCatalog07.viewPlans),
-                          style: TextStyle(
-                            color: isDark
-                                ? AppColors.roadikYellow
-                                : AppColors.roadikRed,
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+          if (isAtLimit &&
+              AppBootstrapService.instance.isInAppBillingCheckoutEnabled) ...[
+            SizedBox(height: 10.h),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: const ValueKey('authoring-upgrade-plan-btn'),
+                  onTap: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.plansAndPricing,
+                  ),
+                  borderRadius: BorderRadius.circular(8.r),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 10.w,
+                      vertical: 5.5.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.roadikYellow.withValues(alpha: 0.14)
+                          : AppColors.roadikRed.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8.r),
+                      border: Border.all(
+                        color: isDark
+                            ? AppColors.roadikYellow.withValues(alpha: 0.45)
+                            : AppColors.roadikRed.withValues(alpha: 0.35),
                       ),
                     ),
-                  ),
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    key: const ValueKey('authoring-view-limits-btn'),
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.planAndLimits),
-                    borderRadius: BorderRadius.circular(10.r),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 14.w,
-                        vertical: 7.h,
-                      ),
-                      decoration: BoxDecoration(
+                    child: Text(
+                      _t(AppStringsCatalog07.viewPlans),
+                      style: TextStyle(
                         color: isDark
-                            ? const Color(0xFF22252E)
-                            : const Color(0xFFF4F4F6),
-                        borderRadius: BorderRadius.circular(10.r),
-                        border: Border.all(
-                          color: isDark
-                              ? const Color(0xFF333846)
-                              : const Color(0xFFD4D4D8),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.tune_rounded,
-                            size: 15.sp,
-                            color: isDark
-                                ? AppColors.roadikYellow
-                                : AppColors.roadikRed,
-                          ),
-                          SizedBox(width: 6.w),
-                          Text(
-                            _t(AppStringsCatalog09.viewLimits),
-                            style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black87,
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
+                            ? AppColors.roadikYellow
+                            : AppColors.roadikRed,
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -1333,8 +1785,9 @@ Widget _buildListingUsageCard(RoadikThemeColors c) {
                 fontSize: 11.sp,
               ),
             ),
-          ],
-          SizedBox(height: 14.h),
+            SizedBox(height: 14.h),
+          ] else
+            SizedBox(height: 10.h),
           child,
         ],
       ),
@@ -1406,20 +1859,26 @@ Future<void> _pickPhotos() async {
         _updateAuthoringState(() => _workingStep = _t(AppStringsCatalog08.saving));
       }
 
+      final includeVehicleInDraft =
+          _kind == ReelContentKind.commercial ||
+          (_kind == ReelContentKind.general && _relatesToVehicle);
       final input = ReelDraftInput(
         kind: _kind,
         mediaType: _mediaType,
         photoTokens: _mediaType == ReelMediaType.photos ? tokens : const [],
         videoToken: _mediaType == ReelMediaType.video ? tokens.single : null,
         caption: _caption.text,
-        categoryId: _categoryId,
-        makeId: _make?.id,
-        modelId: _model?.id,
-        generationId: _generation?.id,
-        trimId: _trim?.id,
-        year: _year,
-        mileageBand: _mileageBand,
-        price: _price.text.trim().isEmpty ? null : _price.text.trim(),
+        categoryId: _kind == ReelContentKind.general ? null : _categoryId,
+        makeId: includeVehicleInDraft ? _make?.id : null,
+        modelId: includeVehicleInDraft ? _model?.id : null,
+        generationId: includeVehicleInDraft ? _generation?.id : null,
+        trimId: includeVehicleInDraft ? _trim?.id : null,
+        year: includeVehicleInDraft ? _year : null,
+        mileageBand: includeVehicleInDraft ? _mileageBand : null,
+        price:
+            _kind == ReelContentKind.commercial && _price.text.trim().isNotEmpty
+            ? _price.text.trim()
+            : null,
       );
 
       final reel = await _api.createDraft(input);
@@ -1494,13 +1953,53 @@ Future<void> _pickPhotos() async {
 
   Future<void> _update() async {
     if (_working || !_managed!.canEdit) return;
+    if (!_isTopicLocked && _kind == ReelContentKind.service && _categoryId == null) {
+      final msg = _t(AppStringsCatalog08.chooseCategory);
+      AppToast.showWarning(context, msg);
+      _updateAuthoringState(() => _error = msg);
+      return;
+    }
     _updateAuthoringState(() {
       _working = true;
       _workingStep = _t(AppStringsCatalog08.saving);
       _error = null;
     });
     try {
-      await _api.update(_managed!.id, {'caption': _caption.text.trim()});
+      final payload = <String, dynamic>{
+        'caption': _caption.text.trim(),
+      };
+      if (!_isTopicLocked && _kind != ReelContentKind.general && _categoryId != null) {
+        payload['category_id'] = _categoryId;
+      }
+      final includeVehicle =
+          _kind == ReelContentKind.commercial ||
+          (_kind == ReelContentKind.general && _relatesToVehicle);
+      if (includeVehicle) {
+        if (_make != null) payload['vehicle_make_id'] = _make!.id;
+        if (_model != null) payload['vehicle_model_id'] = _model!.id;
+        if (_generation != null) {
+          payload['vehicle_generation_id'] = _generation!.id;
+        }
+        if (_trim != null) payload['vehicle_trim_id'] = _trim!.id;
+        if (_year != null) payload['year'] = _year;
+        if (_mileageBand != null && _mileageBand!.trim().isNotEmpty) {
+          payload['mileage_band'] = _mileageBand!.trim();
+        }
+        if (_kind == ReelContentKind.commercial && _price.text.trim().isNotEmpty) {
+          payload['price'] = _price.text.trim();
+        }
+      } else if (_kind == ReelContentKind.general &&
+          (_managed!.data['vehicle_make_id'] != null ||
+              _managed!.data['vehicle_model_id'] != null ||
+              _managed!.data['year'] != null)) {
+        payload['vehicle_make_id'] = null;
+        payload['vehicle_model_id'] = null;
+        payload['vehicle_generation_id'] = null;
+        payload['vehicle_trim_id'] = null;
+        payload['year'] = null;
+        payload['mileage_band'] = null;
+      }
+      await _api.update(_managed!.id, payload);
       if (mounted) Navigator.pop(context, _managed!.id);
     } catch (error) {
       if (mounted) {
@@ -1534,6 +2033,28 @@ Future<void> _pickPhotos() async {
     return apiError.toString();
   }
 
+  Future<ReelCategoryOptionsResult> _loadCategoryOptionsResult(
+    String locale,
+  ) async {
+    try {
+      return await _api.categoryOptionsResult(locale: locale);
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) {
+        return ReelCategoryOptionsResult(
+          categories: await _discovery.getCategories(locale: locale),
+        );
+      }
+      rethrow;
+    } on ApiException catch (error) {
+      if (error.statusCode == 404) {
+        return ReelCategoryOptionsResult(
+          categories: await _discovery.getCategories(locale: locale),
+        );
+      }
+      rethrow;
+    }
+  }
+
   // --- Merged from live_reel_authoring_catalog.part.dart ---
 Future<void> _load() async {
     if (!AppPreferences().isLoggedIn) {
@@ -1545,9 +2066,12 @@ Future<void> _load() async {
       _error = null;
     });
     try {
-      final locale = AppPreferences().getString('locale_code') ?? 'ar';
+      final locale =
+          Localizations.maybeLocaleOf(context)?.languageCode ??
+          AppPreferences().getString('locale_code') ??
+          'ar';
       final results = await Future.wait([
-        _discovery.getCategories(locale: locale),
+        _loadCategoryOptionsResult(locale),
         if (_editing)
           _api.getManage(widget.reelId!)
         else
@@ -1556,22 +2080,38 @@ Future<void> _load() async {
               .then<dynamic>((v) => v)
               .catchError((_) => null),
       ]);
-      _categories = results[0] as List<DiscoveryCategory>;
+      final categoryResult = results[0] as ReelCategoryOptionsResult;
+      _categories = categoryResult.categories;
+      _serviceReelsAwaitingVerification =
+          categoryResult.serviceReelsAwaitingVerification;
       if (_editing) {
         _managed = results[1] as ManagedReel;
-        _caption.text = _managed!.data['caption']?.toString() ?? '';
-        _price.text = _managed!.data['price']?.toString() ?? '';
-        final catId = _managed!.data['category_id']?.toString();
-        if (catId != null) {
-          _categoryId = catId;
+        final reelData = _managed!.data;
+        _caption.text = reelData['caption']?.toString() ?? '';
+        final priceInput = reelData['price_input']?.toString().trim() ?? '';
+        _price.text = priceInput.isNotEmpty
+            ? priceInput
+            : (reelData['price']?.toString() ?? '');
+        _year =
+            int.tryParse(reelData['year']?.toString() ?? '') ??
+            reelData['year'];
+        final rawMileage = reelData['mileage_band']?.toString().trim();
+        _mileageBand = (rawMileage == null || rawMileage.isEmpty)
+            ? null
+            : rawMileage;
+        final rawCatId = reelData['category_id'];
+        final catId = rawCatId?.toString().trim();
+        if (catId != null && catId.isNotEmpty) {
+          _categoryId = rawCatId;
           for (final cat in _categories) {
-            if (cat.id == catId) {
+            if (cat.id?.toString() == catId) {
               _selectedMainCategory = cat;
               _selectedSubCategory = null;
               break;
             }
-            final sub =
-                cat.children.where((c) => c.id == catId).firstOrNull;
+            final sub = cat.children
+                .where((c) => c.id?.toString() == catId)
+                .firstOrNull;
             if (sub != null) {
               _selectedMainCategory = cat;
               _selectedSubCategory = sub;
@@ -1579,13 +2119,159 @@ Future<void> _load() async {
             }
           }
         }
+        final publishKind =
+            reelData['publish_kind']?.toString().trim().toLowerCase() ?? '';
+        if (publishKind == 'commercial' || publishKind == 'vehicle') {
+          _kind = ReelContentKind.commercial;
+        } else if (publishKind == 'service') {
+          _kind = ReelContentKind.service;
+        } else if (publishKind == 'general') {
+          _kind = ReelContentKind.general;
+        } else if (_selectedMainCategory != null) {
+          _kind = _isVehicleCategory(_selectedMainCategory!)
+              ? ReelContentKind.commercial
+              : ReelContentKind.service;
+        } else if (reelData['vehicle_make_id'] != null) {
+          _kind = ReelContentKind.commercial;
+        } else {
+          _kind = ReelContentKind.general;
+        }
+        _relatesToVehicle =
+            _kind == ReelContentKind.commercial ||
+            (_kind == ReelContentKind.general &&
+                (reelData['vehicle_make_id'] != null ||
+                    reelData['vehicle_model_id'] != null ||
+                    reelData['year'] != null));
       } else {
         _subscription = results[1] as BillingSubscription?;
+        _applyInitialCreateSelection();
       }
     } catch (error) {
       _error = _errorText(error);
     } finally {
       if (mounted) _updateAuthoringState(() => _loading = false);
+    }
+    if ((_kind == ReelContentKind.commercial || _relatesToVehicle) && mounted) {
+      await _loadVehicleCatalogs();
+      if (_editing && mounted) {
+        await _hydrateManagedVehicleSelections();
+      }
+    }
+  }
+
+  Future<void> _hydrateManagedVehicleSelections() async {
+    final reelData = _managed?.data;
+    if (reelData == null) return;
+    final savedMakeId = reelData['vehicle_make_id']?.toString();
+    final savedModelId = reelData['vehicle_model_id']?.toString();
+    final savedGenId = reelData['vehicle_generation_id']?.toString();
+    final savedTrimId = reelData['vehicle_trim_id']?.toString();
+
+    if (savedMakeId == null || savedMakeId.isEmpty) return;
+    final matchedMake = _makes
+        .where((m) => m.id.toString() == savedMakeId)
+        .firstOrNull;
+    if (matchedMake == null) return;
+    await _loadModels(matchedMake);
+    if (!mounted || savedModelId == null || savedModelId.isEmpty) return;
+
+    final matchedModel = _models
+        .where((m) => m.id.toString() == savedModelId)
+        .firstOrNull;
+    if (matchedModel == null) return;
+    await _loadGenerations(matchedModel);
+    if (!mounted || savedGenId == null || savedGenId.isEmpty) return;
+
+    final matchedGen = _generations
+        .where((g) => g.id.toString() == savedGenId)
+        .firstOrNull;
+    if (matchedGen == null) return;
+    await _loadTrims(matchedGen);
+    if (!mounted || savedTrimId == null || savedTrimId.isEmpty) return;
+
+    final matchedTrim = _trims
+        .where((t) => t.id.toString() == savedTrimId)
+        .firstOrNull;
+    if (matchedTrim != null) {
+      _updateAuthoringState(() => _trim = matchedTrim);
+    }
+  }
+
+  void _applyInitialCreateSelection() {
+    if (_categories.isEmpty) return;
+    final categoryParam = widget.initialCategory?.trim().toLowerCase();
+    final intent = widget.initialIntent?.trim().toLowerCase();
+
+    if (categoryParam != null && categoryParam.isNotEmpty) {
+      for (final cat in _categories) {
+        if (cat.slug.toLowerCase() == categoryParam ||
+            cat.id?.toString().toLowerCase() == categoryParam) {
+          _selectedMainCategory = cat;
+          _selectedSubCategory = cat.children.firstOrNull;
+          _categoryId = (_selectedSubCategory ?? cat).id;
+          _kind = _isVehicleCategory(cat)
+              ? ReelContentKind.commercial
+              : ReelContentKind.service;
+          return;
+        }
+        for (final sub in cat.children) {
+          if (sub.slug.toLowerCase() == categoryParam ||
+              sub.id?.toString().toLowerCase() == categoryParam) {
+            _selectedMainCategory = cat;
+            _selectedSubCategory = sub;
+            _categoryId = sub.id;
+            _kind = _isVehicleCategory(cat)
+                ? ReelContentKind.commercial
+                : ReelContentKind.service;
+            return;
+          }
+        }
+      }
+    }
+
+    final wantsVehicle =
+        intent == 'sale' ||
+        intent == 'commercial' ||
+        intent == 'vehicle' ||
+        (widget.initialMake?.trim().isNotEmpty ?? false);
+    if (wantsVehicle) {
+      final vehicleCat = _categories
+          .where(_isVehicleCategory)
+          .firstOrNull;
+      if (vehicleCat != null) {
+        _selectedMainCategory = vehicleCat;
+        if (intent == 'sale' && vehicleCat.children.isNotEmpty) {
+          _selectedSubCategory =
+              vehicleCat.children
+                  .where(
+                    (c) =>
+                        c.slug.toLowerCase().contains('sale') ||
+                        c.name.toLowerCase().contains('sale') ||
+                        c.name.contains('للبيع') ||
+                        c.name.contains('بيع'),
+                  )
+                  .firstOrNull ??
+              vehicleCat.children.first;
+        } else {
+          _selectedSubCategory = vehicleCat.children.firstOrNull;
+        }
+        _categoryId = (_selectedSubCategory ?? vehicleCat).id;
+      }
+      _kind = ReelContentKind.commercial;
+      return;
+    }
+
+    if (intent == 'service') {
+      final serviceCat = _categories
+          .where((c) => !_isVehicleCategory(c))
+          .firstOrNull;
+      if (serviceCat != null) {
+        _selectedMainCategory = serviceCat;
+        _selectedSubCategory = serviceCat.children.firstOrNull;
+        _categoryId = (_selectedSubCategory ?? serviceCat).id;
+      }
+      _kind = ReelContentKind.service;
+      return;
     }
   }
 
@@ -1620,6 +2306,23 @@ Future<void> _load() async {
           _makes = results[0];
           _mileages = results[1];
         });
+      }
+      final makeParam = widget.initialMake?.trim().toLowerCase();
+      if (mounted &&
+          _make == null &&
+          makeParam != null &&
+          makeParam.isNotEmpty) {
+        final matchedMake = _makes
+            .where(
+              (m) =>
+                  (m.slug?.toLowerCase() == makeParam) ||
+                  m.id.toString().toLowerCase() == makeParam ||
+                  m.label.trim().toLowerCase() == makeParam,
+            )
+            .firstOrNull;
+        if (matchedMake != null) {
+          await _loadModels(matchedMake);
+        }
       }
     } catch (error) {
       if (mounted) _updateAuthoringState(() => _error = _errorText(error));
@@ -1691,149 +2394,259 @@ Future<void> _load() async {
   }
 
   // --- Merged from live_reel_authoring_vehicle_fields.part.dart ---
-List<Widget> _buildAuthoringVehicleFields(
+  Widget _buildVehicleFieldsColumn(bool isAr, {required bool showPrice}) {
+    return Column(
+      children: [
+        // Make
+        _catalogDropdown(
+          items: _makes,
+          value: _make,
+          hint: _t(AppStringsCatalog08.chooseMake),
+          onChanged: (val) {
+            if (val != null) _loadModels(val);
+          },
+        ),
+        SizedBox(height: 10.h),
+
+        // Model
+        if (_models.isNotEmpty) ...[
+          _catalogDropdown(
+            items: _models,
+            value: _model,
+            hint: _t(AppStringsCatalog08.chooseModel),
+            onChanged: (val) {
+              if (val != null) _loadGenerations(val);
+            },
+          ),
+          SizedBox(height: 10.h),
+        ],
+
+        // Generation
+        if (_generations.isNotEmpty) ...[
+          _catalogDropdown(
+            items: _generations,
+            value: _generation,
+            hint: _t(AppStringsCatalog08.chooseGeneration),
+            onChanged: (val) {
+              if (val != null) _loadTrims(val);
+            },
+          ),
+          SizedBox(height: 10.h),
+        ],
+
+        // Trim
+        if (_trims.isNotEmpty) ...[
+          _catalogDropdown(
+            items: _trims,
+            value: _trim,
+            hint: _t(AppStringsCatalog08.chooseTrim),
+            onChanged: (val) => _updateAuthoringState(() => _trim = val),
+          ),
+          SizedBox(height: 10.h),
+        ],
+
+        // Year
+        if (_years.isNotEmpty) ...[
+          _catalogDropdown(
+            items: _years,
+            value: _years
+                .where((item) => item.id.toString() == _year?.toString())
+                .firstOrNull,
+            hint: _t(AppStringsCatalog08.chooseYear),
+            onChanged: (val) => _updateAuthoringState(
+              () => _year = int.tryParse(val?.label ?? '') ?? val?.id,
+            ),
+          ),
+          if (_mileages.isNotEmpty || showPrice) SizedBox(height: 10.h),
+        ],
+
+        // Mileage Band (full width on its own line)
+        if (_mileages.isNotEmpty) ...[
+          _catalogDropdown(
+            items: _mileages,
+            value: _mileages
+                .where((item) => item.id.toString() == _mileageBand)
+                .firstOrNull,
+            hint: _t(AppStringsCatalog08.mileageBand),
+            onChanged: (val) => _updateAuthoringState(
+              () => _mileageBand = val?.id.toString(),
+            ),
+          ),
+          if (showPrice) SizedBox(height: 10.h),
+        ],
+
+        // Price Field (Commercial / Vehicle sale listings only)
+        if (showPrice)
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 2.h),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1B202B),
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(color: const Color(0xFF2B3344)),
+            ),
+            child: TextField(
+              controller: _price,
+              keyboardType: TextInputType.number,
+              style: TextStyle(color: Colors.white, fontSize: 13.sp),
+              decoration: InputDecoration(
+                hintText: _t(AppStringsCatalog08.priceOptional),
+                hintStyle: TextStyle(color: Colors.white38, fontSize: 12.sp),
+                border: InputBorder.none,
+                suffixText: Localizations.localeOf(context).languageCode == 'ar'
+                    ? 'ج.م'
+                    : 'EGP',
+                suffixStyle: TextStyle(
+                  color: AppColors.roadikYellow,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12.sp,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildRelatesToVehicleCard(RoadikThemeColors c, bool isAr) {
+    final isDark = c.isDark;
+    final activeColor = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+    final hasSelection =
+        _make != null || _model != null || _year != null || _mileageBand != null;
+    return Container(
+      key: const ValueKey('authoring-relates-to-vehicle-card'),
+      padding: EdgeInsets.all(14.r),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF14171E) : c.surface,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(
+          color: isDark ? const Color(0xFF262C3A) : c.border,
+          width: 1.0,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            key: const ValueKey('authoring-relates-to-vehicle-toggle'),
+            onTap: _working
+                ? null
+                : () {
+                    final next = !_relatesToVehicle;
+                    _updateAuthoringState(() => _relatesToVehicle = next);
+                    if (next) _loadVehicleCatalogs();
+                  },
+            borderRadius: BorderRadius.circular(10.r),
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 2.h),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.directions_car_outlined,
+                    size: 18.sp,
+                    color: activeColor,
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isAr
+                              ? 'هل هذا المنشور يتعلق بمركبة؟'
+                              : 'Does this post relate to a vehicle?',
+                          style: TextStyle(
+                            color: isDark ? Colors.white : c.textPrimary,
+                            fontSize: 13.5.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        Text(
+                          isAr
+                              ? 'اختياري — اختر المركبة أو اتركها فارغة'
+                              : 'Optional — choose a vehicle or leave blank',
+                          style: TextStyle(
+                            color: isDark ? Colors.white54 : c.textSecondary,
+                            fontSize: 11.sp,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (hasSelection)
+                    TextButton(
+                      onPressed: _working
+                          ? null
+                          : () {
+                              _updateAuthoringState(() {
+                                _make = null;
+                                _model = null;
+                                _generation = null;
+                                _trim = null;
+                                _year = null;
+                                _mileageBand = null;
+                                _models = const [];
+                                _generations = const [];
+                                _trims = const [];
+                                _years = const [];
+                              });
+                            },
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.roadikRed,
+                        minimumSize: Size.zero,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 6.w,
+                          vertical: 4.h,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        isAr ? 'مسح' : 'Clear',
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  Icon(
+                    _relatesToVehicle
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: 20.sp,
+                    color: isDark ? Colors.white54 : c.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_relatesToVehicle) ...[
+            SizedBox(height: 12.h),
+            _buildVehicleFieldsColumn(isAr, showPrice: false),
+          ],
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildAuthoringVehicleFields(
     RoadikThemeColors c,
     List<DiscoveryCategory> categories,
     bool isAr,
   ) {
     return [
       // ─── CARD 5: VEHICLE DETAILS (تفاصيل المركبة) ────────────────
-      if (!_editing && _kind == ReelContentKind.commercial) ...[
+      if (_kind == ReelContentKind.commercial) ...[
         _buildCard(
-          title: AppStringsCatalog09.isPostAboutVehicle.tr(context),
-          subtitle: AppStringsCatalog09.vehicleDetailsOptionalDesc.tr(context),
-          child: Column(
-            children: [
-              // Make
-              _catalogDropdown(
-                items: _makes,
-                value: _make,
-                hint: _t(AppStringsCatalog08.chooseMake),
-                onChanged: (val) {
-                  if (val != null) _loadModels(val);
-                },
-              ),
-              SizedBox(height: 10.h),
-
-              // Model
-              if (_models.isNotEmpty) ...[
-                _catalogDropdown(
-                  items: _models,
-                  value: _model,
-                  hint: _t(AppStringsCatalog08.chooseModel),
-                  onChanged: (val) {
-                    if (val != null) _loadGenerations(val);
-                  },
-                ),
-                SizedBox(height: 10.h),
-              ],
-
-              // Generation
-              if (_generations.isNotEmpty) ...[
-                _catalogDropdown(
-                  items: _generations,
-                  value: _generation,
-                  hint: _t(AppStringsCatalog08.chooseGeneration),
-                  onChanged: (val) {
-                    if (val != null) _loadTrims(val);
-                  },
-                ),
-                SizedBox(height: 10.h),
-              ],
-
-              // Trim
-              if (_trims.isNotEmpty) ...[
-                _catalogDropdown(
-                  items: _trims,
-                  value: _trim,
-                  hint: _t(AppStringsCatalog08.chooseTrim),
-                  onChanged: (val) => _updateAuthoringState(() => _trim = val),
-                ),
-                SizedBox(height: 10.h),
-              ],
-
-              // Year & Mileage Row
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_years.isNotEmpty) ...[
-                    Expanded(
-                      child: _catalogDropdown(
-                        items: _years,
-                        value: _years
-                            .where(
-                              (item) => item.id.toString() == _year?.toString(),
-                            )
-                            .firstOrNull,
-                        hint: _t(AppStringsCatalog08.chooseYear),
-                        onChanged: (val) => _updateAuthoringState(
-                          () => _year =
-                              int.tryParse(val?.label ?? '') ?? val?.id,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 8.w),
-                  ],
-                  if (_mileages.isNotEmpty)
-                    Expanded(
-                      child: _catalogDropdown(
-                        items: _mileages,
-                        value: _mileages
-                            .where(
-                              (item) => item.id.toString() == _mileageBand,
-                            )
-                            .firstOrNull,
-                        hint: _t(AppStringsCatalog08.mileageBand),
-                        onChanged: (val) => _updateAuthoringState(
-                          () => _mileageBand = val?.id.toString(),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              SizedBox(height: 10.h),
-
-              // Price Field
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 2.h),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1B202B),
-                  borderRadius: BorderRadius.circular(12.r),
-                  border: Border.all(color: const Color(0xFF2B3344)),
-                ),
-                child: TextField(
-                  controller: _price,
-                  keyboardType: TextInputType.number,
-                  style: TextStyle(color: Colors.white, fontSize: 13.sp),
-                  decoration: InputDecoration(
-                    hintText: _t(AppStringsCatalog08.priceOptional),
-                    hintStyle: TextStyle(
-                      color: Colors.white38,
-                      fontSize: 12.sp,
-                    ),
-                    border: InputBorder.none,
-                    suffixText:
-                        Localizations.localeOf(context).languageCode == 'ar'
-                        ? 'ج.م'
-                        : 'EGP',
-                    suffixStyle: TextStyle(
-                      color: AppColors.roadikYellow,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12.sp,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          title: isAr ? 'تفاصيل المركبة' : 'Vehicle Details',
+          child: _buildVehicleFieldsColumn(isAr, showPrice: true),
         ),
-        SizedBox(height: 20.h),
+        SizedBox(height: 14.h),
       ],
     ];
   }
 
   // --- Merged from live_reel_authoring_fields.part.dart ---
-List<Widget> _buildAuthoringBasicFields(
+  List<Widget> _buildAuthoringBasicFields(
     RoadikThemeColors c,
     List<DiscoveryCategory> categories,
     bool isAr,
@@ -1843,28 +2656,69 @@ List<Widget> _buildAuthoringBasicFields(
       if (!_editing && _subscription != null) _buildListingUsageCard(c),
 
       // ─── CARD 1: TOPIC / CONTENT TYPE (الموضوع - WEB PARITY) ─────
-      if (!_editing) ...[
-        _buildCard(
-          title: isAr ? 'الموضوع' : 'Topic',
-          subtitle: isAr
-              ? 'اختياري. اتركه فارغًا لتحديث بسيط، أو اختر موضوعًا أدناه.'
-              : 'Optional. Leave empty for a simple update, or select a topic below.',
-          child: _buildContentTypeSelector(),
-        ),
-        SizedBox(height: 14.h),
+      _buildCard(
+        title: isAr ? 'الموضوع' : 'Topic',
+        subtitle: _isTopicLocked
+            ? (isAr
+                  ? 'لا يمكن تغيير الموضوع بعد النشر'
+                  : 'Topic cannot be changed after publishing')
+            : null,
+        child: _isTopicLocked
+            ? _buildLockedTopicBadge(c, isAr)
+            : _buildContentTypeSelector(),
+      ),
+      SizedBox(height: 14.h),
 
-        // ─── CARD 1.1: SERVICE CATEGORY (تصنيف الخدمة والفئة الفرعية - مباشرة تحت الموضوع) ─────
-        if (_kind == ReelContentKind.service && _categories.isNotEmpty) ...[
-          _buildCard(
-            title: isAr ? 'تصنيف الخدمة' : 'Service Category',
-            subtitle: isAr
-                ? 'اختر الفئة الرئيسية والفئة الفرعية المناسبة للريل'
-                : 'Select the main and sub category for your reel',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+      // ─── CARD 1.1: SERVICE CATEGORY (تصنيف الخدمة والفئة الفرعية - عند الإنشاء أو المسودة فقط) ─────
+      if (!_isTopicLocked &&
+          _kind == ReelContentKind.service &&
+          _categories.isNotEmpty) ...[
+        _buildCard(
+          title: isAr ? 'تصنيف الخدمة' : 'Service Category',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isAr ? 'الفئة الرئيسية' : 'Main Category',
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 11.5.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              SizedBox(height: 6.h),
+              RoadikObjectDropdown<DiscoveryCategory>(
+                items: _categories,
+                value: _selectedMainCategory ??
+                    _categories
+                        .where(
+                          (item) =>
+                              item.id?.toString() == _categoryId?.toString() ||
+                              item.children.any(
+                                (c) =>
+                                    c.id?.toString() == _categoryId?.toString(),
+                              ),
+                        )
+                        .firstOrNull,
+                hint: _t(AppStringsCatalog08.chooseCategory),
+                enabled: !_working,
+                keyOf: (cat) => cat.id?.toString() ?? cat.slug,
+                labelOf: (cat) => cat.name,
+                fillColor: const Color(0xFF1B202B),
+                borderColor: const Color(0xFF2B3344),
+                onChanged: (cat) {
+                  _updateAuthoringState(() {
+                    _selectedMainCategory = cat;
+                    _selectedSubCategory = null;
+                    _categoryId = cat?.id;
+                  });
+                },
+              ),
+              if (_selectedMainCategory != null &&
+                  _selectedMainCategory!.children.isNotEmpty) ...[
+                SizedBox(height: 12.h),
                 Text(
-                  isAr ? 'الفئة الرئيسية' : 'Main Category',
+                  isAr ? 'الفئة الفرعية' : 'Sub-Category',
                   style: TextStyle(
                     color: Colors.white70,
                     fontSize: 11.5.sp,
@@ -1873,85 +2727,49 @@ List<Widget> _buildAuthoringBasicFields(
                 ),
                 SizedBox(height: 6.h),
                 RoadikObjectDropdown<DiscoveryCategory>(
-                  items: _categories,
-                  value: _selectedMainCategory ??
-                      _categories
-                          .where(
-                            (item) =>
-                                item.id == _categoryId ||
-                                item.children.any((c) => c.id == _categoryId),
-                          )
-                          .firstOrNull,
-                  hint: _t(AppStringsCatalog08.chooseCategory),
+                  items: _selectedMainCategory!.children,
+                  value: _selectedSubCategory,
+                  hint: isAr ? 'اختر الفئة الفرعية' : 'Choose sub-category',
                   enabled: !_working,
-                  keyOf: (cat) => cat.id?.toString() ?? cat.slug,
-                  labelOf: (cat) => cat.name,
+                  allowClear: true,
+                  keyOf: (sub) => sub.id?.toString() ?? sub.slug,
+                  labelOf: (sub) => sub.name,
                   fillColor: const Color(0xFF1B202B),
                   borderColor: const Color(0xFF2B3344),
-                  onChanged: (cat) {
+                  onChanged: (sub) {
                     _updateAuthoringState(() {
-                      _selectedMainCategory = cat;
-                      _selectedSubCategory = null;
-                      _categoryId = cat?.id;
+                      _selectedSubCategory = sub;
+                      _categoryId = sub?.id ?? _selectedMainCategory?.id;
                     });
                   },
                 ),
-                if (_selectedMainCategory != null &&
-                    _selectedMainCategory!.children.isNotEmpty) ...[
-                  SizedBox(height: 12.h),
-                  Text(
-                    isAr ? 'الفئة الفرعية' : 'Sub-Category',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 11.5.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  SizedBox(height: 6.h),
-                  RoadikObjectDropdown<DiscoveryCategory>(
-                    items: _selectedMainCategory!.children,
-                    value: _selectedSubCategory,
-                    hint: isAr
-                        ? 'اختر الفئة الفرعية (اختياري)'
-                        : 'Choose sub-category (optional)',
-                    enabled: !_working,
-                    allowClear: true,
-                    keyOf: (sub) => sub.id?.toString() ?? sub.slug,
-                    labelOf: (sub) => sub.name,
-                    fillColor: const Color(0xFF1B202B),
-                    borderColor: const Color(0xFF2B3344),
-                    onChanged: (sub) {
-                      _updateAuthoringState(() {
-                        _selectedSubCategory = sub;
-                        _categoryId = sub?.id ?? _selectedMainCategory?.id;
-                      });
-                    },
-                  ),
-                ],
               ],
-            ),
+            ],
           ),
-          SizedBox(height: 14.h),
-        ],
-
-        // ─── CARD 1.2: VEHICLE DETAILS (تفاصيل المركبة - مباشرة تحت الموضوع) ─────
-        if (_kind == ReelContentKind.commercial) ...[
-          ..._buildAuthoringVehicleFields(c, categories, isAr),
-        ],
-
-        // ─── CARD 2: MEDIA PICKER & DROP ZONE (وسائط الريل) ────────
-        _buildCard(
-          title: AppStringsCatalog08.reelMedia.tr(context),
-          subtitle: AppStringsCatalog09.reelMediaDesc.tr(context),
-          child: _buildMediaSection(),
         ),
         SizedBox(height: 14.h),
       ],
 
+      // ─── CARD 1.2: VEHICLE DETAILS (تفاصيل المركبة - لإعلانات المركبات) ─────
+      if (_kind == ReelContentKind.commercial) ...[
+        ..._buildAuthoringVehicleFields(c, categories, isAr),
+      ],
+
+      // ─── CARD 2: MEDIA PICKER OR LOCKED PREVIEW (وسائط الريل) ────────
+      _buildCard(
+        title: AppStringsCatalog08.reelMedia.tr(context),
+        subtitle: _editing
+            ? (isAr ? 'لا يمكن تعديل الوسائط' : 'Media cannot be edited')
+            : null,
+        child: _editing
+            ? _buildLockedMediaPreview(c, isAr)
+            : _buildMediaSection(),
+      ),
+      SizedBox(height: 14.h),
+
       // ─── CARD 3: CAPTION & DESCRIPTION (الوصف) ────────────────────
       _buildCard(
         title: _t(AppStringsCatalog08.reelCaption),
-        subtitle: AppStringsCatalog09.tellPeopleReelTopic.tr(context),
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
           decoration: BoxDecoration(
@@ -1972,6 +2790,12 @@ List<Widget> _buildAuthoringBasicFields(
         ),
       ),
       SizedBox(height: 14.h),
+
+      // ─── CARD 4: OPTIONAL VEHICLE RELATION (هل هذا المنشور يتعلق بمركبة؟ - للمنشورات العامة في الإنشاء والتعديل) ─────
+      if (_kind == ReelContentKind.general) ...[
+        _buildRelatesToVehicleCard(c, isAr),
+        SizedBox(height: 14.h),
+      ],
     ];
   }
 
@@ -2021,7 +2845,10 @@ List<Widget> _buildAuthoringBasicFields(
                   ),
                 ],
               ),
-              if (_upgradeRequired) ...[
+              if (_upgradeRequired &&
+                  AppBootstrapService
+                      .instance
+                      .isInAppBillingCheckoutEnabled) ...[
                 SizedBox(height: 8.h),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
@@ -2136,7 +2963,10 @@ List<Widget> _buildAuthoringBasicFields(
                         ),
                       ),
                     ),
-                    if (_upgradeRequired)
+                    if (_upgradeRequired &&
+                        AppBootstrapService
+                            .instance
+                            .isInAppBillingCheckoutEnabled)
                       TextButton.icon(
                         style: TextButton.styleFrom(
                           foregroundColor: accentActionColor,

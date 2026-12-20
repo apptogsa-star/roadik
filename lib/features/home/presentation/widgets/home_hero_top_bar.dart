@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -107,10 +108,20 @@ class HomeHeroTopBar extends StatelessWidget {
 
               // 2. User Avatar
               GestureDetector(
-                onTap: () => Navigator.pushNamed(
-                  context,
-                  isLoggedIn ? AppRoutes.profile : AppRoutes.login,
-                ),
+                onTap: () {
+                  if (kDebugMode) {
+                    final p = AppPreferences();
+                    debugPrint(
+                      '[TAP PROFILE - TOP BAR AVATAR] isLoggedIn=$isLoggedIn '
+                      'role=${p.role} hasBusinessProfile=${p.hasBusinessProfile} '
+                      'isProvider=${p.isProvider}',
+                    );
+                  }
+                  Navigator.pushNamed(
+                    context,
+                    isLoggedIn ? AppRoutes.profile : AppRoutes.login,
+                  );
+                },
                 child: Container(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
@@ -157,8 +168,17 @@ class HomeHeroTopBar extends StatelessWidget {
                         ),
                       )
                     : GestureDetector(
-                        onTap: () =>
-                            Navigator.pushNamed(context, AppRoutes.profile),
+                        onTap: () {
+                          if (kDebugMode) {
+                            final p = AppPreferences();
+                            debugPrint(
+                              '[TAP PROFILE - TOP BAR NAME] isLoggedIn=$isLoggedIn '
+                              'role=${p.role} hasBusinessProfile=${p.hasBusinessProfile} '
+                              'isProvider=${p.isProvider}',
+                            );
+                          }
+                          Navigator.pushNamed(context, AppRoutes.profile);
+                        },
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: AlignmentDirectional.centerStart,

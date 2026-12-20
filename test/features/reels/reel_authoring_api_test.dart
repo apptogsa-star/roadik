@@ -7,6 +7,46 @@ import 'package:roadik/core/network/api_client.dart';
 import 'package:roadik/features/reels/authoring/reel_authoring_api.dart';
 
 void main() {
+  test('categoryOptions calls GET reels/category-options and parses nested categories', () async {
+    final requests = <String>[];
+    final dio = Dio();
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      requests.add('${options.method} ${options.path}?locale=${options.queryParameters['locale']}');
+      handler.resolve(Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: {
+          'status': true,
+          'data': {
+            'categories': [
+              {
+                'id': 1,
+                'slug': 'vehicles',
+                'name': 'معارض وسيارات',
+                'children': [
+                  {
+                    'id': 3,
+                    'slug': 'buy-used-vehicle',
+                    'name': 'سيارات مستعملة',
+                    'requires_vehicle_fields': true,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ));
+    }));
+    final api = ReelAuthoringApi(apiClient: ApiClient(dio: dio));
+
+    final items = await api.categoryOptions(locale: 'ar');
+    expect(requests, ['GET reels/category-options?locale=ar']);
+    expect(items.length, 1);
+    expect(items.single.slug, 'vehicles');
+    expect(items.single.children.single.id, 3);
+    expect(items.single.children.single.requiresVehicleFields, isTrue);
+  });
+
   test('vehicle catalog reads data.items and keeps server IDs', () async {
     final requests = <String>[];
     final dio = Dio();

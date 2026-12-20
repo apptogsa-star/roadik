@@ -161,4 +161,31 @@ const Map<String, String> appLocalizationARPart5 = {
       AppStringsCatalog09.zeroUnlimited: '0 / غير محدود',
       AppStringsCatalog09.adUsage: 'استخدام الإعلانات',
       AppStringsCatalog09.viewLimits: 'عرض الحدود',
+      AppStringsCatalog11.roadikAutoBadge: 'روديك أوتو',
+      AppStringsCatalog11.reelsAndChatBadge: 'ريلز ومحادثة',
+      AppStringsCatalog11.rescue247Badge: 'إنقاذ 24/7',
+      AppStringsCatalog11.splashSloganStartsHere: 'طريقك لعالم السيارات ... يبدأ من هنا.',
+      AppStringsCatalog11.newReel: 'ريل جديد',
+      AppStringsCatalog11.unlimitedListings: 'غير محدود',
+      AppStringsCatalog11.freeBadge: 'مجاني',
+      AppStringsCatalog11.includedBusinessPlan: 'باقة الأعمال المضمّنة',
+      AppStringsCatalog11.currentPlan: 'الخطة الحالية',
+      AppStringsCatalog11.freePlanLimitReached:
+          'وصلت للحد المجاني (0 متبقي) — يمكنك الحفظ كمسودة أو الترقية لنشر المزيد',
+      AppStringsCatalog11.planLimitReached:
+          'وصلت للحد المتاح في باقتك (0 متبقي) — يمكنك الترقية لنشر المزيد',
+      AppStringsCatalog11.remainingListingsToPublish:
+          'متبقي {count} للنشر في باقتك الحالية',
+      AppStringsCatalog11.savedAsDraftDueToLimit:
+          'تم حفظ الريل كمسودة — وصلت للحد المتاح في باقتك الحالية',
+      AppStringsCatalog11.prefNeedEmailHint:
+          'أضف بريدك الإلكتروني لتفعيل هذه القناة',
+      AppStringsCatalog11.prefNeedPhoneHint: 'أضف رقم هاتفك لتفعيل واتساب',
+      AppStringsCatalog11.prefWhatsappUnavailableHint:
+          'قناة واتساب غير متاحة حالياً',
+      AppStringsCatalog11.prefPushUnavailableHint:
+          'إشعارات الهاتف غير مفعّلة حالياً على الخادم',
+      AppStringsCatalog11.mainLocationAddBranchesLaterNotice:
+          'هذا موقعك الرئيسي. يمكنك إضافة فروع أخرى لاحقًا.',
+      AppStringsCatalog11.businessBranchesSheetTitle: 'فروع النشاط',
 };

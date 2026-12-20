@@ -202,6 +202,46 @@ void main() {
     },
   );
 
+  test(
+    'restoreSession syncs hasBusinessProfile from auth/me into preferences',
+    () async {
+      final repository = _CurrentUserRepository()..hasBusinessProfile = true;
+      final cubit = AuthCubit(
+        authRepository: repository,
+        fcmService: FcmService(apiClient: ApiClient(dio: Dio())),
+      );
+
+      final restored = await cubit.restoreSession();
+
+      expect(restored, isTrue);
+      expect(AppPreferences().hasBusinessProfile, isTrue);
+      await cubit.close();
+    },
+  );
+
+  test(
+    'restoreSession preserves cached Google avatar when auth/me returns empty image',
+    () async {
+      const googlePhoto =
+          'https://lh3.googleusercontent.com/a/restored-photo=s96-c';
+      await AppPreferences().saveImage(googlePhoto);
+
+      final repository = _CurrentUserRepository();
+      final cubit = AuthCubit(
+        authRepository: repository,
+        fcmService: FcmService(apiClient: ApiClient(dio: Dio())),
+      );
+
+      final restored = await cubit.restoreSession();
+
+      expect(restored, isTrue);
+      expect(AppPreferences().image, googlePhoto);
+      expect(cubit.state, isA<Authenticated>());
+      expect((cubit.state as Authenticated).user.image, googlePhoto);
+      await cubit.close();
+    },
+  );
+
   test('Google 403 is exposed as an unavailable login method', () async {
     final repository = _CurrentUserRepository()
       ..googleFailure = const AuthFailure('Disabled', statusCode: 403);
@@ -220,17 +260,19 @@ class _CurrentUserRepository implements AuthRepository {
   Failure? otpFailure;
   Failure? googleFailure;
   int otpRequests = 0;
+  bool hasBusinessProfile = false;
 
   @override
   Future<Either<Failure, UserModel>> getCurrentUser() async {
     currentUserCalls++;
-    return const Right(
+    return Right(
       UserModel(
         email: 'demo@example.com',
         name: 'Demo',
         phone: '',
         role: 'client',
         token: 'saved-token',
+        hasBusinessProfile: hasBusinessProfile,
       ),
     );
   }

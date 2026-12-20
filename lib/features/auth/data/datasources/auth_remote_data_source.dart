@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -10,6 +11,7 @@ import 'package:roadik/core/network/api_client.dart';
 import 'package:roadik/core/network/api_exception.dart';
 import 'package:roadik/core/network/api_response_parser.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/media_url_resolver.dart';
 import 'package:roadik/features/auth/domain/entities/auth_challenge.dart';
 import 'package:roadik/features/auth/domain/entities/login_result.dart';
 import 'package:roadik/features/auth/domain/entities/user.dart';
@@ -102,6 +104,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
 
       final userMap = Map<String, dynamic>.from(rawUser);
+      _debugLogAuthPayload('POST $path (verifyOtp)', userMap);
       userMap['token'] = accessToken;
       final user = UserModel.fromJson(userMap);
       await AppPreferences().saveToken(accessToken);
@@ -144,6 +147,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final data = envelope.data!;
       final rawUser = data['user'] is Map ? data['user'] : data;
       final userMap = Map<String, dynamic>.from(rawUser as Map);
+      _debugLogAuthPayload('GET ${AppEndPoints.meEndPoint}', response.data);
       userMap['token'] = AppPreferences().token;
       return UserModel.fromJson(userMap);
     } on DioException catch (e) {
@@ -180,6 +184,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
 
       final googleUser = await GoogleSignIn.instance.authenticate();
+      final googlePhotoUrl = googleUser.photoUrl?.trim();
       final idToken = googleUser.authentication.idToken;
       if (idToken == null) {
         throw const AuthFailure(AppStringsCatalog06.failedToGetIdToken);
@@ -213,8 +218,17 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
 
       final userMap = Map<String, dynamic>.from(rawUser);
+      _debugLogAuthPayload(
+        'POST ${AppEndPoints.googleLoginEndPoint}',
+        userMap,
+      );
       userMap['token'] = accessToken;
-      final user = UserModel.fromJson(userMap);
+      var user = UserModel.fromJson(userMap);
+      if ((user.image == null || user.image!.trim().isEmpty) &&
+          googlePhotoUrl != null &&
+          googlePhotoUrl.isNotEmpty) {
+        user = user.copyWith(image: MediaUrlResolver.resolve(googlePhotoUrl));
+      }
       await AppPreferences().saveToken(accessToken);
       return LoginSuccess(user);
     } on DioException catch (e) {
@@ -225,6 +239,34 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       if (e is Failure) rethrow;
       throw AuthFailure(e.toString());
     }
+  }
+
+  void _debugLogAuthPayload(String label, dynamic payload) {
+    if (!kDebugMode) return;
+    final sanitized = _redactSensitiveAuthFields(payload);
+    try {
+      debugPrint(
+        '[AUTH RESPONSE] $label\n'
+        '${const JsonEncoder.withIndent('  ').convert(sanitized)}',
+      );
+    } catch (_) {
+      debugPrint('[AUTH RESPONSE] $label data=$sanitized');
+    }
+  }
+
+  dynamic _redactSensitiveAuthFields(dynamic value) {
+    if (value is Map) {
+      return {
+        for (final entry in value.entries)
+          if (entry.key.toString() != 'token' &&
+              entry.key.toString() != 'access_token')
+            entry.key.toString(): _redactSensitiveAuthFields(entry.value),
+      };
+    }
+    if (value is List) {
+      return value.map(_redactSensitiveAuthFields).toList();
+    }
+    return value;
   }
 
   Failure _failureFromDio(DioException error, String fallbackMessage) {

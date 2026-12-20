@@ -25,7 +25,12 @@ class StartupRouteBuilder {
             initialExploreFocus:
                 args?['initialExploreFocus']?.toString() ?? 'all',
             initialExploreCategory: args?['initialExploreCategory']?.toString(),
+            initialExploreVehicleMake:
+                args?['initialExploreVehicleMake']?.toString(),
+            initialExploreIntent: args?['initialExploreIntent']?.toString(),
+            initialExploreSearch: args?['initialExploreSearch']?.toString(),
             initialReelSlug: args?['initialReelSlug']?.toString(),
+            initialMapNear: args?['initialMapNear'] == true,
           ),
         );
 
@@ -38,6 +43,13 @@ class StartupRouteBuilder {
             initialCategorySlug:
                 catArgs?['category_slug']?.toString() ??
                 catArgs?['category']?.toString(),
+            initialVehicleBrand:
+                (catArgs?['make'] ?? catArgs?['initialVehicleBrand'])
+                    ?.toString(),
+            initialIntent:
+                (catArgs?['intent'] ?? catArgs?['initialIntent'])?.toString(),
+            initialSearch:
+                (catArgs?['search'] ?? catArgs?['initialSearch'])?.toString(),
             openFiltersInitially: catArgs?['openFilters'] == true,
           ),
         );

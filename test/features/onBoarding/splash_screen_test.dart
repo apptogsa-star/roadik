@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -7,10 +8,11 @@ import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_assets.dart';
+import 'package:roadik/core/audio/domain/app_sound_player.dart';
 import 'package:roadik/features/onBoarding/presentation/pages/splash.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Widget _buildTestApp() {
+Widget _buildTestApp({AppSoundPlayer? soundPlayer}) {
   return ScreenUtilInit(
     designSize: const Size(375, 812),
     builder: (context, child) {
@@ -21,12 +23,9 @@ Widget _buildTestApp() {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        supportedLocales: const [
-          Locale('ar'),
-          Locale('en'),
-        ],
+        supportedLocales: const [Locale('ar'), Locale('en')],
         locale: const Locale('ar'),
-        home: const SplashScreen(),
+        home: SplashScreen(soundPlayer: soundPlayer ?? _SplashTestPlayer()),
         routes: {
           AppRoutes.main: (_) => const Scaffold(body: Text('MainScreenMock')),
           AppRoutes.onBoarding: (_) =>
@@ -49,6 +48,79 @@ void main() {
 
   setUp(() async {
     await AppPreferences().clearAuthSession();
+    await AppPreferences().setOnboardingCompleted(false);
+  });
+
+  for (final legacyCompleted in [false, true]) {
+    testWidgets(
+      'animation navigates with pending audio and legacy flag $legacyCompleted',
+      (tester) async {
+        await AppPreferences().setBool(
+          'splash_sound_completed_v1',
+          legacyCompleted,
+        );
+        final player = _SplashTestPlayer();
+        await tester.pumpWidget(_buildTestApp(soundPlayer: player));
+        await tester.pump();
+        expect(player.played, [AppSound.splash]);
+        await _finishSplashAnimation(tester);
+        expect(find.text('OnBoardingMock'), findsOneWidget);
+        expect(player.disposed, isTrue);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('audio completion does not advance the animation', (
+    tester,
+  ) async {
+    final player = _SplashTestPlayer();
+    await tester.pumpWidget(_buildTestApp(soundPlayer: player));
+    await tester.pump();
+    expect(player.played, [AppSound.splash]);
+    player.completed.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('OnBoardingMock'), findsNothing);
+    expect(find.byType(SplashScreen), findsOneWidget);
+    await _finishSplashAnimation(tester);
+    expect(find.text('OnBoardingMock'), findsOneWidget);
+  });
+
+  testWidgets('existing user hears Splash without replaying onboarding', (
+    tester,
+  ) async {
+    await AppPreferences().setOnboardingCompleted(true);
+    final player = _SplashTestPlayer();
+    await tester.pumpWidget(_buildTestApp(soundPlayer: player));
+    await tester.pump();
+    expect(player.played, [AppSound.splash]);
+    await _finishSplashAnimation(tester);
+    expect(find.text('MainScreenMock'), findsOneWidget);
+    expect(player.disposed, isTrue);
+  });
+
+  testWidgets('playback failure preserves the animation and navigation', (
+    tester,
+  ) async {
+    final player = _SplashTestPlayer();
+    await tester.pumpWidget(_buildTestApp(soundPlayer: player));
+    await tester.pump();
+    expect(player.played, [AppSound.splash]);
+    player.completed.completeError(StateError('no audio device'));
+    await _finishSplashAnimation(tester);
+    expect(find.text('OnBoardingMock'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('leaving Splash disposes pending playback', (tester) async {
+    final player = _SplashTestPlayer();
+    await tester.pumpWidget(_buildTestApp(soundPlayer: player));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    expect(player.disposed, isTrue);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
@@ -71,7 +143,10 @@ void main() {
       expect(assetNames, contains(AppAssets.splashCarLightsOn));
       expect(assetNames, contains(AppAssets.roadikEmblemWhite));
       expect(assetNames, contains(AppAssets.roadikBilingualTextWhite));
-      expect(find.text('طريقك لعالم السيارات ... يبدأ من هنا.'), findsOneWidget);
+      expect(
+        find.text('طريقك لعالم السيارات ... يبدأ من هنا.'),
+        findsOneWidget,
+      );
 
       // Before gauge finishes, headlights layer starts off (opacity == 0)
       final lightsOnImageFinder = find.byWidgetPredicate(
@@ -174,4 +249,33 @@ void main() {
       },
     );
   }
+}
+
+class _SplashTestPlayer implements AppSoundPlayer {
+  final completed = Completer<void>();
+  final played = <AppSound>[];
+  bool disposed = false;
+  @override
+  Future<void> playToCompletion(AppSound sound) {
+    played.add(sound);
+    return completed.future;
+  }
+
+  @override
+  Future<void> dispose() async {
+    disposed = true;
+    if (!completed.isCompleted) {
+      completed.completeError(StateError('Sound playback cancelled'));
+    }
+  }
+}
+
+Future<void> _finishSplashAnimation(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 1525));
+  await tester.pump();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 1100));
+  await tester.pumpAndSettle();
 }

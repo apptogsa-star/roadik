@@ -13,15 +13,13 @@ class MapPlacePopupContent extends StatelessWidget {
     super.key,
     required this.place,
     required this.onDirections,
-    required this.onWhatsApp,
+    required this.onChat,
     required this.onPhoneCall,
-    this.onOpenChat,
   });
 
   final Map<String, dynamic> place;
-  final VoidCallback? onOpenChat;
   final Future<void> Function(double? latitude, double? longitude) onDirections;
-  final Future<void> Function(String? phone) onWhatsApp;
+  final Future<void> Function() onChat;
   final Future<void> Function(String? phone) onPhoneCall;
 
   @override
@@ -30,6 +28,8 @@ class MapPlacePopupContent extends StatelessWidget {
     final c = AppColors.of(context);
     final isDark = c.isDark;
     final cardBg = c.surface;
+    final activeCol = isDark ? AppColors.roadikYellow : c.primary;
+    final activeFg = isDark ? Colors.black : Colors.white;
 
     final name =
         place['name']?.toString() ?? 'مركز القاهرة للإطارات والبطاريات';
@@ -37,8 +37,7 @@ class MapPlacePopupContent extends StatelessWidget {
     final city = place['city']?.toString() ?? 'Cairo';
     final branch = place['branch']?.toString() ?? 'Downtown Branch';
     final street = place['address']?.toString() ?? 'Ramses Square';
-    final phone =
-        place['phone']?.toString() ?? (isLive ? null : '+201012345678');
+    final phone = place['phone']?.toString();
     final lat = (place['latitude'] as num?)?.toDouble() ?? 30.0444;
     final lng = (place['longitude'] as num?)?.toDouble() ?? 31.2357;
     final imageUrl = place['imageUrl']?.toString() ?? '';
@@ -146,13 +145,13 @@ class MapPlacePopupContent extends StatelessWidget {
             ),
             SizedBox(height: 16.h),
 
-            // Button 1: عرض النشاط التجاري (Screenshot 4 - Black Primary Button)
+            // Button 1: عرض النشاط التجاري
             SizedBox(
               height: 44.h,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1E2129),
-                  foregroundColor: Colors.white,
+                  backgroundColor: activeCol,
+                  foregroundColor: activeFg,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.r),
                   ),
@@ -217,39 +216,37 @@ class MapPlacePopupContent extends StatelessWidget {
             ),
             SizedBox(height: 8.h),
 
-            // Row 3: واتساب (Green) & اتصال (Outline)
+            // Row 3: المحادثة داخل التطبيق & اتصال
             Row(
               children: [
-                // WhatsApp Button
+                // In-app Chat Button
                 Expanded(
                   child: SizedBox(
                     height: 40.h,
                     child: OutlinedButton.icon(
+                      key: const ValueKey('map-place-chat-btn'),
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: isDark
-                            ? const Color(0xFF0F3924)
-                            : const Color(0xFFDCFCE7),
-                        side: const BorderSide(
-                          color: Color(0xFF22C55E),
-                          width: 1.2,
+                        backgroundColor: activeCol.withValues(
+                          alpha: isDark ? 0.14 : 0.08,
                         ),
-                        foregroundColor: const Color(0xFF16A34A),
+                        side: BorderSide(color: activeCol, width: 1.2),
+                        foregroundColor: activeCol,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12.r),
                         ),
                       ),
-                      onPressed: () => onWhatsApp(phone),
-                      icon: const Icon(
-                        Icons.chat_rounded,
+                      onPressed: onChat,
+                      icon: Icon(
+                        Icons.chat_bubble_outline_rounded,
                         size: 16,
-                        color: Color(0xFF16A34A),
+                        color: activeCol,
                       ),
                       label: Text(
-                        AppStringsCatalog09.whatsapp.tr(context),
+                        AppStringsCatalog07.chatTitle.tr(context),
                         style: TextStyle(
                           fontSize: 12.sp,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF16A34A),
+                          color: activeCol,
                         ),
                       ),
                     ),
@@ -262,6 +259,7 @@ class MapPlacePopupContent extends StatelessWidget {
                   child: SizedBox(
                     height: 40.h,
                     child: OutlinedButton.icon(
+                      key: const ValueKey('map-place-call-btn'),
                       style: OutlinedButton.styleFrom(
                         backgroundColor: c.surface,
                         side: BorderSide(color: c.border, width: 1.2),

@@ -7,6 +7,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../config/routes/app_routes.dart';
 import '../../../../config/shared_preference/shared_preference.dart';
 import '../../../../core/app_config/app_bootstrap_service.dart';
+import '../../../../core/audio/data/asset_sound_player.dart';
+import '../../../../core/audio/domain/app_sound_player.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/fcm_service.dart';
 import '../../../../core/utils/app_assets.dart';
@@ -19,7 +21,9 @@ import '../widgets/splash_bottom_bar.dart';
 import '../widgets/splash_speedometer_painter.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({super.key, this.soundPlayer});
+
+  final AppSoundPlayer? soundPlayer;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -48,10 +52,15 @@ class _SplashScreenState extends State<SplashScreen>
 
   bool _navigated = false;
   bool _assetsPrecached = false;
+  late final AppSoundPlayer _soundPlayer;
+  bool _soundDisposed = false;
 
   @override
   void initState() {
     super.initState();
+    _soundPlayer = widget.soundPlayer ?? AssetSoundPlayer();
+    // Sound starts independently of the graphics timeline at Splash creation.
+    unawaited(_playSplashSound());
 
     // Two-stage locked-60fps sequence:
     // Stage 1 (_controller, 1520ms):
@@ -101,15 +110,13 @@ class _SplashScreenState extends State<SplashScreen>
         curve: const Interval(0.191, 0.480, curve: Curves.easeOut),
       ),
     );
-    _textSlide = Tween<Offset>(
-      begin: const Offset(0, 0.20),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.191, 0.480, curve: Curves.easeOutCubic),
-      ),
-    );
+    _textSlide = Tween<Offset>(begin: const Offset(0, 0.20), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: const Interval(0.191, 0.480, curve: Curves.easeOutCubic),
+          ),
+        );
 
     // 4. Tagline Standby Entrance (430 -> 870ms), illuminates alongside headlights
     _sloganOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
@@ -124,15 +131,13 @@ class _SplashScreenState extends State<SplashScreen>
         curve: const Interval(0.283, 0.572, curve: Curves.easeOutCubic),
       ),
     );
-    _sloganSlide = Tween<Offset>(
-      begin: const Offset(0, 0.24),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.283, 0.572, curve: Curves.easeOutCubic),
-      ),
-    );
+    _sloganSlide = Tween<Offset>(begin: const Offset(0, 0.24), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: const Interval(0.283, 0.572, curve: Curves.easeOutCubic),
+          ),
+        );
 
     // 5. Smooth, Noticeable Headlights + Wordmark/Slogan Ignition (1081 -> 1520ms = 439ms)
     // Fires right as the gauge reaches 240 with easeInOutQuad: clearly noticeable yet silky.
@@ -217,6 +222,7 @@ class _SplashScreenState extends State<SplashScreen>
   void _navigate() {
     if (!mounted || _navigated) return;
     _navigated = true;
+    _stopSplashSound();
 
     // Kick off deferred background tasks right as Splash hands over to the app
     // so zero network, JSON parsing, disk indexing, or FCM channel work ran
@@ -247,9 +253,24 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
+    _stopSplashSound();
     _barController.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _playSplashSound() async {
+    try {
+      await _soundPlayer.playToCompletion(AppSound.splash);
+    } catch (_) {
+      // Playback failure or cancellation never changes the animation timeline.
+    }
+  }
+
+  void _stopSplashSound() {
+    if (_soundDisposed) return;
+    _soundDisposed = true;
+    unawaited(_soundPlayer.dispose());
   }
 
   /// Yellow accent dash beside the splash slogan that expands smoothly as headlights ignite.
@@ -551,7 +572,10 @@ class _SplashScreenState extends State<SplashScreen>
                                                                 0.75 *
                                                                 sloganAlpha,
                                                           ),
-                                                      offset: const Offset(0, 1),
+                                                      offset: const Offset(
+                                                        0,
+                                                        1,
+                                                      ),
                                                     ),
                                                   ],
                                                 ),

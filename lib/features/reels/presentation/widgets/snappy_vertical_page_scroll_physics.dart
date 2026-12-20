@@ -7,7 +7,7 @@ class SnappyVerticalPageScrollPhysics extends PageScrollPhysics {
   const SnappyVerticalPageScrollPhysics({
     super.parent,
     this.getActiveIndex,
-    this.transitionThreshold = 0.04,
+    this.transitionThreshold = 0.025,
   });
 
   @override
@@ -19,16 +19,18 @@ class SnappyVerticalPageScrollPhysics extends PageScrollPhysics {
       );
 
   @override
-  double get minFlingVelocity => 50;
+  double get minFlingVelocity => 80;
+
+  static const double _cancelFlingVelocity = 300;
 
   @override
   double get dragStartDistanceMotionThreshold => 2;
 
   @override
   SpringDescription get spring => SpringDescription.withDampingRatio(
-    mass: 0.45,
-    stiffness: 120,
-    ratio: 1.15,
+    mass: 0.5,
+    stiffness: 220,
+    ratio: 1.0,
   );
 
   @override
@@ -54,14 +56,28 @@ class SnappyVerticalPageScrollPhysics extends PageScrollPhysics {
     final dragDelta = page - basePage;
 
     var targetPage = basePage;
-    if (velocity < -minFlingVelocity) {
-      targetPage = basePage - 1;
-    } else if (velocity > minFlingVelocity) {
-      targetPage = basePage + 1;
-    } else if (dragDelta >= transitionThreshold) {
-      targetPage = basePage + 1;
-    } else if (dragDelta <= -transitionThreshold) {
-      targetPage = basePage - 1;
+    if (dragDelta > 0) {
+      if (velocity < -_cancelFlingVelocity) {
+        // Deliberate reverse flick cancels a forward drag back to the starting reel.
+        targetPage = basePage;
+      } else if (velocity > minFlingVelocity ||
+          dragDelta >= transitionThreshold) {
+        targetPage = basePage + 1;
+      }
+    } else if (dragDelta < 0) {
+      if (velocity > _cancelFlingVelocity) {
+        // Deliberate forward flick cancels a backward drag back to the starting reel.
+        targetPage = basePage;
+      } else if (velocity < -minFlingVelocity ||
+          dragDelta <= -transitionThreshold) {
+        targetPage = basePage - 1;
+      }
+    } else {
+      if (velocity > minFlingVelocity) {
+        targetPage = basePage + 1;
+      } else if (velocity < -minFlingVelocity) {
+        targetPage = basePage - 1;
+      }
     }
 
     final minAllowedPage = (position.minScrollExtent / viewport)

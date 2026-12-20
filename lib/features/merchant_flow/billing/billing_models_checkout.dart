@@ -44,6 +44,9 @@ class BillingBoostOffers {
     required this.message,
     required this.slots,
     required this.plans,
+    this.reel = const {},
+    this.activeBoost,
+    this.billing = const BillingPlatformConfig(),
   });
   final bool enabled;
   final bool canPurchase;
@@ -51,35 +54,90 @@ class BillingBoostOffers {
   final String message;
   final Map<String, dynamic> slots;
   final List<BillingPlan> plans;
+  final Map<String, dynamic> reel;
+  final Map<String, dynamic>? activeBoost;
+  final BillingPlatformConfig billing;
 
-  factory BillingBoostOffers.fromJson(Map<String, dynamic> json) =>
-      BillingBoostOffers(
-        enabled: _optionalMap(json['billing'])['enabled'] == true,
-        canPurchase: json['can_purchase'] == true,
-        testMode: _optionalMap(json['billing'])['test_mode'] == true,
-        message: _text(json['message']) ?? '',
-        slots: _optionalMap(json['slots']),
-        plans: _list(json['plans'], 'boost plans')
-            .map(
-              (item) => BillingPlan.fromJson(
-                _map(item, 'boost plan'),
-                'listing_boost',
-              ),
-            )
-            .toList(),
-      );
+  factory BillingBoostOffers.fromJson(Map<String, dynamic> json) {
+    final billingConfig = BillingPlatformConfig.fromJson(
+      _optionalMap(json['billing']),
+    );
+    return BillingBoostOffers(
+      enabled: billingConfig.enabled,
+      canPurchase: json['can_purchase'] == true,
+      testMode: billingConfig.testMode,
+      message: _text(json['message']) ?? '',
+      slots: _optionalMap(json['slots']),
+      reel: _optionalMap(json['reel']),
+      activeBoost: json['active_boost'] is Map
+          ? Map<String, dynamic>.from(json['active_boost'] as Map)
+          : null,
+      billing: billingConfig,
+      plans: _list(json['plans'], 'boost plans')
+          .map(
+            (item) => BillingPlan.fromJson(
+              _map(item, 'boost plan'),
+              'listing_boost',
+            ),
+          )
+          .toList(),
+    );
+  }
 }
 
 class BillingCheckout {
-  const BillingCheckout({required this.status, required this.url});
+  const BillingCheckout({
+    required this.status,
+    required this.url,
+    this.flow = 'hosted',
+    this.paymentId,
+    this.reviewStatus,
+    this.amountFormatted,
+    this.currency,
+  });
+
   final String status;
   final Uri? url;
+  final String flow;
+  final int? paymentId;
+  final String? reviewStatus;
+  final String? amountFormatted;
+  final String? currency;
+
   bool get isPaid => status == 'paid';
+  bool get isManual => flow.toLowerCase() == 'manual';
 
   factory BillingCheckout.fromJson(Map<String, dynamic> json) {
     final status = _text(json['status']) ?? '';
+    final flow = (_text(json['flow']) ?? 'hosted').toLowerCase();
     final rawUrl = _text(json['checkout_url']);
     final url = rawUrl == null ? null : Uri.tryParse(rawUrl);
+    final deepLinkParams = json['deep_link'] is Map
+        ? _optionalMap((json['deep_link'] as Map)['params'])
+        : const <String, dynamic>{};
+    final paymentId = _intOrNull(
+      json['payment_id'] ?? deepLinkParams['payment_id'],
+    );
+    final amountMap = _optionalMap(json['amount']);
+    final amountFormatted = _text(
+      amountMap['formatted'] ?? json['amount_formatted'],
+    );
+
+    if (flow == 'manual') {
+      if (status != 'paid' && paymentId == null) {
+        throw const FormatException('Manual checkout payment_id is missing');
+      }
+      return BillingCheckout(
+        status: status,
+        url: null,
+        flow: 'manual',
+        paymentId: paymentId,
+        reviewStatus: _text(json['review_status']),
+        amountFormatted: amountFormatted,
+        currency: _text(json['currency']),
+      );
+    }
+
     if (status != 'paid' &&
         (url == null ||
             !url.hasScheme ||
@@ -87,7 +145,15 @@ class BillingCheckout {
             url.scheme != 'https')) {
       throw const FormatException('Hosted checkout URL is missing');
     }
-    return BillingCheckout(status: status, url: url);
+    return BillingCheckout(
+      status: status,
+      url: url,
+      flow: flow,
+      paymentId: paymentId,
+      reviewStatus: _text(json['review_status']),
+      amountFormatted: amountFormatted,
+      currency: _text(json['currency']),
+    );
   }
 }
 
@@ -153,3 +219,6 @@ String? _text(dynamic value) {
 
 int _int(dynamic value, [int fallback = 1]) =>
     value is int ? value : int.tryParse(value?.toString() ?? '') ?? fallback;
+
+int? _intOrNull(dynamic value) =>
+    value is int ? value : int.tryParse(value?.toString().trim() ?? '');

@@ -22,6 +22,7 @@ class MerchantMainShell extends StatefulWidget {
 class _MerchantMainShellState extends State<MerchantMainShell> {
   late int _currentIndex;
   late PageController _pageController;
+  int _dashboardTapTick = 0;
 
   @override
   void initState() {
@@ -37,44 +38,54 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
   }
 
   void _onTabSelected(int index) {
-    setState(() => _currentIndex = index);
+    final reTappedDashboard = index == 0 && _currentIndex == 0;
+    setState(() {
+      _currentIndex = index;
+      if (reTappedDashboard) {
+        _dashboardTapTick++;
+      }
+    });
     _pageController.jumpToPage(index);
   }
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final isDark = c.isDark;
     return Scaffold(
-      backgroundColor: const Color(0xFF0C0E12),
+      backgroundColor: isDark ? const Color(0xFF0C0E12) : c.bg,
       body: PageView(
-          controller: _pageController,
-          physics: const NeverScrollableScrollPhysics(),
-          children: [
-            // 0: لوحة تحكم وتقارير المعرض
-            const LiveOwnerPortalScreen(
-              section: OwnerPortalSection.reports,
-              embedded: false,
-            ),
-            // 1: ريلاتي (ريلات المعرض الخاصة بالتاجر)
-            const LiveOwnerPortalScreen(
-              section: OwnerPortalSection.reels,
-              embedded: true,
-            ),
-            // 2: ناشر الريل (+)
-            const LiveReelAuthoringScreen(embedded: true),
-            // 3: العملاء
-            const LiveOwnerPortalScreen(
-              section: OwnerPortalSection.leads,
-              embedded: true,
-            ),
-            // 4: الخطط والحدود (تفتح على صفحة الاشتراك افتراضياً)
-            const LiveBillingScreen(
-              embedded: true,
-              initialTab: LiveBillingTab.subscription,
-            ),
-          ],
-        ),
-        bottomNavigationBar: _buildMerchantBottomNav(),
-      );
+        controller: _pageController,
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          // 0: لوحة تحكم وتقارير المعرض
+          LiveOwnerPortalScreen(
+            section: OwnerPortalSection.reports,
+            embedded: false,
+            onSelectTab: _onTabSelected,
+            refreshTrigger: _dashboardTapTick,
+          ),
+          // 1: ريلاتي (ريلات المعرض الخاصة بالتاجر)
+          const LiveOwnerPortalScreen(
+            section: OwnerPortalSection.reels,
+            embedded: true,
+          ),
+          // 2: ناشر الريل (+)
+          const LiveReelAuthoringScreen(embedded: true),
+          // 3: العملاء
+          const LiveOwnerPortalScreen(
+            section: OwnerPortalSection.leads,
+            embedded: true,
+          ),
+          // 4: الخطط والحدود (تفتح على صفحة الاشتراك افتراضياً)
+          const LiveBillingScreen(
+            embedded: true,
+            initialTab: LiveBillingTab.subscription,
+          ),
+        ],
+      ),
+      bottomNavigationBar: _buildMerchantBottomNav(c, isDark),
+    );
   }
 
   // Merchant Bottom Nav Bar (Matches goroadik.com screenshots)
@@ -84,15 +95,18 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
   // Child 2 is center: +
   // Child 3 is next: العملاء
   // Child 4 is on the far left: الخطط
-  Widget _buildMerchantBottomNav() {
+  Widget _buildMerchantBottomNav(RoadikThemeColors c, bool isDark) {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    final c = AppColors.of(context);
-    final isDark = c.isDark;
     return Container(
       height: 66.h,
-      decoration: const BoxDecoration(
-        color: Color(0xFF0C0E12),
-        border: Border(top: BorderSide(color: Color(0xFF262C3A), width: 1.0)),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF0C0E12) : Colors.white,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? const Color(0xFF262C3A) : const Color(0xFFE2E4E8),
+            width: 1.0,
+          ),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -104,6 +118,8 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
               icon: Icons.grid_view_rounded,
               activeIcon: Icons.grid_view_rounded,
               label: AppStringsCatalog01.dashboard.tr(context),
+              c: c,
+              isDark: isDark,
             ),
 
             // 1: ريلاتي (Play Circle icon - Web Parity)
@@ -112,6 +128,8 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
               icon: Icons.play_circle_outline_rounded,
               activeIcon: Icons.play_circle_rounded,
               label: isAr ? 'ريلاتي' : AppStringsCatalog02.myReels.tr(context),
+              c: c,
+              isDark: isDark,
             ),
 
             // 2: + (Center Round Add Button - Web Parity)
@@ -124,16 +142,8 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
                     width: 44.r,
                     height: 44.r,
                     decoration: BoxDecoration(
-                      color: isDark ? c.secondary : c.primary,
+                      color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                       shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: (isDark ? c.secondary : c.primary)
-                              .withValues(alpha: isDark ? 0.35 : 0.25),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
                     ),
                     child: Center(
                       child: Icon(
@@ -153,6 +163,8 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
               icon: Icons.forum_outlined,
               activeIcon: Icons.forum_rounded,
               label: isAr ? 'الرسائل' : 'Messages',
+              c: c,
+              isDark: isDark,
             ),
 
             // 4: الخطط (Credit Card icon - Web Parity)
@@ -161,6 +173,8 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
               icon: Icons.credit_card_outlined,
               activeIcon: Icons.credit_card_rounded,
               label: AppStringsCatalog07.plansTitle.tr(context),
+              c: c,
+              isDark: isDark,
             ),
           ],
         ),
@@ -173,8 +187,12 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
     required IconData icon,
     IconData? activeIcon,
     required String label,
+    required RoadikThemeColors c,
+    required bool isDark,
   }) {
     final isSelected = _currentIndex == index;
+    final selectedColor = isDark ? Colors.white : c.primary;
+    final unselectedColor = isDark ? Colors.white38 : c.textMuted;
 
     return Expanded(
       child: GestureDetector(
@@ -186,7 +204,7 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
             Icon(
               isSelected && activeIcon != null ? activeIcon : icon,
               size: 22.sp,
-              color: isSelected ? Colors.white : Colors.white38,
+              color: isSelected ? selectedColor : unselectedColor,
             ),
             SizedBox(height: 4.h),
             Text(
@@ -195,7 +213,7 @@ class _MerchantMainShellState extends State<MerchantMainShell> {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white38,
+                color: isSelected ? selectedColor : unselectedColor,
                 fontSize: 10.5.sp,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
               ),

@@ -193,6 +193,16 @@ class _MoreScreenState extends State<MoreScreen> {
                 onTap: () => _showLogoutSheet(context),
                 isLogout: true,
               ),
+              if (AccountSessionActions.canDeleteCurrentAccount()) ...[
+                AppSizes.h(12),
+                MoreMenuItem(
+                  icon: Icons.delete_forever_outlined,
+                  title: AppStringsCatalog02.deleteAccount.tr(context),
+                  onTap: () =>
+                      AccountSessionActions.openDeleteAccountScreen(context),
+                  isLogout: true,
+                ),
+              ],
               AppSizes.h(28),
 
               // Official Social Channels Section in More

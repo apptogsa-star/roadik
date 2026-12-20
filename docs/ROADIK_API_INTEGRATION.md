@@ -1,5 +1,9 @@
 # Roadik Flutter API Integration
 
+## Vehicle filter repair — 30 November 2026
+
+The vehicle cascade now uses numeric parent IDs for mobile lookups, shares a controller across both Explore filter sheets, and preserves exact IDs into the Feed. Public live GET checks returned 30 generations for BMW model `72` and trim `121` for generation `79`; slug-only lookup requests returned empty lists. The earlier conclusion that generations was unavailable should not be used for this tested path. See [the implementation and verification record](ROADIK_VEHICLE_FILTER_FIX_2026-11-30.md) and its captured JSON responses. The focused Explore/Feed suite passed all 64 tests.
+
 **Latest contract status:** [23 November 2026 support/notifications update](ROADIK_API_UPDATE_2026-11-23.md). **Latest implementation status:** this update's support/notifications work; the 20 November report remains the latest P1–P5 implementation record. Older tables below are dated baselines; later implementation status takes precedence.
 
 ## Current implementation snapshot — 23 November 2026
@@ -37,6 +41,7 @@ Documentation statements are requirements to assess, not proof of implementation
 - For Flutter business contact, the documented channels are **Phone and Chat**. Do not add WhatsApp, Interest, or Form contact actions from these contracts.
 - Treat API capability flags such as `has_*`, `is_*`, `actions.*`, `terminal_actions`, and `sections[]` as the source of truth for visibility and actions.
 - Send `X-Device-Lat` and `X-Device-Lng` together, or omit both.
+- Foreground location acquisition, optional permission recovery and shared discovery headers were implemented on 5 December 2026: [location access report](ROADIK_LOCATION_ACCESS_2026-12-05.md). Native phone verification remains separate from widget/API-option tests.
 - Ignore unknown `type`, `screen`, and response fields so new backend values do not break existing UI.
 - Distinguish empty results from errors; show API messages where available and avoid immediate retry loops on throttling.
 
@@ -208,3 +213,13 @@ Add later files with their coverage and review status. Keep unrelated backend or
 **Decision:** Keep demo visual controls in demo mode; move live controls to payload-backed fields as each surface is connected. Do not hide or delete existing mobile features merely because a response attribute has a different name. Map the attribute to the same user intent, then test both flag states.
 
 **Verification after this batch (2026-11-17):** Six focused tests for contact, FCM status, and languages passed. The complete Flutter suite finished with 28 passing and 9 failing tests in Chat/Reels/Widgets. These failures still need separate triage; no live API behavior was claimed from the local tests. The detailed day log is [`ROADIK_API_REVIEW_2026-11-17.md`](ROADIK_API_REVIEW_2026-11-17.md).
+
+## Home vehicle makes picker — 2026-12-06
+
+Home's vehicle-makes “See All” now opens the existing custom sheet above Home, with a searchable grid loaded from `GET /vehicle/makes`. A selection closes the sheet and opens Explore with the canonical make slug, vehicle intent and reels focus. Explore's make dropdown remains text only. Home's current response contains 12 featured makes with images, while the catalog returns 70 makes without image fields; no section pagination fields or documented next-page endpoint were observed. No backend or dependency changes were needed. See [implementation and QA](ROADIK_HOME_VEHICLE_MAKES_2026-12-06.md) and [captured public contracts](roadik_api_contract/home_vehicle_makes_2026-12-06.json).
+
+## Chat location sharing — 2026-12-06
+
+Current GPS locations are prepared as Google Maps URLs in an explicit chat draft. Incoming Google Maps links use Android share intents and an iOS Share Extension, with conversation selection and confirmation before sending. Existing `GET /chats` and `POST /chats/{reference}/messages` carry the feature; no new backend location payload is introduced. Google Maps owns live-sharing updates and stopping. iOS sharing uses a shared Keychain session and requires App Group/signing setup on Mac. See [implementation, platform setup and QA limits](ROADIK_CHAT_LOCATION_SHARING_2026-12-06.md).
+
+**2026-12-07 fixes:** self-chat prevention by authenticated seller identity, actionable server errors, a labeled location control, a refined recipient picker, and Android task reuse with direct draft return to the initiating open thread. No message is sent automatically. See [fix report and verification limits](ROADIK_CHAT_LOCATION_FIXES_2026-12-07.md).

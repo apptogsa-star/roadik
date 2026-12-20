@@ -41,8 +41,12 @@ class OwnerPortalLeadFilterTabs extends StatelessWidget {
       ('contacted', isArabic ? 'تم الرد' : 'Replied'),
       ('negotiating', isArabic ? 'قيد النقاش' : 'Negotiating'),
       ('won', isArabic ? 'تمت الصفقة' : 'Deal Won'),
-      ('lost', isArabic ? 'مغلق' : 'Closed'),
+      ('lost', isArabic ? 'لم تتم الصفقة' : 'Lost'),
+      ('spam', isArabic ? 'بريد مزعج' : 'Spam'),
     ];
+    final c = AppColors.of(context);
+    final activeCol = c.isDark ? AppColors.roadikYellow : c.primary;
+    final activeFg = c.isDark ? Colors.black : Colors.white;
     final hasAdvancedFilters = source != 'all' || channel != 'all';
     final advancedActive = showAdvanced || hasAdvancedFilters;
 
@@ -59,10 +63,10 @@ class OwnerPortalLeadFilterTabs extends StatelessWidget {
                   child: ChoiceChip(
                     label: Text(label),
                     selected: status == id,
-                    selectedColor: AppColors.roadikYellow,
-                    backgroundColor: const Color(0xFF14171E),
+                    selectedColor: activeCol,
+                    backgroundColor: c.surface,
                     labelStyle: TextStyle(
-                      color: status == id ? Colors.black : Colors.white70,
+                      color: status == id ? activeFg : c.textSecondary,
                       fontSize: 12,
                       fontWeight: status == id
                           ? FontWeight.bold
@@ -71,9 +75,7 @@ class OwnerPortalLeadFilterTabs extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                       side: BorderSide(
-                        color: status == id
-                            ? AppColors.roadikYellow
-                            : const Color(0xFF262C3A),
+                        color: status == id ? activeCol : c.border,
                       ),
                     ),
                     showCheckmark: false,
@@ -90,25 +92,19 @@ class OwnerPortalLeadFilterTabs extends StatelessWidget {
                         ? Icons.tune_rounded
                         : Icons.filter_list_rounded,
                     size: 14,
-                    color: advancedActive
-                        ? Colors.black
-                        : AppColors.roadikYellow,
+                    color: advancedActive ? activeFg : activeCol,
                   ),
                   label: Text(
                     isArabic ? 'مزيد من الفلاتر' : 'More Filters',
                     style: TextStyle(
-                      color: advancedActive ? Colors.black : Colors.white70,
+                      color: advancedActive ? activeFg : c.textSecondary,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  backgroundColor: advancedActive
-                      ? AppColors.roadikYellow
-                      : const Color(0xFF14171E),
+                  backgroundColor: advancedActive ? activeCol : c.surface,
                   side: BorderSide(
-                    color: advancedActive
-                        ? AppColors.roadikYellow
-                        : const Color(0xFF262C3A),
+                    color: advancedActive ? activeCol : c.border,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),

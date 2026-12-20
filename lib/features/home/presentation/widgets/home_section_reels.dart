@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/app_config/models/home_contract.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
@@ -25,18 +26,19 @@ class HomeSectionReels extends StatelessWidget {
     final cards = List.generate(items.length, (index) {
       final item = items[index];
       final link = item.deepLink;
+      final slug =
+          (link?['params'] is Map
+              ? (link!['params'] as Map)['reel']?.toString().trim()
+              : null) ??
+          item.raw['slug']?.toString().trim() ??
+          item.raw['reference']?.toString().trim() ??
+          '';
       return HomeSectionReelCard(
+        key: ValueKey('home-reel-${slug.isNotEmpty ? slug : index}'),
         item: item.raw,
         defaultIntent: defaultIntent,
         onTap: () {
           final isDemo = item.raw['is_demo'] == true;
-          final slug =
-              (link?['params'] is Map
-                  ? (link!['params'] as Map)['reel']?.toString().trim()
-                  : null) ??
-              item.raw['slug']?.toString().trim() ??
-              item.raw['reference']?.toString().trim() ??
-              '';
 
           if (!isDemo && link != null && link['type']?.toString() == 'screen') {
             handleHomeSectionLink(context, item);
@@ -79,6 +81,7 @@ class HomeSectionReels extends StatelessWidget {
         child: ListView.separated(
           padding: EdgeInsets.symmetric(horizontal: 16.w),
           scrollDirection: Axis.horizontal,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(640),
           itemCount: cards.length,
           separatorBuilder: (_, _) => SizedBox(width: 12.w),
           itemBuilder: (_, index) =>

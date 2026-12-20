@@ -1,0 +1,1693 @@
+{
+  "source": "https://www.goroadik.com/map",
+  "captured_on": "2026-12-05",
+  "regions": [
+    {
+      "name": "القاهرة",
+      "cities": [
+        {
+          "slug": "nasr-city",
+          "name": "مدينة نصر"
+        },
+        {
+          "slug": "ain-shams",
+          "name": "عين شمس"
+        },
+        {
+          "slug": "maadi",
+          "name": "المعادي"
+        },
+        {
+          "slug": "heliopolis",
+          "name": "مصر الجديدة"
+        },
+        {
+          "slug": "new-cairo",
+          "name": "القاهرة الجديدة"
+        },
+        {
+          "slug": "cairo",
+          "name": "وسط القاهرة"
+        },
+        {
+          "slug": "zamalek",
+          "name": "الزمالك"
+        },
+        {
+          "slug": "mokattam",
+          "name": "المقطم"
+        },
+        {
+          "slug": "shubra",
+          "name": "شبرا"
+        },
+        {
+          "slug": "helwan",
+          "name": "حلوان"
+        },
+        {
+          "slug": "15-mayu",
+          "name": "15 مايو"
+        },
+        {
+          "slug": "abdin",
+          "name": "عابدين"
+        },
+        {
+          "slug": "ain-shams-eg0130",
+          "name": "عينشمس"
+        },
+        {
+          "slug": "al-azbakiyya",
+          "name": "الأزبكية"
+        },
+        {
+          "slug": "al-darb-al-ahmar",
+          "name": "الدرب الأحمر"
+        },
+        {
+          "slug": "al-khalifa",
+          "name": "الخليفة"
+        },
+        {
+          "slug": "al-matariyya",
+          "name": "المطرية"
+        },
+        {
+          "slug": "al-sahil",
+          "name": "الساحل"
+        },
+        {
+          "slug": "al-salam",
+          "name": "السلام"
+        },
+        {
+          "slug": "al-sharabiyya",
+          "name": "الشرابية"
+        },
+        {
+          "slug": "al-tibbin",
+          "name": "التبين"
+        },
+        {
+          "slug": "al-wayli",
+          "name": "الوايلي"
+        },
+        {
+          "slug": "al-zahir",
+          "name": "الظاهر"
+        },
+        {
+          "slug": "al-zaytun",
+          "name": "الزيتون"
+        },
+        {
+          "slug": "bab-al-shariyya",
+          "name": "باب الشعرية"
+        },
+        {
+          "slug": "badr",
+          "name": "بدر"
+        },
+        {
+          "slug": "basatin",
+          "name": "البساتين"
+        },
+        {
+          "slug": "bulaq",
+          "name": "بولاق"
+        },
+        {
+          "slug": "gamaliyya",
+          "name": "الجمالية"
+        },
+        {
+          "slug": "hadaiq-al-qubba",
+          "name": "حدائقالقبة"
+        },
+        {
+          "slug": "hilwan",
+          "name": "حلوان"
+        },
+        {
+          "slug": "maadi-eg0104",
+          "name": "المعادي"
+        },
+        {
+          "slug": "madinat-nasr-2",
+          "name": "ثانمدينةنصر"
+        },
+        {
+          "slug": "marg",
+          "name": "المرج"
+        },
+        {
+          "slug": "minshat-nasir",
+          "name": "منشأةناصر"
+        },
+        {
+          "slug": "misr-al-gadida",
+          "name": "مصرالجديدة"
+        },
+        {
+          "slug": "misr-al-qadima",
+          "name": "مصرالقديمة"
+        },
+        {
+          "slug": "muski",
+          "name": "الموسكي"
+        },
+        {
+          "slug": "nasr-city-eg0126",
+          "name": "نصر"
+        },
+        {
+          "slug": "new-cairo-1",
+          "name": "القاهرة الجديدة"
+        },
+        {
+          "slug": "new-cairo-2",
+          "name": "القاهرة الجديدة"
+        },
+        {
+          "slug": "new-cairo-3",
+          "name": "القاهرة الجديدة"
+        },
+        {
+          "slug": "nuzha",
+          "name": "النزهة"
+        },
+        {
+          "slug": "qasr-al-nile",
+          "name": "قصر النيل"
+        },
+        {
+          "slug": "rud-al-farag",
+          "name": "روضالفرج"
+        },
+        {
+          "slug": "sayyida-zainab",
+          "name": "السيدة زينب"
+        },
+        {
+          "slug": "shroq",
+          "name": "الشروق"
+        },
+        {
+          "slug": "shubra-eg0119",
+          "name": "شبرا"
+        },
+        {
+          "slug": "tura",
+          "name": "طره"
+        },
+        {
+          "slug": "zamalik",
+          "name": "الزمالك"
+        },
+        {
+          "slug": "zawiyya-al-hamra",
+          "name": "الزاويةالحمراء"
+        },
+        {
+          "slug": "zemam-out",
+          "name": "خارج الزمام"
+        }
+      ]
+    },
+    {
+      "name": "الجيزة",
+      "cities": [
+        {
+          "slug": "giza",
+          "name": "الجيزة"
+        },
+        {
+          "slug": "dokki",
+          "name": "الدقي"
+        },
+        {
+          "slug": "mohandessin",
+          "name": "المهندسين"
+        },
+        {
+          "slug": "haram",
+          "name": "الهرم"
+        },
+        {
+          "slug": "faisal",
+          "name": "فيصل"
+        },
+        {
+          "slug": "sixth-of-october",
+          "name": "السادس من أكتوبر"
+        },
+        {
+          "slug": "sheikh-zayed",
+          "name": "الشيخ زايد"
+        },
+        {
+          "slug": "imbaba",
+          "name": "إمبابة"
+        },
+        {
+          "slug": "6-october-1",
+          "name": "6 أكتوبر"
+        },
+        {
+          "slug": "6-october-2",
+          "name": "6 أكتوبر"
+        },
+        {
+          "slug": "al-aguza",
+          "name": "العجوزة"
+        },
+        {
+          "slug": "al-ahram",
+          "name": "الأهرام"
+        },
+        {
+          "slug": "atfeh",
+          "name": "أطفيح"
+        },
+        {
+          "slug": "auseem",
+          "name": "أوسيم"
+        },
+        {
+          "slug": "ayat",
+          "name": "العياط"
+        },
+        {
+          "slug": "badrashain",
+          "name": "البدرشين"
+        },
+        {
+          "slug": "bahariya-oasis",
+          "name": "الواحاتالبحرية"
+        },
+        {
+          "slug": "bulaq-al-dakrur",
+          "name": "بولاق الدكرور"
+        },
+        {
+          "slug": "duqqi",
+          "name": "الدقي"
+        },
+        {
+          "slug": "giza-eg2104",
+          "name": "الجيزة"
+        },
+        {
+          "slug": "giza-eg2109",
+          "name": "الجيزة"
+        },
+        {
+          "slug": "hwamdeia",
+          "name": "الحوامدية"
+        },
+        {
+          "slug": "imbaba-eg2101",
+          "name": "امبابه"
+        },
+        {
+          "slug": "imbaba-eg2113",
+          "name": "إمبابة"
+        },
+        {
+          "slug": "kardasa",
+          "name": "كرداسة"
+        },
+        {
+          "slug": "saf",
+          "name": "الصف"
+        },
+        {
+          "slug": "shaykh-zayed",
+          "name": "الشيخ زايد"
+        },
+        {
+          "slug": "umraniyya",
+          "name": "العمرانية"
+        },
+        {
+          "slug": "waraq",
+          "name": "الوراق"
+        },
+        {
+          "slug": "zemam-out",
+          "name": "خارج الزمام"
+        }
+      ]
+    },
+    {
+      "name": "الإسكندرية",
+      "cities": [
+        {
+          "slug": "alexandria",
+          "name": "الإسكندرية"
+        },
+        {
+          "slug": "smouha",
+          "name": "سموحة"
+        },
+        {
+          "slug": "sidi-gaber",
+          "name": "سيدي جابر"
+        },
+        {
+          "slug": "montaza",
+          "name": "المنتزه"
+        },
+        {
+          "slug": "agami",
+          "name": "العجمي"
+        },
+        {
+          "slug": "a-l-labban",
+          "name": "اللبان"
+        },
+        {
+          "slug": "al-amreia",
+          "name": "العامرية"
+        },
+        {
+          "slug": "al-attarin",
+          "name": "العطارين"
+        },
+        {
+          "slug": "al-dikhila",
+          "name": "الدخيلة"
+        },
+        {
+          "slug": "al-gumruk",
+          "name": "الجمرك"
+        },
+        {
+          "slug": "al-manshiyya",
+          "name": "المنشية"
+        },
+        {
+          "slug": "al-raml",
+          "name": "الرمل"
+        },
+        {
+          "slug": "bab-sharqi",
+          "name": "باب شرقى"
+        },
+        {
+          "slug": "burg-al-arab",
+          "name": "برج العرب"
+        },
+        {
+          "slug": "burg-al-arab-city",
+          "name": "مدينه برج العرب الجديده"
+        },
+        {
+          "slug": "karmuz",
+          "name": "كرموز"
+        },
+        {
+          "slug": "kesm-than-al-raml",
+          "name": "الرمل"
+        },
+        {
+          "slug": "mina-al-basal",
+          "name": "مينا البصل"
+        },
+        {
+          "slug": "muharam-bik",
+          "name": "محرم بك"
+        },
+        {
+          "slug": "muntazah",
+          "name": "المنتزة"
+        },
+        {
+          "slug": "north-coast",
+          "name": "الساحل الشمالى"
+        },
+        {
+          "slug": "port-alexandria-police-department",
+          "name": "اداره شرطه ميناء الأسكندريه"
+        },
+        {
+          "slug": "sidi-gabir",
+          "name": "سيدى جابر"
+        },
+        {
+          "slug": "zemam-out",
+          "name": "خارج الزمام"
+        }
+      ]
+    },
+    {
+      "name": "الدقهلية",
+      "cities": [
+        {
+          "slug": "aga",
+          "name": "أجا"
+        },
+        {
+          "slug": "bany-abeed",
+          "name": "بنى عبيد"
+        },
+        {
+          "slug": "bilqas",
+          "name": "بلقاس"
+        },
+        {
+          "slug": "dikirnis",
+          "name": "دكرنس"
+        },
+        {
+          "slug": "e-mansora-2",
+          "name": "المنصورة"
+        },
+        {
+          "slug": "el-mansora",
+          "name": "المنصورة"
+        },
+        {
+          "slug": "el-mansora-1",
+          "name": "المنصورة"
+        },
+        {
+          "slug": "gamaliyya",
+          "name": "الجمالية"
+        },
+        {
+          "slug": "gamsa",
+          "name": "جمصة"
+        },
+        {
+          "slug": "mahalet-demna",
+          "name": "محلة دمنة"
+        },
+        {
+          "slug": "manzala",
+          "name": "المنزلة"
+        },
+        {
+          "slug": "matariyya",
+          "name": "المطرية"
+        },
+        {
+          "slug": "minya-al-nasr",
+          "name": "منية النصر"
+        },
+        {
+          "slug": "mit-ghamr",
+          "name": "ميت غمر"
+        },
+        {
+          "slug": "mit-ghamr-eg1213",
+          "name": "ميت غمر"
+        },
+        {
+          "slug": "mit-salsil",
+          "name": "ميت سلسيل"
+        },
+        {
+          "slug": "nebro",
+          "name": "نبروة"
+        },
+        {
+          "slug": "shirbin",
+          "name": "شربين"
+        },
+        {
+          "slug": "sinbillawin",
+          "name": "السنبلاوين"
+        },
+        {
+          "slug": "talkha",
+          "name": "طلخا"
+        },
+        {
+          "slug": "tamy-al-amdid",
+          "name": "تمى الأمديد"
+        }
+      ]
+    },
+    {
+      "name": "الغربية",
+      "cities": [
+        {
+          "slug": "basyun",
+          "name": "بسيون"
+        },
+        {
+          "slug": "el-mahalla-el-kobra",
+          "name": "المحله الكبرى"
+        },
+        {
+          "slug": "el-mahalla-el-kobra-1",
+          "name": "المحلة الكبرى"
+        },
+        {
+          "slug": "el-mahalla-el-kobra-2",
+          "name": "المحلة الكبرى"
+        },
+        {
+          "slug": "kafr-al-zayyat",
+          "name": "كفر الزيات"
+        },
+        {
+          "slug": "qutur",
+          "name": "قطور"
+        },
+        {
+          "slug": "samannud",
+          "name": "سمنود"
+        },
+        {
+          "slug": "santa",
+          "name": "السنطة"
+        },
+        {
+          "slug": "tanta",
+          "name": "طنطا"
+        },
+        {
+          "slug": "tanta-1",
+          "name": "طنطا"
+        },
+        {
+          "slug": "tanta-2",
+          "name": "طنطا"
+        },
+        {
+          "slug": "zifta",
+          "name": "زفتى"
+        }
+      ]
+    },
+    {
+      "name": "الشرقية",
+      "cities": [
+        {
+          "slug": "10-ramadan-1",
+          "name": "العاشر من رمضان"
+        },
+        {
+          "slug": "10-ramadan-2",
+          "name": "مدينه العاشر من رمضان"
+        },
+        {
+          "slug": "abu-hammad",
+          "name": "أبو حماد"
+        },
+        {
+          "slug": "abu-kabir",
+          "name": "أبوكبير"
+        },
+        {
+          "slug": "al-husayniya",
+          "name": "الحسينية"
+        },
+        {
+          "slug": "al-qanayat",
+          "name": "القنايات"
+        },
+        {
+          "slug": "al-salhiyya",
+          "name": "الصالحية الجديدة"
+        },
+        {
+          "slug": "awlad-saqr",
+          "name": "أولاد صقر"
+        },
+        {
+          "slug": "bilbis",
+          "name": "بلبيس"
+        },
+        {
+          "slug": "dyarb-nigm",
+          "name": "ديرب نجم"
+        },
+        {
+          "slug": "el-ibrahimiya",
+          "name": "الأبراهيمية"
+        },
+        {
+          "slug": "faqus",
+          "name": "فاقوس"
+        },
+        {
+          "slug": "faqus-eg1312",
+          "name": "فاقوس"
+        },
+        {
+          "slug": "hihya",
+          "name": "ههيا"
+        },
+        {
+          "slug": "kafr-saqr",
+          "name": "كفر صقر"
+        },
+        {
+          "slug": "mashtul-al-suq",
+          "name": "مشتول السوق"
+        },
+        {
+          "slug": "minya-al-qamh",
+          "name": "منيا القمح"
+        },
+        {
+          "slug": "qurin",
+          "name": "القرين"
+        },
+        {
+          "slug": "zaqaziq",
+          "name": "الزقازيق"
+        },
+        {
+          "slug": "zaqaziq-1",
+          "name": "الزقازيق"
+        },
+        {
+          "slug": "zaqaziq-2",
+          "name": "الزقازيق"
+        },
+        {
+          "slug": "zemam-out",
+          "name": "خارج الزمام"
+        }
+      ]
+    },
+    {
+      "name": "القليوبية",
+      "cities": [
+        {
+          "slug": "abour",
+          "name": "العبور"
+        },
+        {
+          "slug": "al-khanka",
+          "name": "الخانكة"
+        },
+        {
+          "slug": "banha",
+          "name": "بنها"
+        },
+        {
+          "slug": "banha-eg1402",
+          "name": "بنها"
+        },
+        {
+          "slug": "kafr-shukr",
+          "name": "كفر شكر"
+        },
+        {
+          "slug": "khsos",
+          "name": "الخصوص"
+        },
+        {
+          "slug": "qaha",
+          "name": "قها"
+        },
+        {
+          "slug": "qalyub",
+          "name": "قليوب"
+        },
+        {
+          "slug": "qalyub-eg1410",
+          "name": "قليوب"
+        },
+        {
+          "slug": "qanatir-al-khayriyya",
+          "name": "القناطر الخيرية"
+        },
+        {
+          "slug": "shibin-al-qanatir",
+          "name": "شبين القناطر"
+        },
+        {
+          "slug": "shubra-al-khayma-1",
+          "name": "شبرا الخيمة"
+        },
+        {
+          "slug": "shubra-al-khayma-2",
+          "name": "شبرا الخيمة"
+        },
+        {
+          "slug": "tukh",
+          "name": "طوخ"
+        },
+        {
+          "slug": "zemam-out",
+          "name": "خارج الزمام"
+        }
+      ]
+    },
+    {
+      "name": "البحيرة",
+      "cities": [
+        {
+          "slug": "abu-l-matamir",
+          "name": "ابوالمطامير"
+        },
+        {
+          "slug": "abu-hummus",
+          "name": "ابوحمص"
+        },
+        {
+          "slug": "al-dilingat",
+          "name": "الدلنجات"
+        },
+        {
+          "slug": "al-mahmudiyya",
+          "name": "المحمودية"
+        },
+        {
+          "slug": "al-rahmaniyya",
+          "name": "الرحمانية"
+        },
+        {
+          "slug": "badr",
+          "name": "بدر"
+        },
+        {
+          "slug": "damanhur",
+          "name": "دمنهور"
+        },
+        {
+          "slug": "damanhur-eg1802",
+          "name": "دمنهور"
+        },
+        {
+          "slug": "hush-isa",
+          "name": "حوش عيسى"
+        },
+        {
+          "slug": "idku",
+          "name": "إدكو"
+        },
+        {
+          "slug": "itay-al-barud",
+          "name": "إيتاى البارود"
+        },
+        {
+          "slug": "kafr-al-dawwar",
+          "name": "كفرالدوار"
+        },
+        {
+          "slug": "kafr-al-dawwar-eg1812",
+          "name": "كفر الدوار"
+        },
+        {
+          "slug": "kum-hamada",
+          "name": "كوم حمادة"
+        },
+        {
+          "slug": "nubariyya-west",
+          "name": "غرب النوبارية"
+        },
+        {
+          "slug": "rashid",
+          "name": "رشيد"
+        },
+        {
+          "slug": "shubra-khit",
+          "name": "شبراخيت"
+        },
+        {
+          "slug": "wadi-al-natrun",
+          "name": "وادى النطرون"
+        },
+        {
+          "slug": "zemam-out",
+          "name": "خارج الزمام"
+        }
+      ]
+    },
+    {
+      "name": "المنوفية",
+      "cities": [
+        {
+          "slug": "al-bagur",
+          "name": "الباجور"
+        },
+        {
+          "slug": "al-shuhada",
+          "name": "الشهداء"
+        },
+        {
+          "slug": "ashmun",
+          "name": "أشمون"
+        },
+        {
+          "slug": "birkat-al-sab",
+          "name": "بركة السبع"
+        },
+        {
+          "slug": "minuf",
+          "name": "منوف"
+        },
+        {
+          "slug": "minuf-city",
+          "name": "منوف"
+        },
+        {
+          "slug": "quwisna",
+          "name": "قويسنا"
+        },
+        {
+          "slug": "sadat-city",
+          "name": "السادات"
+        },
+        {
+          "slug": "shibin-al-kum",
+          "name": "شبين الكوم"
+        },
+        {
+          "slug": "shibin-al-kum-eg1702",
+          "name": "شبين الكوم"
+        },
+        {
+          "slug": "sirs-al-layyana-city",
+          "name": "سرس الليانة"
+        },
+        {
+          "slug": "tala",
+          "name": "تلا"
+        }
+      ]
+    },
+    {
+      "name": "كفر الشيخ",
+      "cities": [
+        {
+          "slug": "al-hamul",
+          "name": "الحامول"
+        },
+        {
+          "slug": "biyalu",
+          "name": "بيلا"
+        },
+        {
+          "slug": "burullus",
+          "name": "البرلس"
+        },
+        {
+          "slug": "disuq",
+          "name": "دسوق"
+        },
+        {
+          "slug": "disuq-eg1506",
+          "name": "دسوق"
+        },
+        {
+          "slug": "fuwwa",
+          "name": "فوه"
+        },
+        {
+          "slug": "kafr-al-shaykh",
+          "name": "كفر الشيخ"
+        },
+        {
+          "slug": "kafr-al-shaykh-eg1502",
+          "name": "كفر الشيخ"
+        },
+        {
+          "slug": "mitubas",
+          "name": "مطوبس"
+        },
+        {
+          "slug": "qillin",
+          "name": "قلين"
+        },
+        {
+          "slug": "riyad",
+          "name": "الرياض"
+        },
+        {
+          "slug": "sidi-salim",
+          "name": "سيدى سالم"
+        }
+      ]
+    },
+    {
+      "name": "دمياط",
+      "cities": [
+        {
+          "slug": "dumyat",
+          "name": "دمياط"
+        },
+        {
+          "slug": "dumyat-1",
+          "name": "دمياط"
+        },
+        {
+          "slug": "dumyat-2",
+          "name": "دمياط"
+        },
+        {
+          "slug": "dumyat-al-gadida",
+          "name": "مدينه دمياط الجديده"
+        },
+        {
+          "slug": "fariskur",
+          "name": "فارسكور"
+        },
+        {
+          "slug": "kafr-sad",
+          "name": "كفر سعد"
+        },
+        {
+          "slug": "police-department-port-of-damietta",
+          "name": "إداره شرطه ميناء دمياط الجديد"
+        },
+        {
+          "slug": "ras-al-bar",
+          "name": "رأس البر"
+        },
+        {
+          "slug": "zarqa",
+          "name": "الزرقا"
+        }
+      ]
+    },
+    {
+      "name": "بورسعيد",
+      "cities": [
+        {
+          "slug": "al-arab",
+          "name": "العرب"
+        },
+        {
+          "slug": "al-dawahy",
+          "name": "الضواحى"
+        },
+        {
+          "slug": "al-ganoub",
+          "name": "الجنوب"
+        },
+        {
+          "slug": "al-ganoub-2",
+          "name": "الجنوب"
+        },
+        {
+          "slug": "al-manasra",
+          "name": "المناصرة"
+        },
+        {
+          "slug": "al-munakh",
+          "name": "المناخ"
+        },
+        {
+          "slug": "al-sharq",
+          "name": "الشرق"
+        },
+        {
+          "slug": "al-zohour",
+          "name": "الزهور"
+        },
+        {
+          "slug": "mubark-sharq-tafrea",
+          "name": "مبارك - شرق التفريعة"
+        },
+        {
+          "slug": "police-department-port-said-port",
+          "name": "إدارة شرطة ميناء بورسعيد"
+        },
+        {
+          "slug": "port-fuad",
+          "name": "بور فؤاد"
+        },
+        {
+          "slug": "port-fuad-2",
+          "name": "بور فؤاد"
+        }
+      ]
+    },
+    {
+      "name": "الإسماعيلية",
+      "cities": [
+        {
+          "slug": "fayid",
+          "name": "فايد"
+        },
+        {
+          "slug": "ismailiyya",
+          "name": "الاسماعيلية"
+        },
+        {
+          "slug": "ismailiyya-1",
+          "name": "الاسماعيلية"
+        },
+        {
+          "slug": "ismailiyya-2",
+          "name": "الاسماعيلية"
+        },
+        {
+          "slug": "ismailiyya-3",
+          "name": "الاسماعيلية"
+        },
+        {
+          "slug": "qantara-gharb-al",
+          "name": "القنطرة"
+        },
+        {
+          "slug": "qantara-sharq-al",
+          "name": "القنطرة شرق"
+        },
+        {
+          "slug": "tal-al-kabir-al",
+          "name": "التل الكبير"
+        }
+      ]
+    },
+    {
+      "name": "السويس",
+      "cities": [
+        {
+          "slug": "al-arbiin",
+          "name": "الأربعين"
+        },
+        {
+          "slug": "al-ganayin",
+          "name": "الجناين"
+        },
+        {
+          "slug": "ataqa",
+          "name": "عتاقة"
+        },
+        {
+          "slug": "faysal",
+          "name": "فيصل"
+        },
+        {
+          "slug": "port-suez-police-department",
+          "name": "إدارة شرطة ميناء السويس"
+        },
+        {
+          "slug": "suez",
+          "name": "السويس"
+        }
+      ]
+    },
+    {
+      "name": "بني سويف",
+      "cities": [
+        {
+          "slug": "ahnasya",
+          "name": "أهناسيا"
+        },
+        {
+          "slug": "al-fashn",
+          "name": "الفشن"
+        },
+        {
+          "slug": "al-wasta",
+          "name": "الواسطى"
+        },
+        {
+          "slug": "bani-swayf",
+          "name": "بنى سويف"
+        },
+        {
+          "slug": "bani-swayf-eg2202",
+          "name": "بنى سويف"
+        },
+        {
+          "slug": "bani-swayf-city",
+          "name": "بنى سويف الجديدة"
+        },
+        {
+          "slug": "biba",
+          "name": "ببا"
+        },
+        {
+          "slug": "nasir",
+          "name": "ناصر"
+        },
+        {
+          "slug": "sumusta",
+          "name": "سمسطا"
+        },
+        {
+          "slug": "zemam-out",
+          "name": "خارج الزمام"
+        }
+      ]
+    },
+    {
+      "name": "الفيوم",
+      "cities": [
+        {
+          "slug": "abshaway",
+          "name": "أبشواى"
+        },
+        {
+          "slug": "atsa",
+          "name": "أطسا"
+        },
+        {
+          "slug": "fayyum",
+          "name": "الفيوم"
+        },
+        {
+          "slug": "fayyum-eg2302",
+          "name": "الفيوم"
+        },
+        {
+          "slug": "fayyum-city",
+          "name": "الفيوم الجديدة"
+        },
+        {
+          "slug": "sinuras",
+          "name": "سنورس"
+        },
+        {
+          "slug": "tamya",
+          "name": "طامية"
+        },
+        {
+          "slug": "yousef-el-sadeq",
+          "name": "يوسف الصديق"
+        },
+        {
+          "slug": "zemam-out",
+          "name": "خارج الزمام"
+        }
+      ]
+    },
+    {
+      "name": "المنيا",
+      "cities": [
+        {
+          "slug": "kesm-al-minya",
+          "name": "المنيا"
+        },
+        {
+          "slug": "kesm-mallawi",
+          "name": "ملوى"
+        },
+        {
+          "slug": "markz-abu-qurqas",
+          "name": "ابو قرقاص"
+        },
+        {
+          "slug": "markz-al-idwa",
+          "name": "العدوة"
+        },
+        {
+          "slug": "markz-al-minya",
+          "name": "المنيا"
+        },
+        {
+          "slug": "markz-bani-mazar",
+          "name": "بنى مزار"
+        },
+        {
+          "slug": "markz-dir-mawas",
+          "name": "دير مواس"
+        },
+        {
+          "slug": "markz-maghagha",
+          "name": "مغاغة"
+        },
+        {
+          "slug": "markz-mallawi",
+          "name": "ملوى"
+        },
+        {
+          "slug": "markz-matay",
+          "name": "مطاى"
+        },
+        {
+          "slug": "markz-samalut",
+          "name": "سمالوط"
+        },
+        {
+          "slug": "new-minya",
+          "name": "المنيا الجديدة"
+        },
+        {
+          "slug": "zemam-out",
+          "name": "خارج الزمام"
+        }
+      ]
+    },
+    {
+      "name": "أسيوط",
+      "cities": [
+        {
+          "slug": "abnub",
+          "name": "أبنوب"
+        },
+        {
+          "slug": "abu-tig",
+          "name": "أبوتيج"
+        },
+        {
+          "slug": "al-badari",
+          "name": "البدارى"
+        },
+        {
+          "slug": "al-ghanayem",
+          "name": "الغنايم"
+        },
+        {
+          "slug": "al-qusia",
+          "name": "القوصية"
+        },
+        {
+          "slug": "alfath",
+          "name": "الفتح"
+        },
+        {
+          "slug": "assuit",
+          "name": "أسيوط"
+        },
+        {
+          "slug": "assuit-city",
+          "name": "اسيوط الجديدة"
+        },
+        {
+          "slug": "dayrut",
+          "name": "ديروط"
+        },
+        {
+          "slug": "kesm-awal-assuit",
+          "name": "أسيوط"
+        },
+        {
+          "slug": "kesm-than-assuit",
+          "name": "أسيوط"
+        },
+        {
+          "slug": "manfalut",
+          "name": "منفلوط"
+        },
+        {
+          "slug": "sahil-silim",
+          "name": "ساحل سليم"
+        },
+        {
+          "slug": "sidfa",
+          "name": "صدفا"
+        },
+        {
+          "slug": "zemam-out",
+          "name": "صحراء أسيوط"
+        }
+      ]
+    },
+    {
+      "name": "سوهاج",
+      "cities": [
+        {
+          "slug": "akhmim",
+          "name": "أخميم"
+        },
+        {
+          "slug": "akhmim-city",
+          "name": "أخميم الجديدة"
+        },
+        {
+          "slug": "al-balyana",
+          "name": "البلينا"
+        },
+        {
+          "slug": "al-maragha",
+          "name": "المراغة"
+        },
+        {
+          "slug": "al-minshat",
+          "name": "المنشأة"
+        },
+        {
+          "slug": "al-usayrat",
+          "name": "العسيرات"
+        },
+        {
+          "slug": "dar-al-salam",
+          "name": "دار السلام"
+        },
+        {
+          "slug": "girga",
+          "name": "جرجا"
+        },
+        {
+          "slug": "girga-eg2610",
+          "name": "جرجا"
+        },
+        {
+          "slug": "guhayna-al-gharbiyya",
+          "name": "جهينة الغربية"
+        },
+        {
+          "slug": "kawther",
+          "name": "الكوثر"
+        },
+        {
+          "slug": "kesm-tahta",
+          "name": "طهطا"
+        },
+        {
+          "slug": "saqulta",
+          "name": "ساقلته"
+        },
+        {
+          "slug": "suhag",
+          "name": "سوهاج"
+        },
+        {
+          "slug": "suhag-eg2603",
+          "name": "سوهاج"
+        },
+        {
+          "slug": "suhag-2",
+          "name": "سوهاج"
+        },
+        {
+          "slug": "suhag-city",
+          "name": "سوهاج الجديدة"
+        },
+        {
+          "slug": "tahta",
+          "name": "طهطا"
+        },
+        {
+          "slug": "tama",
+          "name": "طما"
+        },
+        {
+          "slug": "zemam-out",
+          "name": "صحراء سوهاج"
+        }
+      ]
+    },
+    {
+      "name": "قنا",
+      "cities": [
+        {
+          "slug": "abu-tisht",
+          "name": "أبو طشت"
+        },
+        {
+          "slug": "al-waqf",
+          "name": "الوقف"
+        },
+        {
+          "slug": "armant",
+          "name": "أرمنت"
+        },
+        {
+          "slug": "dishna",
+          "name": "دشنا"
+        },
+        {
+          "slug": "farshut",
+          "name": "فرشوط"
+        },
+        {
+          "slug": "isna",
+          "name": "إسنا"
+        },
+        {
+          "slug": "nag-hammadi",
+          "name": "نجع حمادى"
+        },
+        {
+          "slug": "naqada",
+          "name": "نقادة"
+        },
+        {
+          "slug": "qift",
+          "name": "قفط"
+        },
+        {
+          "slug": "qina",
+          "name": "قنا"
+        },
+        {
+          "slug": "qina-eg2702",
+          "name": "قنا"
+        },
+        {
+          "slug": "qina-city",
+          "name": "قنا الجديدة"
+        },
+        {
+          "slug": "qus",
+          "name": "قوص"
+        },
+        {
+          "slug": "zemam-out",
+          "name": "صحراء قنا"
+        }
+      ]
+    },
+    {
+      "name": "الأقصر",
+      "cities": [
+        {
+          "slug": "luxor",
+          "name": "الأقصر"
+        },
+        {
+          "slug": "luxor-eg2902",
+          "name": "الأقصر"
+        },
+        {
+          "slug": "tiba-police-station",
+          "name": "شرطة طيبة"
+        },
+        {
+          "slug": "zemam-out",
+          "name": "خارج الزمام"
+        }
+      ]
+    },
+    {
+      "name": "أسوان",
+      "cities": [
+        {
+          "slug": "abu-simbel",
+          "name": "أبوسنبل"
+        },
+        {
+          "slug": "adfu",
+          "name": "أدفو"
+        },
+        {
+          "slug": "aswan",
+          "name": "أسوان"
+        },
+        {
+          "slug": "aswan-eg2802",
+          "name": "أسوان"
+        },
+        {
+          "slug": "aswan-city",
+          "name": "أسوان الجديدة"
+        },
+        {
+          "slug": "daraw",
+          "name": "دراو"
+        },
+        {
+          "slug": "kum-umbu",
+          "name": "كوم امبو"
+        },
+        {
+          "slug": "nasr",
+          "name": "نصر"
+        },
+        {
+          "slug": "tushaka",
+          "name": "توشكى الجديدة"
+        },
+        {
+          "slug": "zemam-out",
+          "name": "خارج الزمام"
+        }
+      ]
+    },
+    {
+      "name": "البحر الأحمر",
+      "cities": [
+        {
+          "slug": "halayib",
+          "name": "حلايب"
+        },
+        {
+          "slug": "hurghada-1",
+          "name": "الغردقة"
+        },
+        {
+          "slug": "hurghada-2",
+          "name": "الغردقة"
+        },
+        {
+          "slug": "marsa-alam",
+          "name": "مرسى علم"
+        },
+        {
+          "slug": "qusir",
+          "name": "القصير"
+        },
+        {
+          "slug": "ras-gharib",
+          "name": "رأس غارب"
+        },
+        {
+          "slug": "safaga",
+          "name": "سفاجا"
+        },
+        {
+          "slug": "shallatin",
+          "name": "شلاتين"
+        }
+      ]
+    },
+    {
+      "name": "الوادي الجديد",
+      "cities": [
+        {
+          "slug": "a-dakhla-oasis",
+          "name": "الوحات الداخلة"
+        },
+        {
+          "slug": "al-kharga-oasis",
+          "name": "الواحات الخارجة"
+        },
+        {
+          "slug": "al-farafra-oasis",
+          "name": "الفرافرة"
+        },
+        {
+          "slug": "paris-paris",
+          "name": "باريس"
+        }
+      ]
+    },
+    {
+      "name": "مطروح",
+      "cities": [
+        {
+          "slug": "al-hammam",
+          "name": "الحمام"
+        },
+        {
+          "slug": "alamn",
+          "name": "مارينا العلمين السياحية"
+        },
+        {
+          "slug": "daba",
+          "name": "الضبعة"
+        },
+        {
+          "slug": "marsa-matruh",
+          "name": "مرسى مطروح"
+        },
+        {
+          "slug": "north-coast",
+          "name": "الساحل الشمالى-جزء"
+        },
+        {
+          "slug": "salloum",
+          "name": "السلوم"
+        },
+        {
+          "slug": "sidi-barani",
+          "name": "سيدى برانى"
+        },
+        {
+          "slug": "siwa",
+          "name": "سيوة"
+        }
+      ]
+    },
+    {
+      "name": "شمال سيناء",
+      "cities": [
+        {
+          "slug": "al-hasna",
+          "name": "الحسنة"
+        },
+        {
+          "slug": "bir-al-abd",
+          "name": "بئر العبد"
+        },
+        {
+          "slug": "el-arish-1",
+          "name": "العريش"
+        },
+        {
+          "slug": "el-arish-2",
+          "name": "العريش"
+        },
+        {
+          "slug": "el-arish-3",
+          "name": "العريش"
+        },
+        {
+          "slug": "el-arish-4",
+          "name": "رابع العريش"
+        },
+        {
+          "slug": "nakhl",
+          "name": "نخل"
+        },
+        {
+          "slug": "qasima",
+          "name": "القسيمة"
+        },
+        {
+          "slug": "rafah",
+          "name": "رفح"
+        },
+        {
+          "slug": "rummana",
+          "name": "رمانة"
+        },
+        {
+          "slug": "shaykh-zuwayd",
+          "name": "الشيخ زويد"
+        }
+      ]
+    },
+    {
+      "name": "جنوب سيناء",
+      "cities": [
+        {
+          "slug": "abu-radis",
+          "name": "أبو رديس"
+        },
+        {
+          "slug": "al-tur",
+          "name": "الطور"
+        },
+        {
+          "slug": "dahab",
+          "name": "دهب"
+        },
+        {
+          "slug": "nuweiba",
+          "name": "نويبع"
+        },
+        {
+          "slug": "ras-sidr",
+          "name": "رأس سدر"
+        },
+        {
+          "slug": "sant-katrin",
+          "name": "سانت كاترين"
+        },
+        {
+          "slug": "sharm-el-sheikh",
+          "name": "شرم الشيخ"
+        },
+        {
+          "slug": "taba",
+          "name": "طابا"
+        }
+      ]
+    }
+  ]
+}

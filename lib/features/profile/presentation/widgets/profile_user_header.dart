@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -8,6 +9,7 @@ import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/widgets/user_avatar.dart';
+import 'package:roadik/features/chat/presentation/pages/live_seller_profile_screen.dart';
 import 'package:roadik/features/explore/presentation/pages/live_business_profile_screen.dart';
 import '../cubit/profile_cubit.dart';
 import '../cubit/profile_state.dart';
@@ -93,7 +95,10 @@ class ProfileUserHeader extends StatelessWidget {
                       SizedBox(width: 5.w),
                       Text(
                         hasBusiness
-                            ? 'نشاط تجاري موثق'
+                            ? (Localizations.localeOf(context).languageCode ==
+                                      'ar'
+                                  ? 'حساب نشاط تجاري'
+                                  : 'Business Account')
                             : AppStringsCatalog06.verifiedAccount.tr(context),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -229,14 +234,18 @@ class ProfileUserHeader extends StatelessWidget {
                 ),
               ),
 
-              if (hasBusiness) ...[
+              if (hasBusiness ||
+                  (state is ProfileLoaded &&
+                      (state.user.publicId?.trim().isNotEmpty ?? false))) ...[
                 SizedBox(height: 10.h),
                 SizedBox(
                   width: double.infinity,
                   height: 38.h,
                   child: ElevatedButton.icon(
                     icon: Icon(
-                      Icons.storefront_outlined,
+                      hasBusiness
+                          ? Icons.storefront_outlined
+                          : Icons.person_outline_rounded,
                       size: 16.sp,
                       color: Colors.black,
                     ),
@@ -257,12 +266,46 @@ class ProfileUserHeader extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10.r),
                       ),
                     ),
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const LiveBusinessProfileScreen(),
-                      ),
-                    ),
+                    onPressed: () {
+                      final ownPublicId = state is ProfileLoaded
+                          ? state.user.publicId?.trim()
+                          : null;
+                      if (kDebugMode) {
+                        final stateHasBusiness =
+                            state is ProfileLoaded &&
+                            state.user.hasBusinessProfile;
+                        debugPrint(
+                          '[TAP VIEW PUBLIC PROFILE] hasBusiness=$hasBusiness '
+                          'ownPublicId=$ownPublicId '
+                          'prefsRole=${prefs.role} prefsIsProvider=${prefs.isProvider} '
+                          'prefsHasBusiness=${prefs.hasBusinessProfile} '
+                          'profileStateHasBusiness=$stateHasBusiness',
+                        );
+                      }
+                      if (hasBusiness) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => LiveBusinessProfileScreen(
+                              ownPublicId: ownPublicId,
+                              ownDisplayName: name,
+                            ),
+                          ),
+                        );
+                      } else if (ownPublicId != null &&
+                          ownPublicId.isNotEmpty) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => LiveSellerProfileScreen(
+                              publicId: ownPublicId,
+                              name: name,
+                              isOwnProfile: true,
+                            ),
+                          ),
+                        );
+                      }
+                    },
                   ),
                 ),
               ],

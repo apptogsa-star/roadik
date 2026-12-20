@@ -76,18 +76,21 @@ class _HomePageBannersState extends State<HomePageBanners> {
 
   @override
   Widget build(BuildContext context) {
-    // If backend provided valid banners with images, use them; otherwise use curated automotive slides
+    // Prefer server slides when provided; fall back to curated slides only when allowed.
     final hasValidRemoteBanners =
         widget.banners.isNotEmpty &&
-        widget.banners.any(
-          (b) => b.image.isNotEmpty && b.image.startsWith('http'),
-        );
+        widget.banners.any((b) => b.hasRemoteImage);
+    final useRemoteBanners =
+        hasValidRemoteBanners ||
+        (!widget.allowCuratedFallback && widget.banners.isNotEmpty);
 
-    if (!hasValidRemoteBanners && !widget.allowCuratedFallback) {
+    if (!useRemoteBanners && !widget.allowCuratedFallback) {
       return const SizedBox.shrink();
     }
 
-    final itemCount = hasValidRemoteBanners
+    final c = AppColors.of(context);
+    final isDark = c.isDark;
+    final itemCount = useRemoteBanners
         ? widget.banners.length
         : _curatedBanners.length;
 
@@ -98,11 +101,14 @@ class _HomePageBannersState extends State<HomePageBanners> {
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
+              border: Border.all(
+                color: isDark ? const Color(0xFF262C3A) : c.border,
+                width: 1.0,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.4),
-                  blurRadius: 14,
+                  color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.10),
+                  blurRadius: isDark ? 14 : 10,
                   offset: const Offset(0, 4),
                 ),
               ],
@@ -111,120 +117,36 @@ class _HomePageBannersState extends State<HomePageBanners> {
               borderRadius: BorderRadius.circular(15.r),
               child: CarouselSlider(
                 key: const PageStorageKey('home_banners'),
-                items: hasValidRemoteBanners
-                    ? widget.banners.map((banner) {
-                        return GestureDetector(
-                          onTap: () =>
-                              HomeBannerNavigation.handleTap(context, banner),
-                          child: CustomNetworkImage(
-                            imageUrl: banner.image,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                          ),
-                        );
-                      }).toList()
+                items: useRemoteBanners
+                    ? widget.banners
+                          .map((banner) => _buildRemoteBannerSlide(context, banner))
+                          .toList()
                     : _curatedBanners.map((curated) {
                         return GestureDetector(
                           onTap: () => HomeBannerNavigation.openCurated(
                             context,
                             curated,
                           ),
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              // Background Automotive Image
-                              Image.asset(
-                                curated.assetPath,
-                                fit: BoxFit.cover,
-                                width: double.infinity,
-                              ),
-                              // Gradient Overlay for text legibility
-                              Container(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.transparent,
-                                      Colors.black.withValues(alpha: 0.35),
-                                      Colors.black.withValues(alpha: 0.85),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              // Content Overlay
-                              Positioned(
-                                left: 14.w,
-                                right: 14.w,
-                                bottom: 12.h,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    // Category Tag Badge
-                                    Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 8.w,
-                                        vertical: 3.h,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: curated.badgeColor,
-                                        borderRadius: BorderRadius.circular(
-                                          6.r,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        curated.badgeTextKey.tr(context),
-                                        style: TextStyle(
-                                          color: Colors.black,
-                                          fontSize: 10.sp,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(height: 6.h),
-                                    // Title
-                                    Text(
-                                      curated.titleKey.tr(context),
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 14.sp,
-                                        fontWeight: FontWeight.bold,
-                                        shadows: const [
-                                          Shadow(
-                                            color: Colors.black,
-                                            blurRadius: 4,
-                                          ),
-                                        ],
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    SizedBox(height: 2.h),
-                                    // Subtitle
-                                    Text(
-                                      curated.subtitleKey.tr(context),
-                                      style: TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 11.sp,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                          child: _BannerSlideOverlay(
+                            background: Image.asset(
+                              curated.assetPath,
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                            ),
+                            badgeText: curated.badgeTextKey.tr(context),
+                            badgeColor: curated.badgeColor,
+                            title: curated.titleKey.tr(context),
+                            subtitle: curated.subtitleKey.tr(context),
                           ),
                         );
                       }).toList(),
                 options: CarouselOptions(
-                  height: 165.h,
-                  autoPlay: true,
+                  aspectRatio: 2 / 1,
+                  autoPlay: itemCount > 1,
                   autoPlayInterval: const Duration(seconds: 4),
                   autoPlayAnimationDuration: const Duration(milliseconds: 600),
                   viewportFraction: 1.0,
-                  enableInfiniteScroll: true,
+                  enableInfiniteScroll: itemCount > 1,
                   onPageChanged: (index, reason) {
                     if (mounted) {
                       setState(() {
@@ -237,25 +159,151 @@ class _HomePageBannersState extends State<HomePageBanners> {
             ),
           ),
         ),
-        AppSizes.h(2),
-        // Indicators
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(itemCount, (index) {
-            final isActive = _currentIndex == index;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              width: isActive ? 20.w : 6.w,
-              height: 5.h,
-              margin: EdgeInsets.symmetric(horizontal: 2.5.w),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10.r),
-                color: isActive
-                    ? AppColors.roadikYellow
-                    : Colors.white.withValues(alpha: 0.2),
-              ),
-            );
-          }),
+        if (itemCount > 1) ...[
+          AppSizes.h(2),
+          // Indicators
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(itemCount, (index) {
+              final isActive = _currentIndex == index;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                width: isActive ? 20.w : 6.w,
+                height: 5.h,
+                margin: EdgeInsets.symmetric(horizontal: 2.5.w),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10.r),
+                  color: isActive
+                      ? (isDark ? AppColors.roadikYellow : c.primary)
+                      : (isDark
+                          ? Colors.white.withValues(alpha: 0.22)
+                          : Colors.black.withValues(alpha: 0.18)),
+                ),
+              );
+            }),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildRemoteBannerSlide(BuildContext context, BannerModel banner) {
+    final imageWidget = CustomNetworkImage(
+      imageUrl: banner.image,
+      fallbackImageUrl: banner.fallbackImage,
+      width: double.infinity,
+      height: double.infinity,
+      fit: BoxFit.cover,
+    );
+    final hasOverlayText =
+        (banner.title?.isNotEmpty ?? false) ||
+        (banner.description?.isNotEmpty ?? false) ||
+        (banner.buttonText?.isNotEmpty ?? false);
+
+    return GestureDetector(
+      onTap: () => HomeBannerNavigation.handleTap(context, banner),
+      child: hasOverlayText
+          ? _BannerSlideOverlay(
+              background: imageWidget,
+              badgeText: banner.buttonText,
+              badgeColor: AppColors.roadikYellow,
+              title: banner.title,
+              subtitle: banner.description,
+            )
+          : imageWidget,
+    );
+  }
+}
+
+class _BannerSlideOverlay extends StatelessWidget {
+  final Widget background;
+  final String? badgeText;
+  final Color badgeColor;
+  final String? title;
+  final String? subtitle;
+
+  const _BannerSlideOverlay({
+    required this.background,
+    required this.badgeColor,
+    this.badgeText,
+    this.title,
+    this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        background,
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.transparent,
+                Colors.black.withValues(alpha: 0.35),
+                Colors.black.withValues(alpha: 0.85),
+              ],
+            ),
+          ),
+        ),
+        Positioned(
+          left: 14.w,
+          right: 14.w,
+          bottom: 12.h,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (badgeText != null && badgeText!.isNotEmpty) ...[
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 8.w,
+                    vertical: 3.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: badgeColor,
+                    borderRadius: BorderRadius.circular(6.r),
+                  ),
+                  child: Text(
+                    badgeText!,
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                SizedBox(height: 6.h),
+              ],
+              if (title != null && title!.isNotEmpty) ...[
+                Text(
+                  title!,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.bold,
+                    shadows: const [
+                      Shadow(color: Colors.black, blurRadius: 4),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (subtitle != null && subtitle!.isNotEmpty)
+                  SizedBox(height: 2.h),
+              ],
+              if (subtitle != null && subtitle!.isNotEmpty)
+                Text(
+                  subtitle!,
+                  style: TextStyle(color: Colors.white70, fontSize: 11.sp),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+            ],
+          ),
         ),
       ],
     );

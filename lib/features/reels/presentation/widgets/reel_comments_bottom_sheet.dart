@@ -282,7 +282,7 @@ class _ReelCommentsBottomSheetState extends State<ReelCommentsBottomSheet> {
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Colors.white,
+                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),
@@ -341,7 +341,7 @@ class _ReelCommentsBottomSheetState extends State<ReelCommentsBottomSheet> {
                       onPressed: _isSubmitting ? null : _addComment,
                       style: FilledButton.styleFrom(
                         backgroundColor: Theme.of(context).colorScheme.primary,
-                        foregroundColor: Colors.white,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
                         padding: EdgeInsets.symmetric(
                           horizontal: 14.w,
                           vertical: 8.h,

@@ -1,5 +1,5 @@
 name: roadik
-description: "Roadik - طريقك لعالم السيارات ... يبدأ من هنا"
+description: "Roadik - ط·ط±ظٹظ‚ظƒ ظ„ط¹ط§ظ„ظ… ط§ظ„ط³ظٹط§ط±ط§طھ ... ظٹط¨ط¯ط£ ظ…ظ† ظ‡ظ†ط§"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.0.0+4
 
 environment:
   sdk: ^3.9.2
@@ -79,6 +79,8 @@ dependencies:
   lottie: ^3.2.0
   skeletonizer: ^2.1.3
   flutter_secure_storage: ^10.3.4
+  audioplayers: 6.8.1
+  file_picker: ^11.0.3
 
 dev_dependencies:
   flutter_test:
@@ -103,12 +105,12 @@ flutter:
     - assets/images/
     - assets/images/categories/
     - assets/images/brands/
-    - assets/images/reels/
     - assets/images/partners/
     - assets/images/branding/
     - assets/images/onboarding/
     - assets/icon/
-    - assets/animations/
+    - assets/audio/
+    - assets/data/map_locations.json
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

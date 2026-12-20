@@ -12,6 +12,7 @@ class StartBusinessBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final isDark = c.isDark;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final activeCol = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
     final activeFg = isDark ? Colors.black : Colors.white;
 
@@ -72,7 +73,9 @@ class StartBusinessBanner extends StatelessWidget {
                             children: [
                               Flexible(
                                 child: Text(
-                                  'ابدأ نشاطك التجاري على روديك',
+                                  isAr
+                                      ? 'ابدأ نشاطك التجاري على روديك'
+                                      : 'Start Your Business on Roadik',
                                   style: TextStyle(
                                     color: c.textPrimary,
                                     fontSize: 13.5.sp,
@@ -93,7 +96,7 @@ class StartBusinessBanner extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(4.r),
                                 ),
                                 child: Text(
-                                  'شريك',
+                                  isAr ? 'شريك' : 'Partner',
                                   style: TextStyle(
                                     color: activeFg,
                                     fontSize: 8.5.sp,
@@ -105,7 +108,9 @@ class StartBusinessBanner extends StatelessWidget {
                           ),
                           SizedBox(height: 2.h),
                           Text(
-                            'سجّل معرضك أو ورشتك للوصول لآلاف العملاء',
+                            isAr
+                                ? 'سجّل معرضك أو ورشتك للوصول لآلاف العملاء'
+                                : 'Register your showroom or workshop to reach thousands of customers',
                             style: TextStyle(
                               color: c.textSecondary,
                               fontSize: 11.sp,
@@ -131,7 +136,7 @@ class StartBusinessBanner extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8.r),
                     ),
                     child: Text(
-                      'إنشاء الملف التجاري',
+                      isAr ? 'إنشاء الملف التجاري' : 'Create Business Profile',
                       style: TextStyle(
                         color: activeFg,
                         fontSize: 11.5.sp,

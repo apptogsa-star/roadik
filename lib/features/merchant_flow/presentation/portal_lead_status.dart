@@ -7,6 +7,7 @@ Color portalLeadStatusColor(String status) => switch (status) {
   'contacted' => Colors.lightBlueAccent,
   'negotiating' => Colors.orangeAccent,
   'lost' => AppColors.roadikRed,
+  'spam' => const Color(0xFF94A3B8),
   _ => Colors.grey,
 };
 
@@ -16,5 +17,6 @@ String portalLeadStatusText(String status) => switch (status) {
   'contacted' => 'تم الرد',
   'negotiating' => 'قيد النقاش',
   'lost' => 'لم تتم الصفقة',
+  'spam' => 'بريد مزعج',
   _ => status,
 };

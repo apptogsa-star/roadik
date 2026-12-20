@@ -21,29 +21,31 @@ class OwnerPortalAdvancedLeadFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final activeCol = c.isDark ? AppColors.roadikYellow : c.primary;
     return Container(
       margin: const EdgeInsets.only(top: 10, bottom: 4),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF14171E),
+        color: c.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF262C3A)),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.tune_rounded,
                 size: 16,
-                color: AppColors.roadikYellow,
+                color: activeCol,
               ),
               const SizedBox(width: 8),
               Text(
                 isArabic ? 'تصفية متقدمة للرسائل' : 'Advanced Filters',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: c.textPrimary,
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
                 ),
@@ -66,8 +68,8 @@ class OwnerPortalAdvancedLeadFilters extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             isArabic ? 'المصدر (من):' : 'Source:',
-            style: const TextStyle(
-              color: Colors.white70,
+            style: TextStyle(
+              color: c.textSecondary,
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
             ),
@@ -83,6 +85,8 @@ class OwnerPortalAdvancedLeadFilters extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: 6),
                   child: _filterChip(
+                    c: c,
+                    activeCol: activeCol,
                     label: label,
                     selected: source == value,
                     onSelected: () => onSourceChanged(value),
@@ -93,8 +97,8 @@ class OwnerPortalAdvancedLeadFilters extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             isArabic ? 'طريقة التواصل:' : 'Contact Channel:',
-            style: const TextStyle(
-              color: Colors.white70,
+            style: TextStyle(
+              color: c.textSecondary,
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
             ),
@@ -113,6 +117,8 @@ class OwnerPortalAdvancedLeadFilters extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 6),
                     child: _filterChip(
+                      c: c,
+                      activeCol: activeCol,
                       label: label,
                       selected: channel == value,
                       onSelected: () => onChannelChanged(value),
@@ -127,17 +133,20 @@ class OwnerPortalAdvancedLeadFilters extends StatelessWidget {
   }
 
   Widget _filterChip({
+    required RoadikThemeColors c,
+    required Color activeCol,
     required String label,
     required bool selected,
     required VoidCallback onSelected,
   }) {
+    final activeFg = c.isDark ? Colors.black : Colors.white;
     return ChoiceChip(
       label: Text(label, style: const TextStyle(fontSize: 11)),
       selected: selected,
-      selectedColor: AppColors.roadikYellow,
-      backgroundColor: const Color(0xFF1B202B),
+      selectedColor: activeCol,
+      backgroundColor: c.isDark ? const Color(0xFF1B202B) : c.chipBg,
       labelStyle: TextStyle(
-        color: selected ? Colors.black : Colors.white70,
+        color: selected ? activeFg : c.textSecondary,
         fontWeight: selected ? FontWeight.bold : FontWeight.normal,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

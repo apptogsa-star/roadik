@@ -40,7 +40,13 @@ class CustomDropdownState<T> extends FormFieldState<T> {
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (sheetContext) => RoadikDropdownSheet<T>(
-        title: widget.sheetTitle ?? widget.label ?? widget.hint ?? 'اختر',
+        title:
+            widget.sheetTitle ??
+            widget.label ??
+            widget.hint ??
+            (Localizations.localeOf(sheetContext).languageCode == 'ar'
+                ? 'اختر'
+                : 'Select'),
         items: widget.dropdownItems,
         selectedValue: value,
         isSearchable: widget.isSearchable ?? (widget.dropdownItems.length > 6),

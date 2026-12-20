@@ -5,6 +5,7 @@ import 'package:roadik/core/constants/end_points.dart';
 import 'package:roadik/core/errors/failures.dart';
 import 'package:roadik/core/network/api_client.dart';
 import 'package:roadik/core/network/api_response_parser.dart';
+import 'package:roadik/core/location/data/location_request_headers.dart';
 import 'package:roadik/features/categories/data/models/categories_model.dart';
 import 'package:roadik/features/home/data/models/banners_model.dart';
 import '../models/home_response_model.dart';
@@ -25,8 +26,12 @@ abstract class HomeRemoteDataSource {
 
 class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
   final ApiClient apiClient;
+  final LocationRequestHeaders _locationHeaders;
 
-  HomeRemoteDataSourceImpl({required this.apiClient});
+  HomeRemoteDataSourceImpl({
+    required this.apiClient,
+    LocationRequestHeaders locationHeaders = const LocationRequestHeaders(),
+  }) : _locationHeaders = locationHeaders;
 
   @override
   Future<HomeResponse> getHomeData({
@@ -38,15 +43,10 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
     String? search,
   }) async {
     try {
-      final headers = <String, dynamic>{};
-      if (lat != null && lat.isNotEmpty && lng != null && lng.isNotEmpty) {
-        headers['X-Device-Lat'] = lat;
-        headers['X-Device-Lng'] = lng;
-        headers['X-Device-Location-At'] = DateTime.now()
-            .toUtc()
-            .toIso8601String();
-        headers['X-Device-Location-Source'] = 'gps';
-      }
+      final headers = await _locationHeaders.load(explicit: {
+        if (lat != null && lat.isNotEmpty) 'X-Device-Lat': lat,
+        if (lng != null && lng.isNotEmpty) 'X-Device-Lng': lng,
+      });
       final response = await apiClient.get(
         AppEndPoints.homeEndPoint,
         queryParameters: {
@@ -67,9 +67,9 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
 
       final payload = body;
       if (payload.isNotEmpty) {
-        AppBootstrapService.instance.homePayload = HomePayload.fromJson(
-          payload,
-        );
+        final parsed = HomePayload.fromJson(payload);
+        AppBootstrapService.instance.homePayload = parsed;
+        AppBootstrapService.instance.syncBillingConfig(parsed.billing);
       }
       return HomeResponse.fromJson(payload);
     } on DioException catch (e) {

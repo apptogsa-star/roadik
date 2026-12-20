@@ -39,6 +39,7 @@ class _HomeScreenState extends State<HomeScreen>
   final ScrollController _scrollController = ScrollController();
   String? _lastLocaleCode;
   bool _pendingLocaleRefresh = false;
+  bool _checkedHomeLocation = false;
   ModalRoute<dynamic>? _observedRoute;
 
   @override
@@ -50,8 +51,8 @@ class _HomeScreenState extends State<HomeScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final cubit = context.read<HomeCubit>();
-      if (cubit.state.categories.isEmpty) {
-        cubit.initializeHome();
+      if (cubit.state.categories.isEmpty || _isVisibleHome) {
+        _initializeHome();
       }
       context.read<ProfileCubit>().loadProfile();
       NotificationBadgeCoordinator.instance.refresh();
@@ -66,10 +67,17 @@ class _HomeScreenState extends State<HomeScreen>
     return (route == null || route.isCurrent) && widget.isActive;
   }
 
+  Future<void> _initializeHome() {
+    final visible = _isVisibleHome;
+    if (visible) _checkedHomeLocation = true;
+    return context.read<HomeCubit>().initializeHome(
+      requestLocationPermission: visible,
+    );
+  }
+
   void _reloadHomeData() {
     _pendingLocaleRefresh = false;
-    final cubit = context.read<HomeCubit>();
-    cubit.initializeHome();
+    _initializeHome();
     try {
       context.read<ProfileCubit>().loadProfile();
     } catch (_) {}
@@ -119,9 +127,13 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   void didUpdateWidget(covariant HomeScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isActive && !oldWidget.isActive && _pendingLocaleRefresh) {
+    if (widget.isActive &&
+        !oldWidget.isActive &&
+        (_pendingLocaleRefresh || !_checkedHomeLocation)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _pendingLocaleRefresh && _isVisibleHome) {
+        if (mounted &&
+            _isVisibleHome &&
+            (_pendingLocaleRefresh || !_checkedHomeLocation)) {
           _reloadHomeData();
         }
       });
@@ -133,7 +145,8 @@ class _HomeScreenState extends State<HomeScreen>
     if (!mounted) return;
     final localeCode = Localizations.localeOf(context).languageCode;
     final cubit = context.read<HomeCubit>();
-    if (_pendingLocaleRefresh ||
+    if (!_checkedHomeLocation ||
+        _pendingLocaleRefresh ||
         (cubit.loadedLocaleCode != null &&
             cubit.loadedLocaleCode != localeCode)) {
       _reloadHomeData();
@@ -152,7 +165,7 @@ class _HomeScreenState extends State<HomeScreen>
   Future<void> _onRefresh() async {
     NotificationBadgeCoordinator.instance.refresh();
     ChatBadgeCoordinator.instance.refresh();
-    await context.read<HomeCubit>().initializeHome();
+    await _initializeHome();
   }
 
   @override

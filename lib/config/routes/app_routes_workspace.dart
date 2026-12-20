@@ -22,9 +22,13 @@ class WorkspaceRouteBuilder {
         );
 
       case AppRoutes.notifications:
+        final notifArgs = setting.arguments is Map
+            ? Map<String, dynamic>.from(setting.arguments as Map)
+            : const <String, dynamic>{};
         return MaterialPageRoute(
-          builder: (_) =>
-              NotificationsScreen(repository: sl<NotificationRepository>()),
+          builder: (_) => NotificationsScreen(
+            openPreferencesInitially: notifArgs['open_preferences'] == true,
+          ),
         );
 
       case AppRoutes.chatsList:
@@ -44,7 +48,10 @@ class WorkspaceRouteBuilder {
         final businessSlug = args?['business_slug']?.toString();
         if (businessSlug != null && businessSlug.isNotEmpty) {
           return MaterialPageRoute(
-            builder: (_) => LiveBusinessProfileScreen(slug: businessSlug),
+            builder: (_) => LiveBusinessProfileScreen(
+              slug: businessSlug,
+              isOwnBusiness: args?['is_own'] == true,
+            ),
           );
         }
         final publicId =
@@ -70,6 +77,7 @@ class WorkspaceRouteBuilder {
         );
 
       case AppRoutes.merchantReports:
+      case AppRoutes.admin:
         return MaterialPageRoute(
           builder: (_) => AppPreferences().isLoggedIn
               ? const MerchantMainShell(initialIndex: 0)
@@ -84,6 +92,13 @@ class WorkspaceRouteBuilder {
       case AppRoutes.myServiceRequests:
         return MaterialPageRoute(
           builder: (_) => const MyServiceRequestsScreen(),
+        );
+
+      case AppRoutes.deleteAccount:
+        return MaterialPageRoute(
+          builder: (_) => AppPreferences().isLoggedIn
+              ? const DeleteAccountScreen()
+              : const LoginScreen(),
         );
     }
     return null;

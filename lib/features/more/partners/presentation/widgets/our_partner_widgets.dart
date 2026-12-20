@@ -36,7 +36,9 @@ class PartnerCard extends StatelessWidget {
                 errorBuilder: (_, __, ___) => Icon(
                   Icons.business_rounded,
                   size: 30.sp,
-                  color: AppColors.roadikYellow,
+                  color: AppColors.of(context).isDark
+                      ? AppColors.roadikYellow
+                      : AppColors.of(context).primary,
                 ),
               ),
             ),
@@ -57,7 +59,7 @@ class PartnerCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.sp,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: AppColors.of(context).textPrimary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -70,7 +72,9 @@ class PartnerCard extends StatelessWidget {
                   ),
                   style: TextStyle(
                     fontSize: 9.sp,
-                    color: AppColors.roadikYellow,
+                    color: AppColors.of(context).isDark
+                        ? AppColors.roadikYellow
+                        : AppColors.of(context).primary,
                     fontWeight: FontWeight.w500,
                   ),
                   maxLines: 1,
@@ -96,13 +100,15 @@ class PartnerStatChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final activeCol = c.isDark ? AppColors.roadikYellow : c.primary;
     return Expanded(
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 10.h),
         decoration: BoxDecoration(
-          color: const Color(0xFF1A1D26),
+          color: c.surface,
           borderRadius: BorderRadius.circular(10.r),
-          border: Border.all(color: const Color(0xFF262C3A)),
+          border: Border.all(color: c.border),
         ),
         child: Column(
           children: [
@@ -111,13 +117,13 @@ class PartnerStatChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 15.sp,
                 fontWeight: FontWeight.w900,
-                color: AppColors.roadikYellow,
+                color: activeCol,
               ),
             ),
             SizedBox(height: 2.h),
             Text(
               label,
-              style: TextStyle(fontSize: 9.sp, color: Colors.white54),
+              style: TextStyle(fontSize: 9.sp, color: c.textSecondary),
               textAlign: TextAlign.center,
             ),
           ],
@@ -143,16 +149,18 @@ class PartnerBenefitTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final activeCol = c.isDark ? AppColors.roadikYellow : c.primary;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w),
       decoration: BoxDecoration(
-        color: const Color(0xFF0E1118),
+        color: c.isDark ? const Color(0xFF0E1118) : c.inputBg,
         borderRadius: BorderRadius.circular(10.r),
         border: Border.all(color: border),
       ),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.roadikYellow, size: 15.sp),
+          Icon(icon, color: activeCol, size: 15.sp),
           SizedBox(width: 8.w),
           Flexible(
             child: Text(
@@ -160,7 +168,7 @@ class PartnerBenefitTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11.sp,
                 fontWeight: FontWeight.w600,
-                color: Colors.white70,
+                color: c.textPrimary,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

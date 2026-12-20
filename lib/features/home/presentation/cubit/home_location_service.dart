@@ -1,51 +1,45 @@
-import 'dart:async';
-
 import 'package:geolocator/geolocator.dart';
+import 'package:flutter/widgets.dart';
+import 'package:roadik/core/location/data/geolocator_location_repository.dart';
+import 'package:roadik/core/location/data/location_position_adapter.dart';
+import 'package:roadik/core/location/domain/device_location.dart';
+import 'package:roadik/core/location/domain/device_location_repository.dart';
+import 'package:roadik/core/location/presentation/location_permission_prompt.dart';
 
 class HomeLocationService {
-  const HomeLocationService();
+  const HomeLocationService({DeviceLocationRepository? repository})
+    : _repository = repository;
 
-  /// Returns a location only when permission was already granted. Home loading
-  /// must not trigger a permission prompt on its own.
-  Future<Position?> getLastKnownLocationIfAllowed() async {
-    if (!await Geolocator.isLocationServiceEnabled()) return null;
-    final permission = await Geolocator.checkPermission();
-    if (permission != LocationPermission.always &&
-        permission != LocationPermission.whileInUse) {
-      return null;
-    }
-    try {
-      return await Geolocator.getLastKnownPosition();
-    } catch (_) {
-      return null;
-    }
+  final DeviceLocationRepository? _repository;
+  DeviceLocationRepository get repository =>
+      _repository ?? GeolocatorLocationRepository.shared;
+
+  Future<Position?> getHomeLocation({bool requestPermission = false}) async {
+    final result = await repository.locate(
+      request: requestPermission
+          ? LocationRequest.firstHomeVisit
+          : LocationRequest.passive,
+    );
+    return result.location?.toPosition();
   }
 
+  Future<Position?> getLastKnownLocationIfAllowed() => getHomeLocation();
+
   Future<Position?> getCurrentLocation() async {
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      return null;
-    }
+    final result = await repository.locate(request: LocationRequest.userAction);
+    return result.location?.toPosition();
+  }
 
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
-        return null;
-      }
-    }
-
-    if (permission == LocationPermission.deniedForever) {
-      return null;
-    }
-
-    try {
-      return await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-        timeLimit: const Duration(seconds: 10),
-      );
-    } catch (_) {
-      return null;
-    }
+  Future<Position?> getCurrentLocationWithRecovery(BuildContext context) async {
+    final position = await getCurrentLocation();
+    if (position != null || !context.mounted) return position;
+    final result = await repository.locate();
+    if (!context.mounted) return null;
+    final recovered = await LocationPermissionPrompt.recover(
+      context,
+      repository: repository,
+      result: result,
+    );
+    return recovered.location?.toPosition();
   }
 }

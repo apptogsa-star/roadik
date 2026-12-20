@@ -8,6 +8,9 @@ class AppEndPoints {
   static const String googleLoginEndPoint = 'auth/google';
   static const String logoutEndPoint = 'auth/logout';
   static const String meEndPoint = 'auth/me';
+  static const String accountDeletionRequestOtpEndPoint =
+      'account/deletion/request-otp';
+  static const String accountDeleteEndPoint = 'account';
   static const String pushStatusEndPoint = 'push/status';
   static const String pushTokensEndPoint = 'push/tokens';
   static const String notificationsEndPoint = 'notifications';
@@ -31,6 +34,7 @@ class AppEndPoints {
   // Roadik Specific Endpoints
   static const String exploreEndPoint = 'explore';
   static const String reelsEndPoint = 'reels';
+  static const String reelCategoryOptionsEndPoint = 'reels/category-options';
   static const String businessesEndPoint = 'businesses';
   static const String roadsideEndPoint = 'roadside-assistance';
   static const String vehiclesEndPoint = 'vehicles';

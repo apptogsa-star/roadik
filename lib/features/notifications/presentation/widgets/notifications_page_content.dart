@@ -76,7 +76,6 @@ class NotificationsPageContent extends StatelessWidget {
         isDark: isDark,
         onPreferences: onPreferences,
         onMarkAllRead: onMarkAllRead,
-        onRefresh: onRefresh,
       ),
       body: Column(
         children: [
@@ -131,14 +130,12 @@ class _NotificationsAppBar extends StatelessWidget
     required this.isDark,
     required this.onPreferences,
     required this.onMarkAllRead,
-    required this.onRefresh,
   });
 
   final int unreadCount;
   final bool isDark;
   final VoidCallback onPreferences;
   final VoidCallback onMarkAllRead;
-  final Future<void> Function() onRefresh;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -192,65 +189,11 @@ class _NotificationsAppBar extends StatelessWidget
             : 'Notification Settings',
         onPressed: onPreferences,
       ),
-      PopupMenuButton<String>(
-        icon: _AppBarActionIcon(isDark: isDark, icon: Icons.more_vert_rounded),
-        color: isDark ? const Color(0xFF181C26) : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14.r),
-          side: BorderSide(
-            color: isDark
-                ? const Color(0xFF282E3E)
-                : Colors.grey.withValues(alpha: 0.15),
-          ),
-        ),
-        onSelected: (value) {
-          if (value == 'read_all') onMarkAllRead();
-          if (value == 'refresh') onRefresh();
-        },
-        itemBuilder: (context) => [
-          PopupMenuItem(
-            value: 'read_all',
-            child: Row(
-              children: [
-                Icon(
-                  Icons.done_all_rounded,
-                  size: 18,
-                  color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
-                ),
-                SizedBox(width: 10.w),
-                Flexible(
-                  child: Text(
-                    AppStringsCatalog07.markAllAsReadTooltip.tr(context),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          PopupMenuItem(
-            value: 'refresh',
-            child: Row(
-              children: [
-                Icon(
-                  Icons.refresh_rounded,
-                  size: 18,
-                  color: isDark ? Colors.white70 : Colors.black87,
-                ),
-                SizedBox(width: 10.w),
-                Flexible(
-                  child: Text(
-                    Localizations.localeOf(context).languageCode == 'ar'
-                        ? 'تحديث القائمة'
-                        : 'Refresh list',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+      IconButton(
+        key: const Key('notification_mark_all_read_btn'),
+        icon: _AppBarActionIcon(isDark: isDark, icon: Icons.done_all_rounded),
+        tooltip: AppStringsCatalog07.markAllAsReadTooltip.tr(context),
+        onPressed: onMarkAllRead,
       ),
       SizedBox(width: 8.w),
     ],

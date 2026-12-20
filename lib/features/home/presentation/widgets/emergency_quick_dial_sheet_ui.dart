@@ -125,8 +125,8 @@ class EmergencyQuickDialSheet {
                   EmergencyQuickActionTile.build(
                     context,
                     icon: Icons.local_gas_station_rounded,
-                    iconBg: AppColors.roadikYellow,
-                    iconColor: Colors.black87,
+                    iconBg: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
+                    iconColor: isDark ? Colors.black87 : Colors.white,
                     title: AppStringsCatalog07.requestEmergencyFuel.tr(context),
                     subtitle: AppStringsCatalog07.requestEmergencyFuelSubtitle
                         .tr(context),
@@ -140,7 +140,7 @@ class EmergencyQuickDialSheet {
                   ),
                   SizedBox(height: 10.h),
 
-                  // 2. ط·ظ„ط¨ ظˆظ†ط´ ط¥ظ†ظ‚ط§ط°
+                  // 2. طلب ونش إنقاذ
                   EmergencyQuickActionTile.build(
                     context,
                     icon: Icons.minor_crash_rounded,
@@ -151,7 +151,7 @@ class EmergencyQuickDialSheet {
                       context,
                     ),
                     badgeText: AppStringsCatalog07.available24Hours.tr(context),
-                    badgeColor: AppColors.roadikYellow,
+                    badgeColor: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                     isDark: isDark,
                     onTap: () {
                       Navigator.pop(ctx);
@@ -241,9 +241,11 @@ class EmergencyQuickDialSheet {
                       children: [
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.support_agent_rounded,
-                              color: AppColors.roadikYellow,
+                              color: isDark
+                                  ? AppColors.roadikYellow
+                                  : AppColors.roadikRed,
                             ),
                             SizedBox(width: 8.w),
                             Text(

@@ -121,9 +121,7 @@ class SectionHeader extends StatelessWidget {
                     ),
                     SizedBox(width: 3.w),
                     Icon(
-                      Directionality.of(context) == TextDirection.rtl
-                          ? Icons.chevron_left_rounded
-                          : Icons.chevron_right_rounded,
+                      Icons.chevron_right_rounded,
                       size: 13.5.sp,
                       color: visualAccent,
                     ),

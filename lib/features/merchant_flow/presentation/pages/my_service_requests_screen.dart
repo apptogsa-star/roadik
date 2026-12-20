@@ -36,8 +36,12 @@ class MyServiceRequestsScreen extends StatelessWidget {
               children: [
                 if (state.isLoading && !state.isLoaded)
                   Shimmer.fromColors(
-                    baseColor: const Color(0xFF141720),
-                    highlightColor: const Color(0xFF262C3A),
+                    baseColor: colors.isDark
+                        ? const Color(0xFF141720)
+                        : const Color(0xFFE5E7EB),
+                    highlightColor: colors.isDark
+                        ? const Color(0xFF262C3A)
+                        : const Color(0xFFF3F4F6),
                     child: Column(
                       children: List.generate(
                         3,
@@ -45,7 +49,7 @@ class MyServiceRequestsScreen extends StatelessWidget {
                           height: 100.h,
                           margin: EdgeInsets.only(bottom: 12.h),
                           decoration: BoxDecoration(
-                            color: Colors.black,
+                            color: colors.isDark ? Colors.black : Colors.white,
                             borderRadius: BorderRadius.circular(14.r),
                           ),
                         ),
@@ -88,139 +92,148 @@ class _RequestCard extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: EdgeInsets.only(bottom: 10.h),
-    padding: EdgeInsets.all(14.r),
-    decoration: BoxDecoration(
-      color: const Color(0xFF14171E),
-      borderRadius: BorderRadius.circular(14.r),
-      border: Border.all(color: const Color(0xFF262C3A)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                request.contextLabel,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 5.h),
-              decoration: BoxDecoration(
-                color: const Color(0xFF252B36),
-                borderRadius: BorderRadius.circular(20.r),
-              ),
-              child: Text(
-                _statusText(context),
-                style: TextStyle(color: Colors.white70, fontSize: 10.sp),
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: 8.h),
-        Text(
-          request.message,
-          style: TextStyle(color: Colors.white70, fontSize: 12.sp, height: 1.4),
-        ),
-        if (request.sellerReply.isNotEmpty) ...[
-          SizedBox(height: 12.h),
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(12.r),
-            decoration: BoxDecoration(
-              color: const Color(0xFF20231B),
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  AppStringsCatalog02.sellerReplyLabel.tr(context),
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final activeCol = c.isDark ? AppColors.roadikYellow : c.primary;
+    return Container(
+      margin: EdgeInsets.only(bottom: 10.h),
+      padding: EdgeInsets.all(14.r),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  request.contextLabel,
                   style: TextStyle(
-                    color: AppColors.roadikYellow,
-                    fontSize: 10.5.sp,
-                    fontWeight: FontWeight.w700,
+                    color: c.textPrimary,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                SizedBox(height: 4.h),
-                Text(
-                  request.sellerReply.tr(context),
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 12.sp,
-                    height: 1.4,
-                  ),
+              ),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 5.h),
+                decoration: BoxDecoration(
+                  color: c.isDark
+                      ? const Color(0xFF252B36)
+                      : const Color(0xFFF1F3F5),
+                  borderRadius: BorderRadius.circular(20.r),
                 ),
-              ],
-            ),
+                child: Text(
+                  _statusText(context),
+                  style: TextStyle(color: c.textSecondary, fontSize: 10.sp),
+                ),
+              ),
+            ],
           ),
-        ],
-        if (request.status == DemoLeadStatus.done) ...[
-          SizedBox(height: 12.h),
-          if (request.rating == null)
-            SizedBox(
+          SizedBox(height: 8.h),
+          Text(
+            request.message,
+            style: TextStyle(color: c.textSecondary, fontSize: 12.sp, height: 1.4),
+          ),
+          if (request.sellerReply.isNotEmpty) ...[
+            SizedBox(height: 12.h),
+            Container(
               width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => _rate(context),
-                icon: const Icon(Icons.star_outline_rounded),
-                label: Text(AppStringsCatalog03.rateService.tr(context)),
+              padding: EdgeInsets.all(12.r),
+              decoration: BoxDecoration(
+                color: c.isDark
+                    ? const Color(0xFF20231B)
+                    : activeCol.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12.r),
               ),
-            )
-          else
-            Row(
-              children: [
-                ...List.generate(
-                  5,
-                  (index) => Icon(
-                    index < request.rating!
-                        ? Icons.star_rounded
-                        : Icons.star_outline_rounded,
-                    color: AppColors.roadikYellow,
-                    size: 17.sp,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppStringsCatalog02.sellerReplyLabel.tr(context),
+                    style: TextStyle(
+                      color: activeCol,
+                      fontSize: 10.5.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                if (request.review.isNotEmpty) ...[
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: Text(
-                      request.review,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Colors.white60, fontSize: 11.sp),
+                  SizedBox(height: 4.h),
+                  Text(
+                    request.sellerReply.tr(context),
+                    style: TextStyle(
+                      color: c.textPrimary,
+                      fontSize: 12.sp,
+                      height: 1.4,
                     ),
                   ),
                 ],
-              ],
+              ),
             ),
-        ] else ...[
-          SizedBox(height: 10.h),
-          Text(
-            AppStringsCatalog03.ratingAfterCompletion.tr(context),
-            style: TextStyle(color: Colors.white38, fontSize: 10.5.sp),
-          ),
+          ],
+          if (request.status == DemoLeadStatus.done) ...[
+            SizedBox(height: 12.h),
+            if (request.rating == null)
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => _rate(context),
+                  icon: const Icon(Icons.star_outline_rounded),
+                  label: Text(AppStringsCatalog03.rateService.tr(context)),
+                ),
+              )
+            else
+              Row(
+                children: [
+                  ...List.generate(
+                    5,
+                    (index) => Icon(
+                      index < request.rating!
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      color: AppColors.roadikYellow,
+                      size: 17.sp,
+                    ),
+                  ),
+                  if (request.review.isNotEmpty) ...[
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Text(
+                        request.review,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: c.textSecondary, fontSize: 11.sp),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+          ] else ...[
+            SizedBox(height: 10.h),
+            Text(
+              AppStringsCatalog03.ratingAfterCompletion.tr(context),
+              style: TextStyle(color: c.textMuted, fontSize: 10.5.sp),
+            ),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
   Future<void> _rate(BuildContext context) async {
     var rating = 5;
     final reviewController = TextEditingController();
+    final c = AppColors.of(context);
     final result = await showDialog<(int, String)?>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          backgroundColor: const Color(0xFF14171E),
+          backgroundColor: c.surface,
           title: Text(
             AppStringsCatalog03.rateService.tr(context),
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: c.textPrimary),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -243,10 +256,10 @@ class _RequestCard extends StatelessWidget {
               TextField(
                 controller: reviewController,
                 maxLines: 3,
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: c.textPrimary),
                 decoration: InputDecoration(
                   hintText: AppStringsCatalog03.serviceReviewHint.tr(context),
-                  hintStyle: const TextStyle(color: Colors.white54),
+                  hintStyle: TextStyle(color: c.textMuted),
                 ),
               ),
             ],
@@ -259,7 +272,7 @@ class _RequestCard extends StatelessWidget {
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
               ),
               onPressed: () => Navigator.pop(dialogContext, (
                 rating,

@@ -1,17 +1,41 @@
+import 'app_update_config.dart';
+import 'billing_platform_config.dart';
+
+export 'app_update_config.dart';
+export 'billing_platform_config.dart';
+
 class HomePayload {
   final int schemaVersion;
   final List<HomeSection> sections;
   final HomeLayoutContract? contract;
+  final Map<String, bool> featureFlags;
+  final BillingPlatformConfig? billing;
+  final AppUpdateConfig? appUpdate;
 
   const HomePayload({
     required this.schemaVersion,
     required this.sections,
     required this.contract,
+    this.featureFlags = const {},
+    this.billing,
+    this.appUpdate,
   });
+
+  /// Whether in-app billing checkout is enabled by `GET /api/v1/home` via
+  /// `data.billing` (primary) or legacy `feature_flags`. Returns `null` when
+  /// neither was supplied by the backend.
+  bool? get inAppBillingCheckoutEnabled {
+    if (billing != null) {
+      return billing!.isCheckoutVisible();
+    }
+    return featureFlags['in_app_billing_checkout'] ??
+        featureFlags['billing_checkout_enabled'];
+  }
 
   factory HomePayload.fromJson(Map<String, dynamic> json) {
     final root = _asMap(json);
     final data = root['data'] is Map ? _asMap(root['data']) : root;
+    final meta = root['meta'] is Map ? _asMap(root['meta']) : const <String, dynamic>{};
     final mobileLayout = _asMap(data['mobile_layout']);
     final rawSections = data['sections'] is List
         ? data['sections'] as List
@@ -31,6 +55,12 @@ class HomePayload {
         .take(sectionLimit)
         .toList(growable: false);
 
+    final rawBilling = data['billing'];
+    final billing = rawBilling is Map
+        ? BillingPlatformConfig.fromJson(_asMap(rawBilling))
+        : null;
+    final appUpdate = AppUpdateConfig.tryFromJson(data['app_update']);
+
     return HomePayload(
       schemaVersion: _intValue(
         data['schema_version'] ?? mobileLayout['schema_version'],
@@ -38,7 +68,61 @@ class HomePayload {
       ),
       sections: sections,
       contract: contract,
+      featureFlags: _extractHomeFeatureFlags(data, meta),
+      billing: billing,
+      appUpdate: appUpdate,
     );
+  }
+
+  static Map<String, bool> _extractHomeFeatureFlags(
+    Map<String, dynamic> data,
+    Map<String, dynamic> meta,
+  ) {
+    final flags = <String, bool>{};
+
+    bool? parseBool(dynamic value) {
+      if (value is bool) return value;
+      if (value is num) return value != 0;
+      if (value is String) {
+        final v = value.trim().toLowerCase();
+        if (v == 'true' || v == '1' || v == 'yes' || v == 'on') return true;
+        if (v == 'false' || v == '0' || v == 'no' || v == 'off') return false;
+      }
+      return null;
+    }
+
+    void readFlagMap(dynamic raw) {
+      if (raw is! Map) return;
+      for (final entry in raw.entries) {
+        final parsed = parseBool(entry.value);
+        if (parsed != null) {
+          flags[entry.key.toString()] = parsed;
+        }
+      }
+    }
+
+    readFlagMap(meta['feature_flags']);
+    readFlagMap(meta['features']);
+    readFlagMap(data['flags']);
+    readFlagMap(data['features']);
+    readFlagMap(data['feature_flags']);
+
+    for (final key in const [
+      'in_app_billing_checkout',
+      'billing_checkout_enabled',
+    ]) {
+      final fromData = parseBool(data[key]);
+      if (fromData != null) {
+        flags[key] = fromData;
+        continue;
+      }
+      final fromMeta = parseBool(meta[key]);
+      if (fromMeta != null) {
+        flags[key] = fromMeta;
+      }
+    }
+
+    return Map<String, bool>.unmodifiable(flags);
   }
 }
 
@@ -66,6 +150,16 @@ class HomeSection {
   });
 
   factory HomeSection.fromJson(Map<String, dynamic> json) {
+    final data = json['data'] is Map ? _asMap(json['data']) : <String, dynamic>{};
+    if (data['items'] == null && json['items'] is List) {
+      data['items'] = json['items'];
+    }
+    if (data['actions'] == null && json['actions'] is List) {
+      data['actions'] = json['actions'];
+    }
+    if (data['view_all'] == null && json['view_all'] is Map) {
+      data['view_all'] = json['view_all'];
+    }
     return HomeSection(
       id: json['id']?.toString() ?? '',
       type: json['type']?.toString() ?? '',
@@ -75,9 +169,12 @@ class HomeSection {
       viewAllLabel: json['view_all_label']?.toString() ?? '',
       displayMode: json['display_mode']?.toString() ?? '',
       layout: json['layout']?.toString() ?? '',
-      data: json['data'] is Map ? _asMap(json['data']) : <String, dynamic>{},
+      data: data,
     );
   }
+
+  Map<String, dynamic>? get viewAll =>
+      data['view_all'] is Map ? _asMap(data['view_all']) : null;
 
   List<HomeSectionItem> get items {
     final rawItems = data['items'];
@@ -100,7 +197,8 @@ class HomeSection {
       'slider' ||
       'reels_rail' ||
       'sale_reels' ||
-      'featured_businesses' => 'carousel',
+      'featured_businesses' ||
+      'vehicle_makes' => 'carousel',
       'category_chips' => 'chips',
       'nearby_businesses' => 'list',
       'quick_actions' => 'row',

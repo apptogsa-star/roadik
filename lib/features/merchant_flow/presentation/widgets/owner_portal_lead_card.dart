@@ -15,19 +15,22 @@ class OwnerPortalLeadCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final activeCol = c.isDark ? AppColors.roadikYellow : c.primary;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final statusColor = portalLeadStatusColor(lead.status);
     final name = lead.customerName?.isNotEmpty == true
         ? lead.customerName!
         : (isArabic ? 'عميل روديك' : 'Roadik Customer');
     final initial = name.isNotEmpty ? name[0].toUpperCase() : 'ع';
+    final hasManageActions = lead.terminalActions.isNotEmpty;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF14171E),
+        color: c.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF262C3A)),
+        border: Border.all(color: c.border),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -41,13 +44,11 @@ class OwnerPortalLeadCard extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 18,
-                    backgroundColor: Theme.of(context).colorScheme.primary.withValues(
-                      alpha: 0.15,
-                    ),
+                    backgroundColor: activeCol.withValues(alpha: 0.15),
                     child: Text(
                       initial,
-                      style: const TextStyle(
-                        color: AppColors.roadikYellow,
+                      style: TextStyle(
+                        color: activeCol,
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                       ),
@@ -62,8 +63,8 @@ class OwnerPortalLeadCard extends StatelessWidget {
                           name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: c.textPrimary,
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                           ),
@@ -74,8 +75,8 @@ class OwnerPortalLeadCard extends StatelessWidget {
                             lead.contextLabel!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.roadikYellow,
+                            style: TextStyle(
+                              color: activeCol,
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
                             ),
@@ -88,8 +89,8 @@ class OwnerPortalLeadCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text(
                       _timeAgo(lead.createdAt!, isArabic),
-                      style: const TextStyle(
-                        color: Colors.white38,
+                      style: TextStyle(
+                        color: c.textMuted,
                         fontSize: 11,
                       ),
                     ),
@@ -105,15 +106,15 @@ class OwnerPortalLeadCard extends StatelessWidget {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1B202B),
+                    color: c.isDark ? const Color(0xFF1B202B) : c.inputBg,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     lead.message!,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white70,
+                    style: TextStyle(
+                      color: c.textSecondary,
                       fontSize: 12,
                       height: 1.35,
                     ),
@@ -129,14 +130,21 @@ class OwnerPortalLeadCard extends StatelessWidget {
                     _verifiedBadge(isArabic),
                   ],
                   const SizedBox(width: 8),
-                  _channelBadge(lead.channel, isArabic),
+                  _channelBadge(lead.channel, isArabic, c),
                   const Spacer(),
+                  if (hasManageActions)
+                    Text(
+                      isArabic ? 'إدارة' : 'Manage',
+                      style: TextStyle(
+                        color: activeCol,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   Icon(
-                    isArabic
-                        ? Icons.chevron_left_rounded
-                        : Icons.chevron_right_rounded,
+                    Icons.chevron_right_rounded,
                     size: 18,
-                    color: Colors.white38,
+                    color: hasManageActions ? activeCol : c.textMuted,
                   ),
                 ],
               ),
@@ -148,15 +156,30 @@ class OwnerPortalLeadCard extends StatelessWidget {
   }
 
   Widget _statusBadge(Color color, String label) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
     decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.15),
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: color.withValues(alpha: 0.4)),
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: color.withValues(alpha: 0.35)),
     ),
-    child: Text(
-      label,
-      style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: TextStyle(
+            color: color,
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
     ),
   );
 
@@ -164,7 +187,7 @@ class OwnerPortalLeadCard extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
     decoration: BoxDecoration(
       color: const Color(0xFF10B981).withValues(alpha: 0.15),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(20),
       border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
     ),
     child: Row(
@@ -188,7 +211,7 @@ class OwnerPortalLeadCard extends StatelessWidget {
     ),
   );
 
-  Widget _channelBadge(String channel, bool isArabic) {
+  Widget _channelBadge(String channel, bool isArabic, RoadikThemeColors c) {
     final icon = channel == 'phone'
         ? Icons.phone_in_talk_rounded
         : channel == 'whatsapp'
@@ -202,18 +225,18 @@ class OwnerPortalLeadCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
       decoration: BoxDecoration(
-        color: const Color(0xFF262C3A),
+        color: c.isDark ? const Color(0xFF262C3A) : c.chipBg,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: Colors.white70),
+          Icon(icon, size: 13, color: c.textSecondary),
           const SizedBox(width: 4),
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.white70,
+            style: TextStyle(
+              color: c.textSecondary,
               fontSize: 11,
               fontWeight: FontWeight.w500,
             ),

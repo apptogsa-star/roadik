@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import '../../../../core/constants/end_points.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/api_client.dart';
@@ -27,6 +29,18 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   Future<UserModel> getProfile() async {
     try {
       final response = await apiClient.get(AppEndPoints.profileEndPoint);
+      if (kDebugMode) {
+        try {
+          debugPrint(
+            '[PROFILE GET /profile RESPONSE] status=${response.statusCode}\n'
+            '${const JsonEncoder.withIndent('  ').convert(response.data)}',
+          );
+        } catch (_) {
+          debugPrint(
+            '[PROFILE GET /profile RESPONSE] status=${response.statusCode} data=${response.data}',
+          );
+        }
+      }
 
       return ApiResponseParser.requireData(
         response,

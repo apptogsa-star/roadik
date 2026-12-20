@@ -12,12 +12,16 @@ class OurPartnersHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final activeCol = c.isDark ? AppColors.roadikYellow : c.primary;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(20.w, 28.h, 20.w, 28.h),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF16191F), Color(0xFF0C0E14)],
+          colors: c.isDark
+              ? const [Color(0xFF16191F), Color(0xFF0C0E14)]
+              : [Colors.white, c.bg],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
@@ -29,10 +33,10 @@ class OurPartnersHero extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
             decoration: BoxDecoration(
-              color: AppColors.roadikYellow.withValues(alpha: 0.12),
+              color: activeCol.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20.r),
               border: Border.all(
-                color: AppColors.roadikYellow.withValues(alpha: 0.3),
+                color: activeCol.withValues(alpha: 0.3),
               ),
             ),
             child: Row(
@@ -40,7 +44,7 @@ class OurPartnersHero extends StatelessWidget {
               children: [
                 Icon(
                   Icons.workspace_premium_rounded,
-                  color: AppColors.roadikYellow,
+                  color: activeCol,
                   size: 14.sp,
                 ),
                 SizedBox(width: 6.w),
@@ -50,7 +54,7 @@ class OurPartnersHero extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11.sp,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.roadikYellow,
+                      color: activeCol,
                     ),
                   ),
                 ),
@@ -65,7 +69,7 @@ class OurPartnersHero extends StatelessWidget {
             style: TextStyle(
               fontSize: 22.sp,
               fontWeight: FontWeight.w900,
-              color: Colors.white,
+              color: c.textPrimary,
               height: 1.25,
             ),
           ),
@@ -76,7 +80,7 @@ class OurPartnersHero extends StatelessWidget {
             AppStringsCatalog02.partnersMissionStatement.tr(context),
             style: TextStyle(
               fontSize: 12.sp,
-              color: Colors.white54,
+              color: c.textSecondary,
               height: 1.6,
             ),
           ),

@@ -42,7 +42,7 @@ class SupportNoMatchingFilterState extends StatelessWidget {
               'عرض جميع التذاكر',
               style: TextStyle(
                 fontSize: 12.sp,
-                color: AppColors.roadikYellow,
+                color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                 fontWeight: FontWeight.bold,
               ),
             ),

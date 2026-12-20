@@ -5,6 +5,7 @@ import 'package:roadik/core/app_config/models/home_contract.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/features/home/presentation/utils/home_navigation.dart';
 import 'package:roadik/features/home/presentation/widgets/home_section_business_card.dart';
 import 'package:roadik/features/home/presentation/widgets/home_section_business_carousel_card.dart';
 import 'package:roadik/features/home/presentation/widgets/home_section_heading.dart';
@@ -101,9 +102,18 @@ class HomeSectionBusinesses extends StatelessWidget {
   }
 
   void _openBusinessProfile(BuildContext context, HomeSectionItem item) {
+    final deepLink = item.deepLink;
+    if (deepLink != null) {
+      if (deepLink['type']?.toString() != 'screen') return;
+      final screen = deepLink['screen']?.toString().trim();
+      if (screen != null && screen.isNotEmpty && screen != 'business') {
+        handleHomeDeepLink(context, deepLink);
+        return;
+      }
+    }
     final raw = item.raw;
-    final deepLinkParams = item.deepLink?['params'] is Map
-        ? Map<String, dynamic>.from(item.deepLink!['params'] as Map)
+    final deepLinkParams = deepLink?['params'] is Map
+        ? Map<String, dynamic>.from(deepLink!['params'] as Map)
         : <String, dynamic>{};
 
     final slug = raw['slug']?.toString() ?? deepLinkParams['slug']?.toString();
@@ -114,6 +124,7 @@ class HomeSectionBusinesses extends StatelessWidget {
                 slug ??
                 '')
             .toString();
+    if ((slug == null || slug.isEmpty) && publicId.isEmpty) return;
     final name =
         (raw['name'] ??
                 raw['seller_name'] ??

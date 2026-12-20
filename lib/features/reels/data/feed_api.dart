@@ -2,20 +2,27 @@ import 'package:dio/dio.dart';
 import 'package:roadik/core/constants/end_points.dart';
 import 'package:roadik/core/network/api_client.dart';
 import 'package:roadik/core/network/api_response_parser.dart';
+import 'package:roadik/core/location/data/location_request_headers.dart';
 import 'package:roadik/features/reels/domain/reel_report.dart';
 
 import 'feed_contract.dart';
 
 class FeedApi {
-  const FeedApi({required ApiClient apiClient}) : _apiClient = apiClient;
+  const FeedApi({
+    required ApiClient apiClient,
+    LocationRequestHeaders locationHeaders = const LocationRequestHeaders(),
+  }) : _apiClient = apiClient, _locationHeaders = locationHeaders;
 
   final ApiClient _apiClient;
+  final LocationRequestHeaders _locationHeaders;
 
   Future<FeedPage> getFeed(FeedQuery query) async {
     final response = await _apiClient.get(
       'feed',
       queryParameters: query.toParameters(),
-      options: Options(headers: query.locationHeaders),
+      options: Options(
+        headers: await _locationHeaders.load(explicit: query.locationHeaders),
+      ),
     );
     return ApiResponseParser.requireData(
       response,

@@ -13,6 +13,7 @@ class EmergencyFuelDialog {
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
+        final accent = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
         return Container(
           padding: EdgeInsets.all(20.r),
           decoration: BoxDecoration(
@@ -40,9 +41,9 @@ class EmergencyFuelDialog {
                 ),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.local_gas_station_rounded,
-                      color: AppColors.roadikYellow,
+                      color: accent,
                       size: 26,
                     ),
                     SizedBox(width: 8.w),
@@ -85,7 +86,7 @@ class EmergencyFuelDialog {
                           : Colors.grey.shade100,
                       borderRadius: BorderRadius.circular(14.r),
                       border: Border.all(
-                        color: AppColors.roadikYellow.withValues(alpha: 0.4),
+                        color: accent.withValues(alpha: 0.4),
                       ),
                     ),
                     child: Row(
@@ -93,14 +94,14 @@ class EmergencyFuelDialog {
                         Container(
                           padding: EdgeInsets.all(8.r),
                           decoration: BoxDecoration(
-                            color: AppColors.roadikYellow.withValues(
-                              alpha: 0.2,
+                            color: accent.withValues(
+                              alpha: 0.16,
                             ),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.map_rounded,
-                            color: AppColors.roadikYellow,
+                            color: accent,
                             size: 22,
                           ),
                         ),
@@ -127,7 +128,7 @@ class EmergencyFuelDialog {
                           ),
                         ),
                         const Icon(
-                          Icons.chevron_left_rounded,
+                          Icons.chevron_right_rounded,
                           color: Colors.grey,
                         ),
                       ],
@@ -201,7 +202,7 @@ class EmergencyFuelDialog {
                           ),
                         ),
                         const Icon(
-                          Icons.chevron_left_rounded,
+                          Icons.chevron_right_rounded,
                           color: Colors.grey,
                         ),
                       ],

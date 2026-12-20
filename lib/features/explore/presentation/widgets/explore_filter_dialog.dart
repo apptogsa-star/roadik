@@ -63,6 +63,8 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final activeColor = c.isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+    final activeTextColor = c.isDark ? Colors.black : Colors.white;
 
     return Container(
       height: 0.78.sh,
@@ -102,10 +104,10 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                     Container(
                       padding: EdgeInsets.all(8.r),
                       decoration: BoxDecoration(
-                        color: AppColors.roadikRed.withValues(alpha: 0.12),
+                        color: activeColor.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10.r),
                       ),
-                      child: const Icon(Icons.filter_list_rounded, color: AppColors.roadikRed),
+                      child: Icon(Icons.filter_list_rounded, color: activeColor),
                     ),
                     SizedBox(width: 10.w),
                     Text(
@@ -128,7 +130,7 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                   child: Text(
                     AppStringsCatalog06.reset.tr(context),
                     style: TextStyle(
-                      color: AppColors.roadikYellow,
+                      color: activeColor,
                       fontSize: 13.sp,
                       fontWeight: FontWeight.bold,
                     ),
@@ -154,17 +156,17 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                     return ChoiceChip(
                       label: Text(cat),
                       selected: isSelected,
-                      selectedColor: AppColors.roadikRed,
+                      selectedColor: activeColor,
                       backgroundColor: c.chipBg,
                       labelStyle: TextStyle(
-                        color: isSelected ? Colors.white : c.textSecondary,
+                        color: isSelected ? activeTextColor : c.textSecondary,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                         fontSize: 12.sp,
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20.r),
                         side: BorderSide(
-                          color: isSelected ? AppColors.roadikRed : Colors.transparent,
+                          color: isSelected ? activeColor : Colors.transparent,
                         ),
                       ),
                       onSelected: (val) {
@@ -186,17 +188,17 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                     return ChoiceChip(
                       label: Text(b),
                       selected: isSelected,
-                      selectedColor: AppColors.roadikYellow,
+                      selectedColor: activeColor,
                       backgroundColor: c.chipBg,
                       labelStyle: TextStyle(
-                        color: isSelected ? Colors.black : c.textSecondary,
+                        color: isSelected ? activeTextColor : c.textSecondary,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                         fontSize: 12.sp,
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20.r),
                         side: BorderSide(
-                          color: isSelected ? AppColors.roadikYellow : Colors.transparent,
+                          color: isSelected ? activeColor : Colors.transparent,
                         ),
                       ),
                       onSelected: (val) {
@@ -218,17 +220,17 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
                     return ChoiceChip(
                       label: Text(city),
                       selected: isSelected,
-                      selectedColor: AppColors.roadikRed,
+                      selectedColor: activeColor,
                       backgroundColor: c.chipBg,
                       labelStyle: TextStyle(
-                        color: isSelected ? Colors.white : c.textSecondary,
+                        color: isSelected ? activeTextColor : c.textSecondary,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                         fontSize: 12.sp,
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20.r),
                         side: BorderSide(
-                          color: isSelected ? AppColors.roadikRed : Colors.transparent,
+                          color: isSelected ? activeColor : Colors.transparent,
                         ),
                       ),
                       onSelected: (val) {
@@ -248,8 +250,8 @@ class _ExploreFilterDialogState extends State<ExploreFilterDialog> {
               height: 48.h,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.roadikRed,
-                  foregroundColor: Colors.white,
+                  backgroundColor: activeColor,
+                  foregroundColor: activeTextColor,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14.r),
                   ),

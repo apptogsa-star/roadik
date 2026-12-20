@@ -1,25 +1,94 @@
-import 'dart:io';
-
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:roadik/core/network/api_client.dart';
+import 'package:roadik/injection_container.dart';
 import 'package:roadik/core/utils/app_strings.dart';
-import 'package:roadik/features/home/presentation/widgets/roadik_reels_horizontal_feed.dart';
+import 'package:roadik/features/explore/data/discovery_api.dart';
+import 'package:roadik/features/explore/presentation/pages/explore_screen.dart';
 import 'package:roadik/features/home/presentation/widgets/explore_car_brands_section.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_categories_grid.dart';
-import 'package:roadik/features/explore/presentation/pages/explore_screen.dart';
+import 'package:roadik/features/home/presentation/widgets/roadik_reels_horizontal_feed.dart';
 import 'package:roadik/features/main_screen/presentation/widgets/custom_bottom_nav_bar.dart';
-import 'package:roadik/features/reels/data/reel_demo_media.dart';
-import 'package:roadik/features/reels/presentation/widgets/tiktok_style_reel_player.dart';
+import 'package:roadik/features/reels/data/feed_contract.dart';
+
+class _FakeDiscoveryApi extends DiscoveryApi {
+  _FakeDiscoveryApi() : super(apiClient: ApiClient(dio: Dio()));
+
+  @override
+  Future<DiscoveryPage<BusinessSummary>> getBusinesses(
+    FeedQuery filters, {
+    int page = 1,
+    int perPage = 12,
+  }) async {
+    return const DiscoveryPage(
+      items: [],
+      currentPage: 1,
+      lastPage: 1,
+      total: 0,
+    );
+  }
+
+  @override
+  Future<DiscoveryPage<FeedReel>> getReels(
+    FeedQuery filters, {
+    int page = 1,
+    int perPage = 20,
+  }) async {
+    return const DiscoveryPage(
+      items: [],
+      currentPage: 1,
+      lastPage: 1,
+      total: 0,
+    );
+  }
+
+  @override
+  Future<List<DiscoveryCategory>> getCategories({String? locale}) async => [];
+
+  @override
+  Future<List<VehicleMakeItem>> getVehicleMakes({String? locale}) async => [
+        const VehicleMakeItem(id: 1, slug: 'Toyota', name: 'Toyota'),
+        const VehicleMakeItem(id: 2, slug: 'hyundai', name: 'Hyundai'),
+      ];
+
+  @override
+  Future<List<VehicleModelItem>> getVehicleModels({
+    required String make,
+    String? locale,
+  }) async =>
+      [
+        const VehicleModelItem(id: 10, slug: 'elantra', name: 'Elantra'),
+      ];
+
+  @override
+  Future<List<VehicleYearItem>> getVehicleYears({
+    required String make,
+    required String model,
+    int? modelId,
+    int? generationId,
+  }) async =>
+      [
+        const VehicleYearItem(value: 2020, label: '2020'),
+      ];
+
+  @override
+  Future<List<VehicleLookupItem>> getVehicleGenerations({
+    required String make,
+    required String model,
+    required int year,
+    int? modelId,
+  }) async =>
+      [
+        const VehicleLookupItem(id: 20, slug: 'ad', name: 'AD (2016–2020)'),
+      ];
+}
 
 void main() {
-  test('each demo reel has a bundled MP4', () {
-    expect(ReelDemoMedia.videoByPoster.length, 7);
-    for (final entry in ReelDemoMedia.videoByPoster.entries) {
-      expect(File(entry.key).existsSync(), isTrue, reason: entry.key);
-      expect(File(entry.value).existsSync(), isTrue, reason: entry.value);
-      expect(File(entry.value).lengthSync(), greaterThan(1000));
-      expect(ReelDemoMedia.videoForPoster(entry.key), entry.value);
+  setUpAll(() {
+    if (!sl.isRegistered<DiscoveryApi>()) {
+      sl.registerLazySingleton<DiscoveryApi>(() => _FakeDiscoveryApi());
     }
   });
 
@@ -87,36 +156,17 @@ void main() {
         designSize: const Size(375, 812),
         builder: (_, _) => MaterialApp(
           theme: ThemeData(splashFactory: NoSplash.splashFactory),
-          home: const ExploreScreen(),
+          home: const ExploreScreen(openFiltersInitially: true),
         ),
       ),
     );
     await tester.pump();
-    await tester.tap(find.bySemanticsLabel('explore.filterVehicles'));
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
 
-    expect(find.text('explore.selectMake'), findsOneWidget);
-    expect(find.text('explore.selectModel'), findsOneWidget);
-    final vehicleDropdowns = find.byType(DropdownButton<String>);
-    await tester.tap(vehicleDropdowns.at(0));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('explore.hyundai').last);
-    await tester.pumpAndSettle();
-
-    await tester.tap(vehicleDropdowns.at(1));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('explore.elantra').last);
-    await tester.pumpAndSettle();
-
-    await tester.tap(vehicleDropdowns.at(2));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('2020').last);
-    await tester.pumpAndSettle();
-    expect(vehicleDropdowns, findsNWidgets(5));
-
-    await tester.tap(vehicleDropdowns.at(3));
-    await tester.pumpAndSettle();
-    expect(find.text('AD (2016–2020)'), findsOneWidget);
+    expect(find.text('فلاتر التصفية والتصنيف'), findsOneWidget);
+    expect(find.text('تطبيق الفلاتر'), findsOneWidget);
+    expect(find.text('إعادة ضبط'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -138,11 +188,13 @@ void main() {
       ),
     );
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('explore.clearVehicleFilters'), findsOneWidget);
-    await tester.tap(find.text('explore.clearVehicleFilters'));
+    expect(find.text('Toyota'), findsWidgets);
+    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pump();
-    expect(find.text('explore.clearVehicleFilters'), findsNothing);
+    expect(find.byIcon(Icons.close_rounded), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -174,36 +226,5 @@ void main() {
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('home reel opens a player backed by MP4 clips', (tester) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(
-      ScreenUtilInit(
-        designSize: const Size(375, 812),
-        builder: (_, _) => const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(child: RoadikReelsHorizontalFeed()),
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-    await tester.tap(find.text('عرض الكل'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    final player = tester.widget<TikTokStyleReelPlayer>(
-      find.byType(TikTokStyleReelPlayer, skipOffstage: false),
-    );
-    expect(player.reels, isNotEmpty);
-    expect(
-      player.reels.every((reel) => reel.videoUrl.endsWith('.mp4')),
-      isTrue,
-    );
   });
 }

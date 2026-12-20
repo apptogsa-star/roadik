@@ -185,13 +185,6 @@ class CustomBottomNavBar extends StatelessWidget {
             decoration: BoxDecoration(
               color: btnBg,
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: btnBg.withValues(alpha: isDark ? 0.35 : 0.25),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
             ),
             child: Center(
               child: FaIcon(

@@ -9,6 +9,8 @@ class RoadikDropdownSheet<T> extends StatefulWidget {
   final bool isSearchable;
   final String? searchHint;
   final double maxHeightRatio;
+  final Widget Function(BuildContext, List<RoadikDropdownItem<T>>)?
+  contentBuilder;
 
   const RoadikDropdownSheet({
     super.key,
@@ -18,6 +20,7 @@ class RoadikDropdownSheet<T> extends StatefulWidget {
     required this.isSearchable,
     this.searchHint,
     required this.maxHeightRatio,
+    this.contentBuilder,
   });
 
   @override

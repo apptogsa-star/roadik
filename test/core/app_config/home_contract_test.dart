@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:roadik/core/app_config/models/home_contract.dart';
+import 'package:roadik/features/home/data/models/banners_model.dart';
 
 void main() {
   test('keeps server section order and caps sections to the live contract', () {
@@ -70,4 +71,50 @@ void main() {
       expect(payload.sections.single.id, 'cached');
     },
   );
+
+  test('supports minimal top-level section items and view_all per §4b', () {
+    final section = HomeSection.fromJson({
+      'id': 'featured_businesses_1',
+      'type': 'featured_businesses',
+      'display_mode': 'carousel',
+      'title': 'Featured',
+      'subtitle': null,
+      'view_all': {
+        'type': 'screen',
+        'screen': 'explore',
+        'params': {'tab': 'businesses'},
+      },
+      'view_all_label': 'View all',
+      'items': [
+        {'id': 12, 'slug': 'city-cars', 'title': 'City Cars'},
+      ],
+    });
+
+    expect(section.subtitle, '');
+    expect(section.items.length, 1);
+    expect(section.items.first.raw['slug'], 'city-cars');
+    expect(section.viewAll?['screen'], 'explore');
+  });
+
+  test('BannerModel prefers mobile_image and preserves image as fallback', () {
+    final withBoth = BannerModel.fromJson({
+      'id': 1,
+      'title': 'Promo',
+      'subtitle': 'Details',
+      'button_text': 'Open',
+      'image': 'https://cdn.example/desktop.webp',
+      'mobile_image': 'https://cdn.example/mobile.webp',
+    });
+    expect(withBoth.image, 'https://cdn.example/mobile.webp');
+    expect(withBoth.fallbackImage, 'https://cdn.example/desktop.webp');
+    expect(withBoth.buttonText, 'Open');
+
+    final emptyMobile = BannerModel.fromJson({
+      'id': 2,
+      'image': 'https://cdn.example/desktop.webp',
+      'mobile_image': '   ',
+    });
+    expect(emptyMobile.image, 'https://cdn.example/desktop.webp');
+    expect(emptyMobile.fallbackImage, isNull);
+  });
 }

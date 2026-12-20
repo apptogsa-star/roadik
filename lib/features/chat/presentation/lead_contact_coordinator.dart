@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_strings.dart';
@@ -7,46 +6,13 @@ import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/navigation/app_navigator.dart';
 import 'package:roadik/features/chat/data/lead_chat_api.dart';
-import 'package:roadik/features/chat/domain/entities/lead_chat_models.dart';
 import 'package:roadik/features/chat/presentation/pages/chat_screen.dart';
 import 'package:roadik/injection_container.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'widgets/lead_chat_composer.dart';
-
-enum LeadActionType { chat, phone }
-
-enum LeadTargetType { reel, business, seller }
-
-class PendingLeadAction {
-  const PendingLeadAction({
-    required this.type,
-    required this.targetType,
-    required this.targetReference,
-    required this.phoneUrl,
-    required this.counterpartyName,
-    required this.contextLabel,
-  });
-
-  final LeadActionType type;
-  final LeadTargetType targetType;
-  final String? targetReference;
-  final String? phoneUrl;
-  final String counterpartyName;
-  final String contextLabel;
-}
-
-class ChatComposerResult {
-  const ChatComposerResult.api(this.bundle)
-    : demoMessage = null,
-      isDemo = false;
-  const ChatComposerResult.demo(this.demoMessage)
-    : bundle = null,
-      isDemo = true;
-
-  final LeadChatBundle? bundle;
-  final String? demoMessage;
-  final bool isDemo;
-}
+import 'lead_contact_action.dart';
+import 'utils/chat_contact_guard.dart';
+export 'lead_contact_action.dart';
 
 class LeadContactCoordinator {
   LeadContactCoordinator._();
@@ -63,7 +29,19 @@ class LeadContactCoordinator {
     required String? targetReference,
     required String counterpartyName,
     required String contextLabel,
+    bool isOwnTarget = false,
   }) async {
+    if (!isDemo &&
+        ChatContactGuard.isSelf(
+          context,
+          sellerPublicId: targetType == LeadTargetType.seller
+              ? targetReference
+              : null,
+          isOwnTarget: isOwnTarget,
+        )) {
+      _showMessage(context, ChatContactGuard.selfMessage(context));
+      return;
+    }
     if (!isDemo && !AppPreferences().isLoggedIn) {
       _requireLogin(
         context,
@@ -150,6 +128,16 @@ class LeadContactCoordinator {
     PendingLeadAction action, {
     required bool isDemo,
   }) async {
+    if (!isDemo &&
+        ChatContactGuard.isSelf(
+          context,
+          sellerPublicId: action.targetType == LeadTargetType.seller
+              ? action.targetReference
+              : null,
+        )) {
+      _showMessage(context, ChatContactGuard.selfMessage(context));
+      return;
+    }
     final result = await showModalBottomSheet<ChatComposerResult>(
       context: context,
       isScrollControlled: true,
@@ -273,19 +261,8 @@ class LeadContactCoordinator {
     return Uri(scheme: 'tel', path: trimmed.replaceAll(RegExp(r'[^+0-9]'), ''));
   }
 
-  String errorMessage(BuildContext context, Object error) {
-    if (error is DioException) {
-      final body = error.response?.data;
-      if (body is Map && body['message'] != null) {
-        return body['message'].toString();
-      }
-      if (error.response?.statusCode == 429) {
-        return AppStringsCatalog07.exceededContactAttempts.tr(context);
-      }
-      return AppStringsCatalog07.failedToRecordContact.tr(context);
-    }
-    return AppStringsCatalog07.failedToCompleteContact.tr(context);
-  }
+  String errorMessage(BuildContext context, Object error) =>
+      ChatContactGuard.errorMessage(context, error);
 
   void _showMessage(BuildContext context, String message) {
     AppToast.showInfo(context, message);

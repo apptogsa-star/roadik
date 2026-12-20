@@ -83,15 +83,52 @@ class NotificationPreferences {
   bool get hasEmail => capabilities['has_email'] == true;
   bool get hasPhone => capabilities['has_phone'] == true;
 
+  bool get emailChannelAvailable => capabilities['has_email'] != false;
+  bool get phoneChannelAvailable => capabilities['has_phone'] != false;
+  bool get fcmEnabled => capabilities['fcm_enabled'] != false;
+  bool get notificationSoundEnabled =>
+      values['notification_sound_enabled'] ?? true;
+
+  bool get leadsWhatsappGatewayAvailable =>
+      capabilities['whatsapp_available'] != false &&
+      capabilities['whatsapp_leads_available'] != false;
+
+  bool get billingWhatsappGatewayAvailable =>
+      capabilities['whatsapp_available'] != false &&
+      capabilities['whatsapp_billing_available'] != false;
+
+  bool get leadsWhatsappAvailable =>
+      phoneChannelAvailable && leadsWhatsappGatewayAvailable;
+
+  bool get billingWhatsappAvailable =>
+      phoneChannelAvailable && billingWhatsappGatewayAvailable;
+
+  String? categoryTitle(String key) {
+    final value = categories[key];
+    if (value is String) {
+      final trimmed = value.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+    if (value is Map) {
+      final raw = value['title'] ?? value['label'] ?? value['name'];
+      final trimmed = raw?.toString().trim();
+      return trimmed == null || trimmed.isEmpty ? null : trimmed;
+    }
+    return null;
+  }
+
   factory NotificationPreferences.fromJson(Map<String, dynamic> json) {
     final rawValues = json['preferences'];
     final rawCapabilities = json['capabilities'];
     final rawCategories = json['categories'];
     return NotificationPreferences(
       values: rawValues is Map
-          ? rawValues.map(
-              (key, value) => MapEntry(key.toString(), value == true),
-            )
+          ? {
+              for (final entry in rawValues.entries)
+                if (entry.key != 'notification_sound_enabled' ||
+                    entry.value is bool)
+                  entry.key.toString(): entry.value == true,
+            }
           : const {},
       capabilities: rawCapabilities is Map
           ? Map<String, dynamic>.from(rawCapabilities)

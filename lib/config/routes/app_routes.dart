@@ -1,3 +1,5 @@
+import 'package:roadik/core/localization/app_localizations.dart';
+
 import 'app_routes_dependencies.dart';
 import 'app_routes_startup.dart';
 import 'app_routes_catalog.dart';
@@ -14,6 +16,7 @@ class AppRoutes {
   static const String categoryScreen = '/category_screen';
   static const String profile = '/profile';
   static const String editProfile = '/edit_profile';
+  static const String deleteAccount = '/delete_account';
   static const String privacyPolicy = '/privacy_policy';
   static const String aboutUs = '/about_us';
   static const String ourPartners = '/our_partners';
@@ -34,6 +37,7 @@ class AppRoutes {
   static const String planAndLimits = '/plan_and_limits';
   static const String paymentHistory = '/payment_history';
   static const String plansAndPricing = '/plans_and_pricing';
+  static const String billingManualPay = '/billing_manual_pay';
   static const String createBusinessProfile = '/create_business_profile';
   static const String businessVerification = '/business_verification';
   static const String leads = '/leads';
@@ -53,8 +57,10 @@ class AppRoutes {
       CatalogRouteBuilder.build(setting) ??
       WorkspaceRouteBuilder.build(setting) ??
       MaterialPageRoute(
-        builder: (_) => const Scaffold(
-          body: Center(child: Text(AppStringsCatalog01.noRouteFound)),
+        builder: (context) => Scaffold(
+          body: Center(
+            child: Text(AppStringsCatalog01.noRouteFound.tr(context)),
+          ),
         ),
       );
 }

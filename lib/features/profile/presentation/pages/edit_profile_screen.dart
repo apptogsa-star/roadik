@@ -7,6 +7,7 @@ import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/core/widgets/main_appbar.dart';
+import 'package:roadik/core/widgets/roadik_object_dropdown.dart';
 import 'package:roadik/core/widgets/roadik_guest_placeholder.dart';
 import '../../data/profile_edit_options.dart';
 import '../cubit/profile_cubit.dart';
@@ -142,6 +143,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     BuildContext context,
     RoadikThemeColors c,
   ) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -161,30 +163,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
               ),
               SizedBox(height: 6.h),
-              EditProfileDropdownContainer(
-                child: DropdownButton<String>(
-                  value: _selectedGovernorate,
-                  hint: Text(
-                    'اختر المحافظة المفضلة',
-                    style: TextStyle(color: c.textMuted, fontSize: 12.sp),
-                  ),
-                  isExpanded: true,
-                  dropdownColor: c.surfaceSecondary,
-                  underline: const SizedBox.shrink(),
-                  icon: const Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    color: AppColors.roadikYellow,
-                  ),
-                  style: TextStyle(color: c.textPrimary, fontSize: 13.sp),
-                  items: ProfileEditOptions.egyptGovernorates.map((gov) {
-                    return DropdownMenuItem<String>(
-                      value: gov,
-                      child: Text(gov),
-                    );
-                  }).toList(),
-                  onChanged: (val) =>
-                      setState(() => _selectedGovernorate = val),
-                ),
+              RoadikObjectDropdown<String>(
+                items: ProfileEditOptions.egyptGovernorates,
+                value: _selectedGovernorate,
+                hint: isAr
+                    ? 'اختر المحافظة المفضلة'
+                    : 'Select preferred governorate',
+                keyOf: (item) => item,
+                labelOf: (item) =>
+                    ProfileEditOptions.governorateLabel(item, isAr: isAr),
+                allowClear: true,
+                onChanged: (val) => setState(() => _selectedGovernorate = val),
               ),
               SizedBox(height: 14.h),
 
@@ -198,47 +187,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
               ),
               SizedBox(height: 6.h),
-              EditProfileDropdownContainer(
-                child: DropdownButton<String>(
-                  value:
-                      _selectedMake != null &&
-                          ProfileEditOptions.popularCarMakes.contains(
-                            _selectedMake,
-                          )
-                      ? _selectedMake
-                      : null,
-                  hint: Text(
-                    'اختر ماركة السيارة المفضلة',
-                    style: TextStyle(color: c.textMuted, fontSize: 12.sp),
-                  ),
-                  isExpanded: true,
-                  dropdownColor: c.surfaceSecondary,
-                  underline: const SizedBox.shrink(),
-                  icon: const Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    color: AppColors.roadikYellow,
-                  ),
-                  style: TextStyle(color: c.textPrimary, fontSize: 13.sp),
-                  items: ProfileEditOptions.popularCarMakes.map((make) {
-                    return DropdownMenuItem<String>(
-                      value: make,
-                      child: Text(make),
-                    );
-                  }).toList(),
-                  onChanged: (val) {
-                    setState(() {
-                      _selectedMake = val;
-                      if (val != null &&
-                          ProfileEditOptions.popularCarModels[val] != null) {
-                        if (!ProfileEditOptions.popularCarModels[val]!.contains(
-                          _model.text,
-                        )) {
-                          _model.clear();
-                        }
+              RoadikObjectDropdown<String>(
+                items: ProfileEditOptions.popularCarMakes,
+                value:
+                    _selectedMake != null &&
+                        ProfileEditOptions.popularCarMakes.contains(
+                          _selectedMake,
+                        )
+                    ? _selectedMake
+                    : null,
+                hint: isAr
+                    ? 'اختر ماركة السيارة المفضلة'
+                    : 'Select preferred car make',
+                keyOf: (item) => item,
+                labelOf: (item) =>
+                    ProfileEditOptions.makeLabel(item, isAr: isAr),
+                allowClear: true,
+                onChanged: (val) {
+                  setState(() {
+                    _selectedMake = val;
+                    if (val != null &&
+                        ProfileEditOptions.popularCarModels[val] != null) {
+                      if (!ProfileEditOptions.popularCarModels[val]!.contains(
+                        _model.text,
+                      )) {
+                        _model.clear();
                       }
-                    });
-                  },
-                ),
+                    }
+                  });
+                },
               ),
               SizedBox(height: 14.h),
 
@@ -254,36 +231,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               SizedBox(height: 6.h),
               if (_selectedMake != null &&
                   ProfileEditOptions.popularCarModels.containsKey(_selectedMake))
-                EditProfileDropdownContainer(
-                  child: DropdownButton<String>(
-                    value:
-                        _model.text.isNotEmpty &&
-                            ProfileEditOptions.popularCarModels[_selectedMake]!
-                                .contains(_model.text)
-                        ? _model.text
-                        : null,
-                    hint: Text(
-                      'اختر موديل السيارة (${_selectedMake!})',
-                      style: TextStyle(color: c.textMuted, fontSize: 12.sp),
-                    ),
-                    isExpanded: true,
-                    dropdownColor: c.surfaceSecondary,
-                    underline: const SizedBox.shrink(),
-                    icon: const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.roadikYellow,
-                    ),
-                    style: TextStyle(color: c.textPrimary, fontSize: 13.sp),
-                    items: ProfileEditOptions.popularCarModels[_selectedMake]!
-                        .map((modelName) {
-                          return DropdownMenuItem<String>(
-                            value: modelName,
-                            child: Text(modelName),
-                          );
-                        })
-                        .toList(),
-                    onChanged: (val) => setState(() => _model.text = val ?? ''),
-                  ),
+                RoadikObjectDropdown<String>(
+                  items: ProfileEditOptions.popularCarModels[_selectedMake]!,
+                  value:
+                      _model.text.isNotEmpty &&
+                          ProfileEditOptions.popularCarModels[_selectedMake]!
+                              .contains(_model.text)
+                      ? _model.text
+                      : null,
+                  hint: isAr
+                      ? 'اختر موديل السيارة (${ProfileEditOptions.makeLabel(_selectedMake!, isAr: true)})'
+                      : 'Select car model (${ProfileEditOptions.makeLabel(_selectedMake!, isAr: false)})',
+                  keyOf: (item) => item,
+                  labelOf: (item) =>
+                      ProfileEditOptions.modelLabel(item, isAr: isAr),
+                  allowClear: true,
+                  onChanged: (val) => setState(() => _model.text = val ?? ''),
                 )
               else
                 EditProfileTextField(
@@ -311,7 +274,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ) {
                   final isSelected = _selectedInterests.contains(interest);
                   return FilterChip(
-                    label: Text(interest),
+                    label: Text(
+                      ProfileEditOptions.interestLabel(interest, isAr: isAr),
+                    ),
                     labelStyle: TextStyle(
                       color: isSelected ? Colors.black : c.textPrimary,
                       fontSize: 11.sp,
@@ -358,7 +323,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
               ),
@@ -436,22 +401,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
                 return Form(
                   key: _formKey,
-                  child: ListView(
+                  child: SingleChildScrollView(
                     padding: EdgeInsets.symmetric(
                       horizontal: 16.w,
                       vertical: 16.h,
                     ),
-                    children: [
-                      EditProfileAvatarSection(
-                        imageUrl: loaded.user.image,
-                        isLoading: loaded.isImageUpdating,
-                        onUploadTap: () =>
-                            context.read<ProfileCubit>().uploadAvatar(),
-                      ),
-                      _buildPersonalSection(context),
-                      _buildFeedPreferencesSection(context, c),
-                      _buildSaveSection(loaded),
-                    ],
+                    child: Column(
+                      children: [
+                        EditProfileAvatarSection(
+                          imageUrl: loaded.user.image,
+                          isLoading: loaded.isImageUpdating,
+                          onUploadTap: () =>
+                              context.read<ProfileCubit>().uploadAvatar(),
+                        ),
+                        _buildPersonalSection(context),
+                        _buildFeedPreferencesSection(context, c),
+                        _buildSaveSection(loaded),
+                      ],
+                    ),
                   ),
                 );
               },

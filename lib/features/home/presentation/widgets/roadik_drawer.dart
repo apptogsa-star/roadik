@@ -15,6 +15,7 @@ class RoadikDrawer extends StatelessWidget {
 
     return Drawer(
       backgroundColor: c.bg,
+      shape: const RoundedRectangleBorder(),
       child: SafeArea(
         child: Column(
           children: [

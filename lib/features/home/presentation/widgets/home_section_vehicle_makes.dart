@@ -1,11 +1,12 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/app_config/models/home_contract.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/features/home/presentation/utils/home_navigation.dart';
-import 'package:roadik/features/home/presentation/widgets/home_category_section_cards.dart';
+import 'home_vehicle_make_emblem.dart';
+import 'home_vehicle_make_card.dart';
+import '../../data/models/home_vehicle_make_mapper.dart';
 import 'package:roadik/features/home/presentation/widgets/home_section_heading.dart';
 
 /// Renders backend-driven `vehicle_makes` ("Explore your car") sections
@@ -71,7 +72,7 @@ class HomeSectionVehicleMakes extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _MakeEmblemDisc(
+                  HomeVehicleMakeEmblem(
                     name: name,
                     imageUrl: _makeImage(item),
                     size: 62.r,
@@ -104,13 +105,7 @@ class HomeSectionVehicleMakes extends StatelessWidget {
   }
 
   Widget _buildGrid(BuildContext context, List<HomeSectionItem> items) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF151924) : Colors.white;
-    final cardBorder = isDark
-        ? const Color(0xFF283044)
-        : Colors.black.withValues(alpha: 0.08);
-    final textColor = isDark ? Colors.white : const Color(0xFF111827);
-
+    final makes = HomeVehicleMakeMapper.fromSection(section);
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.w),
       child: GridView.builder(
@@ -122,58 +117,11 @@ class HomeSectionVehicleMakes extends StatelessWidget {
           mainAxisSpacing: 10.h,
           childAspectRatio: 0.94,
         ),
-        itemCount: items.length,
-        itemBuilder: (context, index) {
-          final item = items[index];
-          final name = _makeName(item);
-          return Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => _openMake(context, item),
-              borderRadius: BorderRadius.circular(14.r),
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 10.h),
-                decoration: BoxDecoration(
-                  color: cardBg,
-                  borderRadius: BorderRadius.circular(14.r),
-                  border: Border.all(color: cardBorder, width: 1.0),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(
-                        alpha: isDark ? 0.28 : 0.05,
-                      ),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _MakeEmblemDisc(
-                      name: name,
-                      imageUrl: _makeImage(item),
-                      size: 48.r,
-                      padding: 7.r,
-                    ),
-                    SizedBox(height: 8.h),
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: textColor,
-                        fontSize: 11.5.sp,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
+        itemCount: makes.length,
+        itemBuilder: (_, index) => HomeVehicleMakeCard(
+          make: makes[index],
+          onTap: () => _openMake(context, items[index]),
+        ),
       ),
     );
   }
@@ -221,7 +169,7 @@ class HomeSectionVehicleMakes extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _MakeEmblemDisc(
+                      HomeVehicleMakeEmblem(
                         name: name,
                         imageUrl: _makeImage(item),
                         size: 28.r,
@@ -284,7 +232,7 @@ class HomeSectionVehicleMakes extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    _MakeEmblemDisc(
+                    HomeVehicleMakeEmblem(
                       name: name,
                       imageUrl: _makeImage(item),
                       size: 42.r,
@@ -335,63 +283,5 @@ class HomeSectionVehicleMakes extends StatelessWidget {
       'screen': 'explore',
       'params': {'make': slug, 'intent': 'vehicle', 'focus': 'reels'},
     });
-  }
-}
-
-class _MakeEmblemDisc extends StatelessWidget {
-  const _MakeEmblemDisc({
-    required this.name,
-    required this.imageUrl,
-    required this.size,
-    required this.padding,
-    this.showShadow = false,
-  });
-
-  final String name;
-  final String? imageUrl;
-  final double size;
-  final double padding;
-  final bool showShadow;
-
-  @override
-  Widget build(BuildContext context) {
-    final discColor = AppColors.secondary;
-    final hasImage = HomeCategoryVisualSpec.hasUsableRemoteImage(imageUrl);
-
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: discColor,
-        shape: BoxShape.circle,
-      ),
-      child: ClipOval(
-        child: Padding(
-          padding: EdgeInsets.all(padding),
-          child: hasImage
-              ? CachedNetworkImage(
-                  imageUrl: imageUrl!.trim(),
-                  fit: BoxFit.contain,
-                  placeholder: (_, _) => _fallbackInitial(),
-                  errorWidget: (_, _, _) => _fallbackInitial(),
-                )
-              : _fallbackInitial(),
-        ),
-      ),
-    );
-  }
-
-  Widget _fallbackInitial() {
-    final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '?';
-    return Center(
-      child: Text(
-        initial,
-        style: TextStyle(
-          color: Colors.black,
-          fontWeight: FontWeight.w800,
-          fontSize: size * 0.34,
-        ),
-      ),
-    );
   }
 }

@@ -8,6 +8,7 @@ import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/features/reels/data/feed_contract.dart';
 import 'package:roadik/features/reels/data/saved_reels_api.dart';
 import 'package:roadik/features/reels/presentation/widgets/saved_reels_content.dart';
+import 'package:roadik/features/reels/services/reel_thumbnail_service.dart';
 import 'package:roadik/injection_container.dart';
 
 class SavedReelsScreen extends StatefulWidget {
@@ -61,6 +62,7 @@ class _SavedReelsScreenState extends State<SavedReelsScreen> {
 
     try {
       final response = await _api.getSavedReels(page: nextPage);
+      ReelThumbnailService.instance.seedFromFeedReels(response.items);
       if (!mounted) return;
       setState(() {
         _page = nextPage;

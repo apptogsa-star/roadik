@@ -234,6 +234,7 @@ const Map<String, String> appLocalizationARPart3 = {
       AppStringsCatalog06.paymentVerificationInProgress: 'جاري تأكيد الدفع...',
       AppStringsCatalog08.payments: 'المدفوعات',
       AppStringsCatalog08.pendingSubscription: 'بانتظار التفعيل',
+      AppStringsCatalog08.personalAccount: 'حساب أفراد',
       AppStringsCatalog09.personalAccountSubtitle: 'aboyasser0102381 aboyasser0102381 • حساب شخصي',
       AppStringsCatalog03.peugeot: 'بيجو',
       AppStringsCatalog03.peugeot301: '301',

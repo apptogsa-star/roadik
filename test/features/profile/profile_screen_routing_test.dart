@@ -8,14 +8,16 @@ import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/features/auth/data/models/user_model.dart';
 import 'package:roadik/features/home/presentation/widgets/roadik_drawer_footer.dart';
 import 'package:roadik/features/profile/presentation/cubit/profile_cubit.dart';
 import 'package:roadik/features/profile/presentation/cubit/profile_state.dart';
+import 'package:roadik/features/profile/presentation/pages/edit_profile_screen.dart';
 import 'package:roadik/features/profile/presentation/pages/profile_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeProfileCubit extends Cubit<ProfileState> implements ProfileCubit {
-  _FakeProfileCubit() : super(ProfileInitial());
+  _FakeProfileCubit([ProfileState? initial]) : super(initial ?? ProfileInitial());
 
   @override
   Future<void> loadProfile() async {}
@@ -35,13 +37,17 @@ class _FakeProfileCubit extends Cubit<ProfileState> implements ProfileCubit {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Widget _buildProfileApp({Widget? home}) {
+Widget _buildProfileApp({
+  Widget? home,
+  Locale locale = const Locale('ar'),
+  ProfileState? initialState,
+}) {
   return ScreenUtilInit(
     designSize: const Size(375, 812),
     minTextAdapt: true,
     builder: (context, _) {
       return BlocProvider<ProfileCubit>(
-        create: (_) => _FakeProfileCubit(),
+        create: (_) => _FakeProfileCubit(initialState),
         child: MaterialApp(
           localizationsDelegates: const [
             AppLocalizations.delegate,
@@ -53,7 +59,7 @@ Widget _buildProfileApp({Widget? home}) {
             Locale('ar'),
             Locale('en'),
           ],
-          locale: const Locale('ar'),
+          locale: locale,
           home: home ?? const ProfileScreen(),
           routes: {
             AppRoutes.login: (_) => const Scaffold(body: Text('LoginMock')),
@@ -277,6 +283,130 @@ void main() {
       expect(find.text('LoginMock'), findsOneWidget);
       expect(AppPreferences().isLoggedIn, isFalse);
       expect(AppPreferences().token, isNull);
+    },
+  );
+
+  testWidgets(
+    'ProfileScreen renders all sections in English without untranslated Arabic labels',
+    (WidgetTester tester) async {
+      await AppPreferences().clearAuthSession();
+      await AppPreferences().setLoggedIn(true);
+      await AppPreferences().saveRole('client');
+      await AppPreferences().saveHasBusinessProfile(false);
+
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(_buildProfileApp(locale: const Locale('en')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Start Your Business on Roadik'), findsOneWidget);
+      expect(find.text('Partner'), findsOneWidget);
+      expect(find.text('Create Business Profile'), findsOneWidget);
+      expect(find.text('Activity & Content'), findsOneWidget);
+      expect(find.text('My Inquiries & Requests'), findsOneWidget);
+      expect(find.text('Plan & Limits'), findsOneWidget);
+      expect(find.text('Help & Support'), findsOneWidget);
+
+      expect(find.text('النشاط والمحتوى'), findsNothing);
+      expect(find.text('استفساراتي وطلباتي'), findsNothing);
+      expect(find.text('الخطة والحدود'), findsNothing);
+      expect(find.text('ابدأ نشاطك التجاري على روديك'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'ProfileScreen renders Business Account badge and merchant menu in English',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(_buildProfileApp(locale: const Locale('en')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Business Account'), findsOneWidget);
+      expect(find.text('Business Management'), findsNWidgets(2));
+      expect(find.text('Dashboard'), findsOneWidget);
+      final deleteAcc = find.text('Delete My Account');
+      await tester.scrollUntilVisible(deleteAcc, 200);
+      expect(deleteAcc, findsOneWidget);
+      expect(find.text('حساب نشاط تجاري'), findsNothing);
+      expect(find.text('نشاط تجاري موثق'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'EditProfileScreen translates card labels, validator, hints, dropdowns, and interest chips in English',
+    (WidgetTester tester) async {
+      await AppPreferences().setLoggedIn(true);
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final loaded = ProfileLoaded(
+        user: UserModel(
+          name: '',
+          email: 'user@example.com',
+          phone: '01000000000',
+          role: 'client',
+          preferences: const {
+            'city': 'القاهرة',
+            'vehicle_make': 'تويوتا',
+            'vehicle_model': 'كورولا',
+            'interests': ['صيانة دورية'],
+          },
+        ),
+      );
+
+      await tester.pumpWidget(
+        _buildProfileApp(
+          locale: const Locale('en'),
+          initialState: loaded,
+          home: const EditProfileScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Personal Account'), findsOneWidget);
+      expect(find.text('Cairo'), findsOneWidget);
+      expect(find.text('Toyota'), findsOneWidget);
+      expect(find.text('Corolla'), findsOneWidget);
+      expect(find.text('Periodic Maintenance'), findsOneWidget);
+
+      expect(find.text('حساب أفراد'), findsNothing);
+      expect(find.text('القاهرة'), findsNothing);
+      expect(find.text('تويوتا'), findsNothing);
+      expect(find.text('كورولا'), findsNothing);
+      expect(find.text('صيانة دورية'), findsNothing);
+
+      final saveButton = find.text('Save Changes');
+      await tester.scrollUntilVisible(
+        saveButton,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(saveButton);
+      await tester.pumpAndSettle();
+      await tester.tap(saveButton);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Personal Account'),
+        -300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('This field is required'), findsOneWidget);
+      expect(find.text('هذا الحقل مطلوب'), findsNothing);
     },
   );
 }

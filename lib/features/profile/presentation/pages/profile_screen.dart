@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -30,7 +31,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    if (AppPreferences().isLoggedIn) {
+    final prefs = AppPreferences();
+    if (kDebugMode) {
+      debugPrint(
+        '[OPEN PROFILE SCREEN] isLoggedIn=${prefs.isLoggedIn} '
+        'role=${prefs.role} hasBusinessProfile=${prefs.hasBusinessProfile} '
+        'isProvider=${prefs.isProvider}',
+      );
+    }
+    if (prefs.isLoggedIn) {
       try {
         context.read<ProfileCubit>().loadProfile();
       } catch (_) {}
@@ -45,7 +54,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       AccountSessionActions.confirmAndLogout(context);
 
   Future<void> _handleDeleteAccount() =>
-      AccountSessionActions.confirmAndDeleteLocalAccount(context);
+      AccountSessionActions.openDeleteAccountScreen(context);
 
   Widget _buildDestructiveAccountTile({
     required bool isDark,
@@ -98,6 +107,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final isDark = c.isDark;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final isLoggedIn = AppPreferences().isLoggedIn;
     final profileState = context.watch<ProfileCubit>().state;
     final hasBusiness = isLoggedIn &&
@@ -162,7 +172,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             // 3. Activity & Listings Section (For logged-in users)
             if (isLoggedIn) ...[
               ProfileSectionHeader(
-                title: 'النشاط والمحتوى',
+                title: isAr ? 'النشاط والمحتوى' : 'Activity & Content',
                 isDark: isDark,
               ),
               SizedBox(height: 8.h),
@@ -175,7 +185,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               if (!hasBusiness)
                 ProfileMenuTile(
-                  title: 'استفساراتي وطلباتي',
+                  title: isAr
+                      ? 'استفساراتي وطلباتي'
+                      : 'My Inquiries & Requests',
                   icon: FontAwesomeIcons.comments,
                   isDark: isDark,
                   onTap: () => Navigator.pushNamed(
@@ -185,7 +197,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               if (!hasBusiness)
                 ProfileMenuTile(
-                  title: 'الخطة والحدود',
+                  title: isAr ? 'الخطة والحدود' : 'Plan & Limits',
                   icon: FontAwesomeIcons.chartPie,
                   isDark: isDark,
                   onTap: () => Navigator.pushNamed(
@@ -210,9 +222,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               // 4. Support Section
               ProfileSectionHeader(
-                title: Localizations.localeOf(context).languageCode == 'ar'
-                    ? 'المساعدة والدعم'
-                    : 'Help & Support',
+                title: isAr ? 'المساعدة والدعم' : 'Help & Support',
                 isDark: isDark,
               ),
               SizedBox(height: 8.h),
@@ -237,12 +247,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 title: AppStringsCatalog01.dashboard.tr(context),
                 icon: FontAwesomeIcons.chartLine,
                 isDark: isDark,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const MerchantMainShell(initialIndex: 0),
-                  ),
-                ),
+                onTap: () {
+                  if (kDebugMode) {
+                    final prefs = AppPreferences();
+                    debugPrint(
+                      '[TAP DASHBOARD - PROFILE] hasBusiness=$hasBusiness '
+                      'role=${prefs.role} hasBusinessProfile=${prefs.hasBusinessProfile} '
+                      'isProvider=${prefs.isProvider}',
+                    );
+                  }
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const MerchantMainShell(initialIndex: 0),
+                    ),
+                  );
+                },
               ),
               ProfileMenuTile(
                 title: AppStringsCatalog08.businessManagement.tr(context),
@@ -263,15 +283,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 title: AppStringsCatalog01.logout.tr(context),
                 onTap: _handleLogout,
               ),
-              SizedBox(height: 10.h),
-              _buildDestructiveAccountTile(
-                isDark: isDark,
-                icon: FontAwesomeIcons.trashCan,
-                title: Localizations.localeOf(context).languageCode == 'ar'
-                    ? 'حذف حسابي'
-                    : 'Delete My Account',
-                onTap: _handleDeleteAccount,
-              ),
+              if (AccountSessionActions.canDeleteCurrentAccount(
+                userType: profileState is ProfileLoaded
+                    ? profileState.user.role
+                    : null,
+              )) ...[
+                SizedBox(height: 10.h),
+                _buildDestructiveAccountTile(
+                  isDark: isDark,
+                  icon: FontAwesomeIcons.trashCan,
+                  title: AppStringsCatalog02.deleteAccount.tr(context),
+                  onTap: _handleDeleteAccount,
+                ),
+              ],
             ],
 
             SizedBox(height: 24.h),

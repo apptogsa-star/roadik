@@ -79,10 +79,14 @@ Widget buildPrivacyPolicyContent(
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 5.h),
                 decoration: BoxDecoration(
-                  color: AppColors.roadikYellow.withValues(alpha: 0.15),
+                  color: (isDark ? AppColors.roadikYellow : AppColors.roadikRed)
+                      .withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20.r),
                   border: Border.all(
-                    color: AppColors.roadikYellow.withValues(alpha: 0.3),
+                    color: (isDark
+                            ? AppColors.roadikYellow
+                            : AppColors.roadikRed)
+                        .withValues(alpha: 0.3),
                   ),
                 ),
                 child: Text.rich(
@@ -93,7 +97,9 @@ Widget buildPrivacyPolicyContent(
                         child: Icon(
                           Icons.verified_user_rounded,
                           size: 14.sp,
-                          color: AppColors.roadikYellow,
+                          color: isDark
+                              ? AppColors.roadikYellow
+                              : AppColors.roadikRed,
                         ),
                       ),
                       const WidgetSpan(child: SizedBox(width: 5)),
@@ -165,13 +171,18 @@ Widget buildPrivacyPolicyContent(
                     Container(
                       padding: EdgeInsets.all(8.r),
                       decoration: BoxDecoration(
-                        color: AppColors.roadikYellow.withValues(alpha: 0.15),
+                        color: (isDark
+                                ? AppColors.roadikYellow
+                                : AppColors.roadikRed)
+                            .withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10.r),
                       ),
                       child: Icon(
                         policy['icon'] as IconData? ??
                             Icons.privacy_tip_outlined,
-                        color: AppColors.roadikYellow,
+                        color: isDark
+                            ? AppColors.roadikYellow
+                            : AppColors.roadikRed,
                         size: 18.sp,
                       ),
                     ),

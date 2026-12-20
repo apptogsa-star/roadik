@@ -29,21 +29,7 @@ class HomeResponse {
     for (final section in sliders) {
       bannerList.addAll(
         section.items.map(
-          (item) => BannerModel(
-            id: item.raw['id'] ?? 0,
-            image:
-                item.raw['mobile_image']?.toString() ??
-                item.raw['image']?.toString() ??
-                '',
-            title: item.raw['title']?.toString(),
-            description: item.raw['subtitle']?.toString(),
-            type: 'slider',
-            buttonUrl: item.raw['link'] is Map
-                ? (item.raw['link'] as Map)['url']?.toString()
-                : item.raw['button_url']?.toString(),
-            deepLink: item.deepLink,
-            link: item.link,
-          ),
+          (item) => BannerModel.fromJson({...item.raw, 'type': 'slider'}),
         ),
       );
     }

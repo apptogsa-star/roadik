@@ -1,0 +1,560 @@
+{
+  "checked_on": "2026-12-06",
+  "scope": "Public, read-only API responses. No authentication or writes.",
+  "home": {
+    "path": "GET /api/v1/home?locale=ar",
+    "section_type": "vehicle_makes",
+    "section_data_keys": [
+      "items",
+      "view_all"
+    ],
+    "items_count": 12,
+    "featured_items": [
+      {
+        "id": 17,
+        "slug": "bmw",
+        "name": "BMW",
+        "image_url": "https://www.goroadik.com/storage/vehicle-make/logo/2026/10/c/kkkkkk-e5903995-thumb.webp",
+        "deep_link": {
+          "type": "screen",
+          "screen": "explore",
+          "params": {
+            "make": "bmw",
+            "intent": "vehicle",
+            "focus": "reels"
+          }
+        }
+      },
+      {
+        "id": 5,
+        "slug": "chevrolet",
+        "name": "Chevrolet",
+        "image_url": "https://www.goroadik.com/storage/vehicle-make/logo/2026/09/c/chevrolet-logo-9ab93dd3-thumb.webp",
+        "deep_link": {
+          "type": "screen",
+          "screen": "explore",
+          "params": {
+            "make": "chevrolet",
+            "intent": "vehicle",
+            "focus": "reels"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "slug": "hyundai",
+        "name": "Hyundai",
+        "image_url": "https://www.goroadik.com/storage/vehicle-make/logo/2026/10/c/11-c2b6fe9b-thumb.webp",
+        "deep_link": {
+          "type": "screen",
+          "screen": "explore",
+          "params": {
+            "make": "hyundai",
+            "intent": "vehicle",
+            "focus": "reels"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "slug": "kia",
+        "name": "KIA",
+        "image_url": "https://www.goroadik.com/storage/vehicle-make/logo/2026/09/c/shaaar-kya-2560x1440-2-6c807240-thumb.webp",
+        "deep_link": {
+          "type": "screen",
+          "screen": "explore",
+          "params": {
+            "make": "kia",
+            "intent": "vehicle",
+            "focus": "reels"
+          }
+        }
+      },
+      {
+        "id": 23,
+        "slug": "mazda",
+        "name": "Mazda",
+        "image_url": "https://www.goroadik.com/storage/vehicle-make/logo/2026/09/c/mazda-logo-402264ce-thumb.webp",
+        "deep_link": {
+          "type": "screen",
+          "screen": "explore",
+          "params": {
+            "make": "mazda",
+            "intent": "vehicle",
+            "focus": "reels"
+          }
+        }
+      },
+      {
+        "id": 18,
+        "slug": "mercedes-benz",
+        "name": "Mercedes-Benz",
+        "image_url": "https://www.goroadik.com/storage/vehicle-make/logo/2026/10/c/6-fdaeff33-thumb.webp",
+        "deep_link": {
+          "type": "screen",
+          "screen": "explore",
+          "params": {
+            "make": "mercedes-benz",
+            "intent": "vehicle",
+            "focus": "reels"
+          }
+        }
+      },
+      {
+        "id": 6,
+        "slug": "mg",
+        "name": "MG",
+        "image_url": "https://www.goroadik.com/storage/vehicle-make/logo/2026/10/c/4-9c6272aa-thumb.webp",
+        "deep_link": {
+          "type": "screen",
+          "screen": "explore",
+          "params": {
+            "make": "mg",
+            "intent": "vehicle",
+            "focus": "reels"
+          }
+        }
+      },
+      {
+        "id": 10,
+        "slug": "mitsubishi",
+        "name": "Mitsubishi",
+        "image_url": "https://www.goroadik.com/storage/vehicle-make/logo/2026/09/c/mitsubishi-logo-2e4fd3ad-thumb.webp",
+        "deep_link": {
+          "type": "screen",
+          "screen": "explore",
+          "params": {
+            "make": "mitsubishi",
+            "intent": "vehicle",
+            "focus": "reels"
+          }
+        }
+      },
+      {
+        "id": 4,
+        "slug": "nissan",
+        "name": "Nissan",
+        "image_url": "https://www.goroadik.com/storage/vehicle-make/logo/2026/09/c/1575x1348-ac9de90d-thumb.webp",
+        "deep_link": {
+          "type": "screen",
+          "screen": "explore",
+          "params": {
+            "make": "nissan",
+            "intent": "vehicle",
+            "focus": "reels"
+          }
+        }
+      },
+      {
+        "id": 13,
+        "slug": "peugeot",
+        "name": "Peugeot",
+        "image_url": "https://www.goroadik.com/storage/vehicle-make/logo/2026/10/c/8-85c84bb9-thumb.webp",
+        "deep_link": {
+          "type": "screen",
+          "screen": "explore",
+          "params": {
+            "make": "peugeot",
+            "intent": "vehicle",
+            "focus": "reels"
+          }
+        }
+      },
+      {
+        "id": 15,
+        "slug": "skoda",
+        "name": "Skoda",
+        "image_url": "https://www.goroadik.com/storage/vehicle-make/logo/2026/10/c/12-ccacdd4a-thumb.webp",
+        "deep_link": {
+          "type": "screen",
+          "screen": "explore",
+          "params": {
+            "make": "skoda",
+            "intent": "vehicle",
+            "focus": "reels"
+          }
+        }
+      },
+      {
+        "id": 1,
+        "slug": "Toyota",
+        "name": "Toyota",
+        "image_url": "https://www.goroadik.com/storage/vehicle-make/logo/2026/09/c/toyota-logos-brands-logotypes-0-5cd674b5-thumb.webp",
+        "deep_link": {
+          "type": "screen",
+          "screen": "explore",
+          "params": {
+            "make": "Toyota",
+            "intent": "vehicle",
+            "focus": "reels"
+          }
+        }
+      }
+    ],
+    "pagination_fields_present": []
+  },
+  "catalog": {
+    "path": "GET /api/v1/vehicle/makes?locale=ar",
+    "data_keys": [
+      "items"
+    ],
+    "items_count": 70,
+    "item_fields": [
+      "id",
+      "name",
+      "slug"
+    ],
+    "items": [
+      {
+        "id": 32,
+        "slug": "alfa-romeo",
+        "name": "Alfa Romeo"
+      },
+      {
+        "id": 33,
+        "slug": "arcfox",
+        "name": "Arcfox"
+      },
+      {
+        "id": 19,
+        "slug": "Audi",
+        "name": "Audi"
+      },
+      {
+        "id": 34,
+        "slug": "baic",
+        "name": "BAIC"
+      },
+      {
+        "id": 35,
+        "slug": "bestune",
+        "name": "Bestune"
+      },
+      {
+        "id": 17,
+        "slug": "bmw",
+        "name": "BMW"
+      },
+      {
+        "id": 25,
+        "slug": "BYD",
+        "name": "BYD"
+      },
+      {
+        "id": 36,
+        "slug": "cadillac",
+        "name": "Cadillac"
+      },
+      {
+        "id": 26,
+        "slug": "changan",
+        "name": "Changan"
+      },
+      {
+        "id": 7,
+        "slug": "chery",
+        "name": "Chery"
+      },
+      {
+        "id": 5,
+        "slug": "chevrolet",
+        "name": "Chevrolet"
+      },
+      {
+        "id": 37,
+        "slug": "citroen",
+        "name": "Citroën"
+      },
+      {
+        "id": 38,
+        "slug": "cupra",
+        "name": "Cupra"
+      },
+      {
+        "id": 39,
+        "slug": "dodge",
+        "name": "Dodge"
+      },
+      {
+        "id": 40,
+        "slug": "dongfeng",
+        "name": "Dongfeng"
+      },
+      {
+        "id": 41,
+        "slug": "ds",
+        "name": "DS"
+      },
+      {
+        "id": 42,
+        "slug": "el-nasr",
+        "name": "El Nasr"
+      },
+      {
+        "id": 43,
+        "slug": "fiat",
+        "name": "Fiat"
+      },
+      {
+        "id": 12,
+        "slug": "ford",
+        "name": "Ford"
+      },
+      {
+        "id": 44,
+        "slug": "gac",
+        "name": "GAC"
+      },
+      {
+        "id": 8,
+        "slug": "geely",
+        "name": "Geely"
+      },
+      {
+        "id": 45,
+        "slug": "genesis",
+        "name": "Genesis"
+      },
+      {
+        "id": 31,
+        "slug": "gmc",
+        "name": "GMC"
+      },
+      {
+        "id": 27,
+        "slug": "haval",
+        "name": "Haval"
+      },
+      {
+        "id": 11,
+        "slug": "honda",
+        "name": "Honda"
+      },
+      {
+        "id": 46,
+        "slug": "hongqi",
+        "name": "Hongqi"
+      },
+      {
+        "id": 47,
+        "slug": "hummer",
+        "name": "Hummer"
+      },
+      {
+        "id": 2,
+        "slug": "hyundai",
+        "name": "Hyundai"
+      },
+      {
+        "id": 48,
+        "slug": "isuzu",
+        "name": "Isuzu"
+      },
+      {
+        "id": 30,
+        "slug": "jac",
+        "name": "Jac"
+      },
+      {
+        "id": 49,
+        "slug": "jaguar",
+        "name": "Jaguar"
+      },
+      {
+        "id": 20,
+        "slug": "jeep",
+        "name": "Jeep"
+      },
+      {
+        "id": 28,
+        "slug": "jetour",
+        "name": "Jetour"
+      },
+      {
+        "id": 50,
+        "slug": "kgm",
+        "name": "KGM"
+      },
+      {
+        "id": 3,
+        "slug": "kia",
+        "name": "KIA"
+      },
+      {
+        "id": 21,
+        "slug": "land-rover",
+        "name": "Land-Rover"
+      },
+      {
+        "id": 22,
+        "slug": "lexus",
+        "name": "Lexus"
+      },
+      {
+        "id": 51,
+        "slug": "li-auto",
+        "name": "Li Auto"
+      },
+      {
+        "id": 52,
+        "slug": "lotus",
+        "name": "Lotus"
+      },
+      {
+        "id": 53,
+        "slug": "lynk-co",
+        "name": "Lynk & Co"
+      },
+      {
+        "id": 54,
+        "slug": "maserati",
+        "name": "Maserati"
+      },
+      {
+        "id": 23,
+        "slug": "mazda",
+        "name": "Mazda"
+      },
+      {
+        "id": 55,
+        "slug": "mercedes-amg",
+        "name": "Mercedes-AMG"
+      },
+      {
+        "id": 18,
+        "slug": "mercedes-benz",
+        "name": "Mercedes-Benz"
+      },
+      {
+        "id": 6,
+        "slug": "mg",
+        "name": "MG"
+      },
+      {
+        "id": 56,
+        "slug": "mini",
+        "name": "MINI"
+      },
+      {
+        "id": 10,
+        "slug": "mitsubishi",
+        "name": "Mitsubishi"
+      },
+      {
+        "id": 4,
+        "slug": "nissan",
+        "name": "Nissan"
+      },
+      {
+        "id": 57,
+        "slug": "omoda",
+        "name": "Omoda"
+      },
+      {
+        "id": 24,
+        "slug": "Opel",
+        "name": "Opel"
+      },
+      {
+        "id": 13,
+        "slug": "peugeot",
+        "name": "Peugeot"
+      },
+      {
+        "id": 58,
+        "slug": "porsche",
+        "name": "Porsche"
+      },
+      {
+        "id": 29,
+        "slug": "proton",
+        "name": "Proton"
+      },
+      {
+        "id": 14,
+        "slug": "renault",
+        "name": "Renault"
+      },
+      {
+        "id": 59,
+        "slug": "rolls-royce",
+        "name": "Rolls-Royce"
+      },
+      {
+        "id": 60,
+        "slug": "rover",
+        "name": "Rover"
+      },
+      {
+        "id": 61,
+        "slug": "seat",
+        "name": "SEAT"
+      },
+      {
+        "id": 15,
+        "slug": "skoda",
+        "name": "Skoda"
+      },
+      {
+        "id": 62,
+        "slug": "smart",
+        "name": "Smart"
+      },
+      {
+        "id": 63,
+        "slug": "speranza",
+        "name": "Speranza"
+      },
+      {
+        "id": 64,
+        "slug": "ssangyong",
+        "name": "SsangYong"
+      },
+      {
+        "id": 65,
+        "slug": "subaru",
+        "name": "Subaru"
+      },
+      {
+        "id": 9,
+        "slug": "suzuki",
+        "name": "Suzuki"
+      },
+      {
+        "id": 66,
+        "slug": "tesla",
+        "name": "Tesla"
+      },
+      {
+        "id": 1,
+        "slug": "Toyota",
+        "name": "Toyota"
+      },
+      {
+        "id": 16,
+        "slug": "volkswagen",
+        "name": "Volkswagen"
+      },
+      {
+        "id": 67,
+        "slug": "volvo",
+        "name": "Volvo"
+      },
+      {
+        "id": 68,
+        "slug": "xiaomi",
+        "name": "Xiaomi"
+      },
+      {
+        "id": 69,
+        "slug": "xpeng",
+        "name": "XPeng"
+      },
+      {
+        "id": 70,
+        "slug": "zeekr",
+        "name": "Zeekr"
+      }
+    ]
+  }
+}

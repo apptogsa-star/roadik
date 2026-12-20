@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
@@ -12,9 +11,12 @@ import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/core/widgets/main_appbar.dart';
 import 'package:roadik/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:roadik/features/explore/presentation/pages/live_business_profile_screen.dart';
 import 'package:roadik/features/profile/presentation/cubit/profile_cubit.dart';
+import 'business_verification_widgets.dart';
 import 'business_write_api.dart';
 import 'business_write_error_widgets.dart';
+import 'business_create_stepper.dart';
 import 'business_profile_form.dart';
 import 'business_branches_screen.dart';
 
@@ -45,11 +47,14 @@ class _BusinessWriteScreenState extends State<BusinessWriteScreen> {
   BusinessBranchList? _branchList;
   BusinessVerification? _verification;
 
+  final ScrollController _scrollController = ScrollController();
   late int _selectedTab = widget.initialTab;
   bool _loading = true;
   bool _loadingBranches = false;
   bool _loadingVerification = false;
   bool _working = false;
+  String? _busyDocumentSlug;
+  final Map<String, StagedVerificationImage> _stagedImages = {};
   String? _error;
 
   @override
@@ -61,6 +66,21 @@ class _BusinessWriteScreenState extends State<BusinessWriteScreen> {
     } else if (widget.initialTab == 2) {
       _loadVerification();
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToTop() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOut,
+    );
   }
 
   Future<void> _load() async {
@@ -105,7 +125,12 @@ class _BusinessWriteScreenState extends State<BusinessWriteScreen> {
     setState(() => _loadingVerification = true);
     try {
       final v = await widget.api.getVerification();
-      if (mounted) setState(() => _verification = v);
+      if (mounted) {
+        setState(() {
+          _verification = v;
+          BusinessVerificationPicker.pruneStagedImages(_stagedImages, v);
+        });
+      }
     } catch (error) {
       if (mounted) {
         setState(() => _error = businessErrorText(error, context: context));
@@ -122,7 +147,13 @@ class _BusinessWriteScreenState extends State<BusinessWriteScreen> {
       await widget.api.publish();
       await _load();
       if (mounted) {
-        AppToast.showSuccess(context, 'تم نشر النشاط التجاري بنجاح');
+        final isAr = Localizations.localeOf(context).languageCode == 'ar';
+        AppToast.showSuccess(
+          context,
+          isAr
+              ? 'تم نشر النشاط التجاري بنجاح'
+              : 'Business published successfully',
+        );
       }
     } catch (error) {
       if (mounted) _showError(error);
@@ -175,30 +206,172 @@ class _BusinessWriteScreenState extends State<BusinessWriteScreen> {
     }
   }
 
+  bool _canEditDocument(BusinessDocument doc) {
+    if (_working ||
+        _verification?.canUpload != true ||
+        doc.locked ||
+        !doc.canManage) {
+      return false;
+    }
+    if (doc.isMultiFile && (!doc.canAdd || doc.isAtMaxFiles)) {
+      return false;
+    }
+    return true;
+  }
+
   Future<void> _uploadDocument(BusinessDocument doc) async {
-    final image = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (image == null || !mounted) return;
-    setState(() => _working = true);
+    if (!_canEditDocument(doc)) return;
+    final picked = await BusinessVerificationPicker.pickForDocument(
+      context,
+      document: doc,
+    );
+    if (picked == null || !mounted) return;
+    if (picked.validationError != null) {
+      AppToast.showError(context, picked.validationError!);
+      return;
+    }
+    final pickedPath = picked.path;
+    if (pickedPath == null || pickedPath.isEmpty) return;
+
+    if (picked.isImage) {
+      setState(() {
+        _stagedImages[doc.slug] = StagedVerificationImage(
+          originalPath: picked.originalImagePath ?? pickedPath,
+          croppedPath: pickedPath,
+        );
+      });
+      return;
+    }
+
+    await _performDocumentUpload(doc, pickedPath);
+  }
+
+  Future<void> _recropStagedDocument(BusinessDocument doc) async {
+    final staged = _stagedImages[doc.slug];
+    if (staged == null || !_canEditDocument(doc)) return;
+    final recropped = await BusinessVerificationPicker.recropStagedImage(
+      context,
+      document: doc,
+      staged: staged,
+    );
+    if (recropped == null || !mounted) return;
+    if (recropped.validationError != null) {
+      AppToast.showError(context, recropped.validationError!);
+      return;
+    }
+    final newPath = recropped.path;
+    if (newPath == null || newPath.isEmpty) return;
+    setState(() {
+      _stagedImages[doc.slug] = StagedVerificationImage(
+        originalPath: staged.originalPath,
+        croppedPath: newPath,
+      );
+    });
+  }
+
+  void _discardStagedDocument(BusinessDocument doc) {
+    if (_working) return;
+    setState(() => _stagedImages.remove(doc.slug));
+  }
+
+  Future<void> _confirmStagedDocumentUpload(BusinessDocument doc) async {
+    final staged = _stagedImages[doc.slug];
+    if (staged == null || !_canEditDocument(doc)) return;
+    await _performDocumentUpload(doc, staged.croppedPath);
+  }
+
+  Future<void> _performDocumentUpload(BusinessDocument doc, String filePath) async {
+    if (!_canEditDocument(doc)) return;
+    setState(() {
+      _working = true;
+      _busyDocumentSlug = doc.slug;
+    });
     try {
-      await widget.api.uploadDocument(doc.slug, image.path);
-      await _loadVerification();
+      final updated = await widget.api.uploadDocument(doc.slug, filePath);
+      if (!mounted) return;
+      if (updated != null) {
+        setState(() {
+          _stagedImages.remove(doc.slug);
+          _verification = updated;
+          BusinessVerificationPicker.pruneStagedImages(_stagedImages, updated);
+        });
+        await _load();
+      } else {
+        setState(() => _stagedImages.remove(doc.slug));
+        await Future.wait([_loadVerification(), _load()]);
+      }
       if (mounted) {
-        AppToast.showSuccess(context, 'تم رفع المستند بنجاح');
+        final isAr = Localizations.localeOf(context).languageCode == 'ar';
+        AppToast.showSuccess(
+          context,
+          isAr ? 'تم رفع المستند بنجاح' : 'Document uploaded successfully',
+        );
       }
     } catch (error) {
       if (mounted) _showError(error);
     } finally {
-      if (mounted) setState(() => _working = false);
+      if (mounted) {
+        setState(() {
+          _working = false;
+          _busyDocumentSlug = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _deleteDocumentMedia(
+    BusinessDocument doc,
+    BusinessDocumentFile file,
+  ) async {
+    if (_working || doc.locked || !doc.canManage || file.id.trim().isEmpty) {
+      return;
+    }
+    setState(() {
+      _working = true;
+      _busyDocumentSlug = doc.slug;
+    });
+    try {
+      final updated = await widget.api.deleteDocumentMedia(doc.slug, file.id);
+      if (!mounted) return;
+      if (updated != null) {
+        setState(() => _verification = updated);
+        await _load();
+      } else {
+        await Future.wait([_loadVerification(), _load()]);
+      }
+      if (mounted) {
+        final isAr = Localizations.localeOf(context).languageCode == 'ar';
+        AppToast.showSuccess(
+          context,
+          isAr ? 'تم حذف الملف بنجاح' : 'File removed successfully',
+        );
+      }
+    } catch (error) {
+      if (mounted) _showError(error);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _working = false;
+          _busyDocumentSlug = null;
+        });
+      }
     }
   }
 
   Future<void> _submitVerification() async {
+    if (_working || _verification?.canSubmit != true) return;
     setState(() => _working = true);
     try {
       await widget.api.submitVerification();
-      await _loadVerification();
+      await Future.wait([_loadVerification(), _load()]);
       if (mounted) {
-        AppToast.showSuccess(context, 'تم تقديم طلب التوثيق للمراجعة بنجاح');
+        final isAr = Localizations.localeOf(context).languageCode == 'ar';
+        AppToast.showSuccess(
+          context,
+          isAr
+              ? 'تم تقديم طلب التوثيق للمراجعة بنجاح'
+              : 'Verification submitted for review',
+        );
       }
     } catch (error) {
       if (mounted) _showError(error);
@@ -216,26 +389,30 @@ class _BusinessWriteScreenState extends State<BusinessWriteScreen> {
 
   // ─── Segmented Navigation Tabs ──────────────────────────────────
 
+  void _selectTab(int index) {
+    setState(() => _selectedTab = index);
+    if (index == 1 && _branchList == null) {
+      _loadBranches();
+    } else if (index == 2 && _verification == null) {
+      _loadVerification();
+    }
+  }
+
   Widget _buildTabItem(
     BuildContext context, {
     required int index,
     required String label,
     required IconData icon,
     required RoadikThemeColors c,
+    String? badgeText,
+    Color? badgeColor,
   }) {
     final isSelected = _selectedTab == index;
     final isDark = c.isDark;
 
     return Expanded(
       child: InkWell(
-        onTap: () {
-          setState(() => _selectedTab = index);
-          if (index == 1 && _branchList == null) {
-            _loadBranches();
-          } else if (index == 2 && _verification == null) {
-            _loadVerification();
-          }
-        },
+        onTap: () => _selectTab(index),
         borderRadius: BorderRadius.circular(10.r),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
@@ -281,6 +458,33 @@ class _BusinessWriteScreenState extends State<BusinessWriteScreen> {
                   ),
                 ),
               ),
+              if (badgeText != null && badgeText.isNotEmpty) ...[
+                SizedBox(width: 4.w),
+                Container(
+                  key: ValueKey('tab-badge-$index'),
+                  padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? (isDark
+                              ? Colors.black.withValues(alpha: 0.16)
+                              : Colors.white.withValues(alpha: 0.24))
+                        : (badgeColor ?? const Color(0xFFF59E0B)).withValues(
+                            alpha: 0.16,
+                          ),
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  child: Text(
+                    badgeText,
+                    style: TextStyle(
+                      fontSize: 9.5.sp,
+                      fontWeight: FontWeight.bold,
+                      color: isSelected
+                          ? (isDark ? Colors.black : Colors.white)
+                          : (badgeColor ?? const Color(0xFFF59E0B)),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -328,6 +532,7 @@ extension _BusinessWriteScreenUi1 on _BusinessWriteScreenState {
                 if (_selectedTab == 2) await _loadVerification();
               },
               child: ListView(
+                controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(
                   16.w,
@@ -339,9 +544,10 @@ extension _BusinessWriteScreenUi1 on _BusinessWriteScreenState {
                   if (_error != null)
                     BusinessError(message: _error!, onRetry: _load),
                   if (state.profile == null && state.canCreate)
-                    BusinessProfileForm(
+                    BusinessCreateStepper(
                       api: widget.api,
                       state: state,
+                      onScrollToTop: _scrollToTop,
                       onSaved: () async {
                         await AppPreferences().saveHasBusinessProfile(true);
                         if (widget.onProfileCreated != null) {
@@ -364,7 +570,20 @@ extension _BusinessWriteScreenUi1 on _BusinessWriteScreenState {
                             }
                           }
                         }
-                        if (mounted) await _load();
+                        if (mounted) {
+                          final isAr =
+                              Localizations.localeOf(this.context)
+                                  .languageCode ==
+                              'ar';
+                          AppToast.showSuccess(
+                            this.context,
+                            isAr
+                                ? 'تم إنشاء ملفك التجاري بنجاح'
+                                : 'Business profile created successfully',
+                          );
+                          await _load();
+                          _scrollToTop();
+                        }
                       },
                     )
                   else if (state.profile == null)
@@ -382,6 +601,15 @@ extension _BusinessWriteScreenUi1 on _BusinessWriteScreenState {
 
                     // 3. Active Tab Content
                     if (_selectedTab == 0) ...[
+                      if (!state.canPublish &&
+                          state.profile!.status != 'published') ...[
+                        _buildNextSetupStepBanner(
+                          context,
+                          state.profile!,
+                          c,
+                        ),
+                        SizedBox(height: 14.h),
+                      ],
                       BusinessProfileForm(
                         api: widget.api,
                         state: state,
@@ -619,13 +847,29 @@ extension _BusinessWriteScreenUi3 on _BusinessWriteScreenState {
   ) {
     final fields = profile.fields;
     final typeName =
-        fields['business_type_name']?.toString() ??
-        fields['business_type']?.toString() ??
-        'معرض سيارات';
+        fields['business_type_name']?.toString().trim() ??
+        fields['business_type']?.toString().trim() ??
+        '';
+    final rawBranches = fields['branches'];
+    String branchCity = '';
+    if (rawBranches is List && rawBranches.isNotEmpty) {
+      final primary = rawBranches.whereType<Map>().firstWhere(
+        (b) => b['is_primary'] == true,
+        orElse: () => rawBranches.whereType<Map>().firstOrNull ?? const {},
+      );
+      branchCity =
+          (primary['city'] ?? primary['city_name'])?.toString().trim() ?? '';
+    }
     final cityName =
-        fields['city_name']?.toString() ??
-        fields['city']?.toString() ??
-        'مدينة نصر';
+        fields['city_name']?.toString().trim().isNotEmpty == true
+        ? fields['city_name']!.toString().trim()
+        : fields['city']?.toString().trim().isNotEmpty == true
+        ? fields['city']!.toString().trim()
+        : branchCity;
+    final subtitleText = [
+      typeName,
+      cityName,
+    ].where((s) => s.isNotEmpty).join(' · ');
     final logoUrl = (fields['logo_url'] ?? fields['logo'])?.toString();
     final isVerified =
         fields['is_verified'] == true ||
@@ -633,10 +877,10 @@ extension _BusinessWriteScreenUi3 on _BusinessWriteScreenState {
         profile.status == 'verified' ||
         fields['verification_status'] == 'approved';
 
-    final slug =
-        fields['slug']?.toString() ??
-        fields['username']?.toString() ??
-        profile.id;
+    final publicSlug =
+        fields['slug']?.toString().trim().isNotEmpty == true
+        ? fields['slug']!.toString().trim()
+        : fields['username']?.toString().trim() ?? '';
 
     final isDark = c.isDark;
 
@@ -698,17 +942,20 @@ extension _BusinessWriteScreenUi3 on _BusinessWriteScreenState {
                     color: c.textPrimary,
                   ),
                 ),
-                SizedBox(height: 2.h),
-                Text(
-                  '$typeName · $cityName',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.sp,
-                    color: c.textSecondary,
-                    fontWeight: FontWeight.w500,
+                if (subtitleText.isNotEmpty) ...[
+                  SizedBox(height: 2.h),
+                  Text(
+                    subtitleText,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      color: c.textSecondary,
+                      fontWeight: FontWeight.w500,
+                      height: 1.35,
+                    ),
                   ),
-                ),
+                ],
                 SizedBox(height: 5.h),
                 Row(
                   children: [
@@ -738,9 +985,17 @@ extension _BusinessWriteScreenUi3 on _BusinessWriteScreenState {
                       ),
                       child: Text(
                         profile.status == 'published'
-                            ? 'منشور'
+                            ? (Localizations.localeOf(context).languageCode ==
+                                      'ar'
+                                  ? 'منشور'
+                                  : 'Published')
                             : (profile.status == 'draft'
-                                  ? 'مسودة'
+                                  ? (Localizations.localeOf(
+                                              context,
+                                            ).languageCode ==
+                                            'ar'
+                                        ? 'مسودة'
+                                        : 'Draft')
                                   : profile.status),
                         style: TextStyle(
                           color: profile.status == 'published'
@@ -785,7 +1040,10 @@ extension _BusinessWriteScreenUi3 on _BusinessWriteScreenState {
                             ),
                             SizedBox(width: 3.w),
                             Text(
-                              'موثّق',
+                              Localizations.localeOf(context).languageCode ==
+                                      'ar'
+                                  ? 'موثّق'
+                                  : 'Verified',
                               style: TextStyle(
                                 color: isDark
                                     ? const Color(0xFF27D796)
@@ -804,6 +1062,7 @@ extension _BusinessWriteScreenUi3 on _BusinessWriteScreenState {
             ),
           ),
           IconButton(
+            key: const ValueKey('business-open-public-profile-btn'),
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: BoxConstraints.tightFor(width: 32.r, height: 32.r),
@@ -812,12 +1071,30 @@ extension _BusinessWriteScreenUi3 on _BusinessWriteScreenState {
               size: 13.sp,
               color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
             ),
-            tooltip: 'عرض الملف الشخصي العام',
+            tooltip: Localizations.localeOf(context).languageCode == 'ar'
+                ? (profile.status == 'published'
+                      ? 'فتح صفحة النشاط العامة'
+                      : 'معاينة صفحة النشاط')
+                : (profile.status == 'published'
+                      ? 'Open public business page'
+                      : 'Preview business page'),
             onPressed: () {
+              if (profile.status != 'published' || publicSlug.isEmpty) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const LiveBusinessProfileScreen(
+                      isOwnBusiness: true,
+                      previewIfUnpublished: true,
+                    ),
+                  ),
+                );
+                return;
+              }
               Navigator.pushNamed(
                 context,
                 AppRoutes.sellerProfile,
-                arguments: {'business_slug': slug},
+                arguments: {'business_slug': publicSlug, 'is_own': true},
               );
             },
           ),
@@ -826,9 +1103,136 @@ extension _BusinessWriteScreenUi3 on _BusinessWriteScreenState {
     );
   }
 
+  Widget _buildNextSetupStepBanner(
+    BuildContext context,
+    BusinessProfile profile,
+    RoadikThemeColors c,
+  ) {
+    final isDark = c.isDark;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final phase = profile.fields['setup_phase']?.toString().trim();
+    final canUploadDocs =
+        profile.fields['can_upload_verification_documents'] == true;
+    final accent = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+
+    return Container(
+      key: const ValueKey('business-next-setup-banner'),
+      padding: EdgeInsets.all(14.r),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: isDark ? 0.10 : 0.06),
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: accent.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.verified_user_outlined, color: accent, size: 18.sp),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Text(
+                  phase != null && phase.isNotEmpty
+                      ? phase
+                      : (isAr
+                            ? 'أكمل متطلبات النشر'
+                            : 'Complete publishing steps'),
+                  style: TextStyle(
+                    color: c.textPrimary,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 6.h),
+          Text(
+            canUploadDocs
+                ? (isAr
+                      ? 'ارفع مستندات التوثيق المطلوبة من تبويب «التوثيق» ليتم تفعيل زر نشر النشاط التجاري.'
+                      : 'Upload the required verification documents in the Verification tab to unlock publishing.')
+                : (isAr
+                      ? 'ملف النشاط قيد المراجعة وسيتم تفعيل النشر بعد الموافقة.'
+                      : 'Your profile is under review; publishing unlocks once approved.'),
+            style: TextStyle(
+              color: c.textSecondary,
+              fontSize: 11.5.sp,
+              height: 1.35,
+            ),
+          ),
+          if (canUploadDocs) ...[
+            SizedBox(height: 10.h),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const ValueKey('go-to-verification-tab'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: accent,
+                  side: BorderSide(color: accent.withValues(alpha: 0.5)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                ),
+                onPressed: () {
+                  _selectTab(2);
+                  _scrollToTop();
+                },
+                icon: const Icon(Icons.upload_file_rounded, size: 17),
+                label: Text(
+                  isAr ? 'الانتقال إلى التوثيق' : 'Go to Verification',
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  ({String? text, Color? color}) _verificationTabBadge() {
+    final fields = _state?.profile?.fields ?? const <String, dynamic>{};
+    final rawVerif = fields['verification'];
+    final verifMap = rawVerif is Map ? rawVerif : const {};
+    final status =
+        (_verification?.status.isNotEmpty == true
+            ? _verification!.status
+            : verifMap['status']?.toString()) ??
+        '';
+    final isVerified =
+        fields['verified'] == true ||
+        fields['is_verified'] == true ||
+        status == 'approved' ||
+        status == 'verified';
+    if (isVerified) return (text: null, color: null);
+
+    if (status == 'pending' || status == 'under_review') {
+      return (text: '•', color: const Color(0xFFF59E0B));
+    }
+
+    final progress = _verification?.progress.isNotEmpty == true
+        ? _verification!.progress
+        : (verifMap['progress'] is Map ? verifMap['progress'] as Map : const {});
+    final reqCount = int.tryParse('${progress['required_count'] ?? 0}') ?? 0;
+    final upCount = int.tryParse('${progress['uploaded_count'] ?? 0}') ?? 0;
+    final complete = progress['complete'] == true;
+    final needsDocs =
+        fields['can_upload_verification_documents'] == true ||
+        (!complete && reqCount > 0);
+    if (!needsDocs) return (text: null, color: null);
+
+    final badgeLabel = reqCount > 0 ? '$upCount/$reqCount' : '!';
+    return (text: badgeLabel, color: const Color(0xFFF59E0B));
+  }
+
   Widget _buildTabBar(BuildContext context, RoadikThemeColors c) {
     final isDark = c.isDark;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final verifBadge = _verificationTabBadge();
     return Container(
       padding: EdgeInsets.all(4.r),
       decoration: BoxDecoration(
@@ -843,7 +1247,7 @@ extension _BusinessWriteScreenUi3 on _BusinessWriteScreenState {
           _buildTabItem(
             context,
             index: 0,
-            label: isAr ? 'التفاصيل' : AppStringsCatalog08.businessDetails.tr(context),
+            label: isAr ? 'التفاصيل' : 'Details',
             icon: Icons.storefront_rounded,
             c: c,
           ),
@@ -851,7 +1255,7 @@ extension _BusinessWriteScreenUi3 on _BusinessWriteScreenState {
           _buildTabItem(
             context,
             index: 1,
-            label: AppStringsCatalog06.businessBranches.tr(context),
+            label: isAr ? 'الفروع' : 'Branches',
             icon: Icons.store_mall_directory_rounded,
             c: c,
           ),
@@ -859,9 +1263,11 @@ extension _BusinessWriteScreenUi3 on _BusinessWriteScreenState {
           _buildTabItem(
             context,
             index: 2,
-            label: AppStringsCatalog08.verification.tr(context),
+            label: isAr ? 'التوثيق' : 'Verification',
             icon: Icons.verified_user_rounded,
             c: c,
+            badgeText: verifBadge.text,
+            badgeColor: verifBadge.color,
           ),
         ],
       ),
@@ -1206,16 +1612,19 @@ extension _BusinessWriteScreenUi6 on _BusinessWriteScreenState {
 
     final isApproved = v.status == 'approved' || v.status == 'verified';
     final isPending = v.status == 'pending' || v.status == 'under_review';
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final requiredCount =
+        int.tryParse('${v.progress['required_count'] ?? 0}') ?? 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Verification Status Card
+        // Verification Status Card (compact layout: single-line title + top-end badge)
         Container(
-          padding: EdgeInsets.all(16.r),
+          padding: EdgeInsets.all(12.r),
           decoration: BoxDecoration(
             color: c.surface,
-            borderRadius: BorderRadius.circular(16.r),
+            borderRadius: BorderRadius.circular(14.r),
             border: Border.all(
               color: isApproved
                   ? const Color(0xFF10B981).withValues(alpha: 0.4)
@@ -1228,10 +1637,11 @@ extension _BusinessWriteScreenUi6 on _BusinessWriteScreenState {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
-                    width: 44.r,
-                    height: 44.r,
+                    width: 34.r,
+                    height: 34.r,
                     decoration: BoxDecoration(
                       color: isApproved
                           ? const Color(0xFF10B981).withValues(alpha: 0.15)
@@ -1242,7 +1652,7 @@ extension _BusinessWriteScreenUi6 on _BusinessWriteScreenState {
                                 : (isDark
                                       ? const Color(0xFF1F2430)
                                       : const Color(0xFFECEFF3))),
-                      borderRadius: BorderRadius.circular(12.r),
+                      borderRadius: BorderRadius.circular(10.r),
                     ),
                     child: Center(
                       child: Icon(
@@ -1256,42 +1666,30 @@ extension _BusinessWriteScreenUi6 on _BusinessWriteScreenState {
                             : (isPending
                                   ? const Color(0xFFF59E0B)
                                   : c.textSecondary),
-                        size: 22.sp,
+                        size: 18.sp,
                       ),
                     ),
                   ),
-                  SizedBox(width: 12.w),
+                  SizedBox(width: 10.w),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'حالة توثيق النشاط التجاري',
-                          style: TextStyle(
-                            color: c.textPrimary,
-                            fontSize: 14.5.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(height: 3.h),
-                        Text(
-                          isApproved
-                              ? 'نشاطك التجاري موثّق بالكامل ومؤهل لجميع المزايا.'
-                              : (isPending
-                                    ? 'المستندات قيد المراجعة من فريق روديك.'
-                                    : 'ارفع المستندات المطلوبة للحصول على شارة التوثيق.'),
-                          style: TextStyle(
-                            color: c.textSecondary,
-                            fontSize: 11.5.sp,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      isAr
+                          ? 'حالة توثيق النشاط التجاري'
+                          : 'Business Verification Status',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: c.textPrimary,
+                        fontSize: 13.5.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
+                  SizedBox(width: 8.w),
                   Container(
                     padding: EdgeInsets.symmetric(
-                      horizontal: 10.w,
-                      vertical: 4.h,
+                      horizontal: 8.w,
+                      vertical: 3.h,
                     ),
                     decoration: BoxDecoration(
                       color: isApproved
@@ -1309,40 +1707,99 @@ extension _BusinessWriteScreenUi6 on _BusinessWriteScreenState {
                     ),
                     child: Text(
                       isApproved
-                          ? 'موثّق'
-                          : (isPending ? 'قيد المراجعة' : 'غير موثّق'),
+                          ? (isAr ? 'موثّق' : 'Verified')
+                          : (isPending
+                                ? (isAr ? 'قيد المراجعة' : 'Under review')
+                                : (isAr ? 'غير موثّق' : 'Unverified')),
                       style: TextStyle(
                         color: isApproved
                             ? const Color(0xFF27D796)
                             : (isPending
                                   ? const Color(0xFFF59E0B)
                                   : c.textSecondary),
-                        fontSize: 11.sp,
+                        fontSize: 10.5.sp,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
                 ],
               ),
+              SizedBox(height: 6.h),
+              Text(
+                isApproved
+                    ? (isAr
+                          ? 'نشاطك التجاري موثّق بالكامل ومؤهل لجميع المزايا.'
+                          : 'Your business is verified and eligible for all features.')
+                    : (v.pendingReviewNotice ??
+                          (isPending
+                              ? (isAr
+                                    ? 'المستندات قيد المراجعة من فريق روديك.'
+                                    : 'Your documents are under review by the Roadik team.')
+                              : (isAr
+                                    ? 'ارفع المستندات المطلوبة للحصول على شارة التوثيق.'
+                                    : 'Upload the required documents to receive the verification badge.'))),
+                style: TextStyle(
+                  color: c.textSecondary,
+                  fontSize: 11.sp,
+                  height: 1.35,
+                ),
+              ),
             ],
           ),
         ),
-        SizedBox(height: 18.h),
+        SizedBox(height: 14.h),
 
         // Section Title
-        Text(
-          'المستندات المطلوبة للتوثيق',
-          style: TextStyle(
-            color: c.textPrimary,
-            fontSize: 14.sp,
-            fontWeight: FontWeight.bold,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                isAr ? 'المستندات المطلوبة للتوثيق' : 'Verification Documents',
+                style: TextStyle(
+                  color: c.textPrimary,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            if (requiredCount > 0)
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF1E2330)
+                      : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Text(
+                  isAr
+                      ? '${v.progress['uploaded_count'] ?? 0} من $requiredCount'
+                      : '${v.progress['uploaded_count'] ?? 0} / $requiredCount',
+                  style: TextStyle(
+                    color: c.textSecondary,
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+          ],
         ),
         SizedBox(height: 10.h),
 
-        // Documents List
+        // Documents List (policy-driven: cropped_image, image, pdf, image_or_pdf, multi-file)
         for (final doc in v.documents)
-          _buildDocumentCard(context, doc, c, v.canUpload),
+          BusinessVerificationDocumentCard(
+            document: doc,
+            canUpload: v.canUpload,
+            working: _working,
+            isBusy: _working && _busyDocumentSlug == doc.slug,
+            stagedImage: _stagedImages[doc.slug],
+            onUpload: () => _uploadDocument(doc),
+            onRecropStaged: () => _recropStagedDocument(doc),
+            onDiscardStaged: () => _discardStagedDocument(doc),
+            onConfirmStagedUpload: () => _confirmStagedDocumentUpload(doc),
+            onDeleteMedia: (file) => _deleteDocumentMedia(doc, file),
+          ),
 
         if (v.canSubmit) ...[
           SizedBox(height: 20.h),
@@ -1378,151 +1835,6 @@ extension _BusinessWriteScreenUi6 on _BusinessWriteScreenState {
 
 
 extension _BusinessWriteScreenUi7 on _BusinessWriteScreenState {
-  Widget _buildDocumentCard(
-    BuildContext context,
-    BusinessDocument doc,
-    RoadikThemeColors c,
-    bool canUpload,
-  ) {
-    final isDark = c.isDark;
-    final isApproved = doc.status == 'approved';
-    final isUploaded =
-        doc.status == 'uploaded' || doc.status == 'pending' || isApproved;
-
-    return Container(
-      margin: EdgeInsets.only(bottom: 12.h),
-      padding: EdgeInsets.all(14.r),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: isApproved
-              ? const Color(0xFF10B981).withValues(alpha: 0.3)
-              : (isUploaded
-                    ? const Color(0xFFF59E0B).withValues(alpha: 0.3)
-                    : c.border),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 38.r,
-                height: 38.r,
-                decoration: BoxDecoration(
-                  color:
-                      (isApproved
-                              ? const Color(0xFF10B981)
-                              : (isUploaded
-                                    ? const Color(0xFFF59E0B)
-                                    : Colors.grey))
-                          .withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10.r),
-                ),
-                child: Center(
-                  child: Icon(
-                    isApproved
-                        ? Icons.check_circle_rounded
-                        : (isUploaded
-                              ? Icons.description_rounded
-                              : Icons.upload_file_rounded),
-                    color: isApproved
-                        ? const Color(0xFF10B981)
-                        : (isUploaded
-                              ? const Color(0xFFF59E0B)
-                              : c.textSecondary),
-                    size: 20.sp,
-                  ),
-                ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      doc.label,
-                      style: TextStyle(
-                        color: c.textPrimary,
-                        fontSize: 13.5.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                decoration: BoxDecoration(
-                  color: isApproved
-                      ? (isDark
-                            ? const Color(0xFF0F2F24)
-                            : const Color(0xFFE6F4EA))
-                      : (doc.status == 'pending'
-                            ? (isDark
-                                  ? const Color(0xFF332A0D)
-                                  : const Color(0xFFFEF3C7))
-                            : (isDark
-                                  ? const Color(0xFF262C3A)
-                                  : const Color(0xFFEFF1F4))),
-                  borderRadius: BorderRadius.circular(6.r),
-                ),
-                child: Text(
-                  isApproved
-                      ? 'معتمد'
-                      : (doc.status == 'pending'
-                            ? 'قيد المراجعة'
-                            : (isUploaded ? 'مرفوع' : 'مطلوب الرفع')),
-                  style: TextStyle(
-                    color: isApproved
-                        ? const Color(0xFF27D796)
-                        : (doc.status == 'pending'
-                              ? const Color(0xFFF59E0B)
-                              : (isUploaded
-                                    ? const Color(0xFF29B6F6)
-                                    : c.textSecondary)),
-                    fontSize: 10.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (canUpload) ...[
-            SizedBox(height: 10.h),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 12.w,
-                    vertical: 6.h,
-                  ),
-                  side: BorderSide(
-                    color: isDark
-                        ? const Color(0xFF2E3547)
-                        : Colors.grey.shade300,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8.r),
-                  ),
-                ),
-                onPressed: _working ? null : () => _uploadDocument(doc),
-                icon: const Icon(Icons.upload_rounded, size: 14),
-                label: Text(
-                  isUploaded ? 'استبدال المستند' : 'رفع المستند',
-                  style: TextStyle(fontSize: 11.5.sp, color: c.textPrimary),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   Widget _buildVerificationShimmer(RoadikThemeColors c) {
     final baseColor = c.isDark
         ? const Color(0xFF141720)

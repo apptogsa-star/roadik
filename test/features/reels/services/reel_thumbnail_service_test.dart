@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:roadik/core/app_config/models/home_contract.dart';
 import 'package:roadik/features/reels/data/feed_contract.dart';
 import 'package:roadik/features/reels/services/reel_thumbnail_service.dart';
 
@@ -40,6 +41,7 @@ void main() {
   });
 
   tearDown(() async {
+    await ReelThumbnailService.instance.flushMetaForTesting();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(thumbChannel, null);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -124,6 +126,7 @@ void main() {
         });
 
     final service = ReelThumbnailService.instance;
+    await service.warmUp();
     final f0 = service.getThumbnailPath(
       cacheKey: 'k0',
       videoUrl: 'https://example.com/0.mp4',
@@ -252,6 +255,148 @@ void main() {
       );
       expect(res2?.remotePosterUrl, 'https://example.com/photo2.jpg');
       expect(feedCalls, 1);
+    },
+  );
+
+  test(
+    'persists cover metadata across restarts and hits synchronously on warmUp',
+    () async {
+      final service = ReelThumbnailService.instance;
+      service.seedFromFeedReels([
+        FeedReel.fromJson({
+          'slug': 'photo-persisted',
+          'caption': 'Photo',
+          'seller_name': 'Dealer',
+          'photos': ['https://example.com/persisted.webp'],
+          'seller_avatar': 'https://example.com/avatar.webp',
+        }),
+      ]);
+      await service.flushMetaForTesting();
+
+      service.resetForTesting();
+      expect(service.getCachedCoverSync('photo-persisted'), isNull);
+
+      await service.warmUp();
+      final hit = service.getCachedCoverSync('photo-persisted');
+      expect(hit?.remotePosterUrl, 'https://example.com/persisted.webp');
+      expect(hit?.businessLogoUrl, 'https://example.com/avatar.webp');
+    },
+  );
+
+  test(
+    'prefetchHomeReels uses one batch call and skips already-covered items',
+    () async {
+      var discoveryCalls = 0;
+      final extractedUrls = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(thumbChannel, (call) async {
+            final args = Map<String, dynamic>.from(call.arguments as Map);
+            final outPath = args['outputPath'] as String;
+            extractedUrls.add(args['videoUrl'] as String);
+            final f = File(outPath);
+            await f.parent.create(recursive: true);
+            await f.writeAsBytes([1, 2, 3, 4]);
+            return outPath;
+          });
+
+      final section = HomeSection.fromJson({
+        'id': 'latest-reels',
+        'type': 'reels_rail',
+        'title': 'أحدث الريلز',
+        'data': {
+          'items': [
+            {'slug': 'r1', 'thumbnail_url': ''},
+            {'slug': 'r2', 'thumbnail_url': ''},
+            {'slug': 'r3-has-poster', 'thumbnail_url': 'https://example.com/ok.webp'},
+          ],
+        },
+      });
+
+      Future<List<FeedReel>> fakeDiscovery(String locale) async {
+        discoveryCalls++;
+        return [
+          FeedReel.fromJson({
+            'slug': 'r1',
+            'caption': 'One',
+            'seller_name': 'A',
+            'video_url': 'https://example.com/r1.mp4',
+          }),
+          FeedReel.fromJson({
+            'slug': 'r2',
+            'caption': 'Two',
+            'seller_name': 'B',
+            'photos': ['https://example.com/r2.webp'],
+          }),
+        ];
+      }
+
+      final service = ReelThumbnailService.instance;
+      await service.prefetchHomeReels([section], discoveryLoader: fakeDiscovery);
+      await _waitUntil(() => service.getCachedPathSync('r1') != null);
+
+      expect(discoveryCalls, 1);
+      expect(extractedUrls, ['https://example.com/r1.mp4']);
+      expect(service.getCachedCoverSync('r2')?.remotePosterUrl, 'https://example.com/r2.webp');
+
+      // Second run finds everything already cached and makes ZERO network calls.
+      await service.prefetchHomeReels([section], discoveryLoader: fakeDiscovery);
+      expect(discoveryCalls, 1);
+    },
+  );
+
+  test(
+    'cancelPending keeps a shared queued job alive while another waiter remains',
+    () async {
+      final completers = <String, Completer<String?>>{};
+      final startedUrls = <String>[];
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(thumbChannel, (call) async {
+            final args = Map<String, dynamic>.from(call.arguments as Map);
+            final videoUrl = args['videoUrl'] as String;
+            final outPath = args['outputPath'] as String;
+            startedUrls.add(videoUrl);
+            final c = Completer<String?>();
+            completers[outPath] = c;
+            return c.future;
+          });
+
+      final service = ReelThumbnailService.instance;
+      final activeFutures = [
+        service.getThumbnailPath(cacheKey: 'a0', videoUrl: 'https://example.com/a0.mp4'),
+        service.getThumbnailPath(cacheKey: 'a1', videoUrl: 'https://example.com/a1.mp4'),
+        service.getThumbnailPath(cacheKey: 'a2', videoUrl: 'https://example.com/a2.mp4'),
+      ];
+      await _waitUntil(() => startedUrls.length == 3);
+
+      // Two sibling cards queue the same reel while all 3 active slots are busy.
+      final waiter1 = service.getThumbnailPath(
+        cacheKey: 'shared',
+        videoUrl: 'https://example.com/shared.mp4',
+      );
+      final waiter2 = service.getThumbnailPath(
+        cacheKey: 'shared',
+        videoUrl: 'https://example.com/shared.mp4',
+      );
+      await _waitUntil(() => service.isInFailureCooldown('shared') == false);
+
+      // First card scrolls off-screen and cancels; second card must still succeed!
+      service.cancelPending('shared');
+
+      for (final entry in List.of(completers.entries)) {
+        entry.value.complete(null);
+      }
+      await Future.wait(activeFutures);
+      await _waitUntil(() => startedUrls.contains('https://example.com/shared.mp4'));
+
+      final sharedEntry = completers.entries.last;
+      final f = File(sharedEntry.key);
+      await f.parent.create(recursive: true);
+      await f.writeAsBytes([7, 8, 9]);
+      sharedEntry.value.complete(sharedEntry.key);
+
+      expect(await waiter1, sharedEntry.key);
+      expect(await waiter2, sharedEntry.key);
     },
   );
 }

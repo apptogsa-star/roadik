@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:roadik/config/routes/app_routes.dart';
+import 'package:roadik/core/app_config/app_bootstrap_service.dart';
 import 'package:roadik/core/network/api_client.dart';
 import 'package:roadik/core/network/api_exception.dart';
 import 'package:roadik/core/network/api_response_parser.dart';
@@ -27,12 +29,16 @@ class LiveBillingScreen extends StatefulWidget {
     this.api,
     this.initialTab = LiveBillingTab.subscription,
     this.reelId,
+    this.initialPlanSlug,
     this.embedded = false,
+    this.onLaunchWebUrl,
   });
   final BillingApi? api;
   final LiveBillingTab initialTab;
   final String? reelId;
+  final String? initialPlanSlug;
   final bool embedded;
+  final Future<bool> Function(Uri uri)? onLaunchWebUrl;
 
   @override
   State<LiveBillingScreen> createState() => _LiveBillingScreenState();
@@ -42,16 +48,32 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
   late final BillingApi _api =
       widget.api ?? BillingApi(apiClient: sl<ApiClient>());
   late final BillingCheckoutFlow _flow = BillingCheckoutFlow(_api);
-  late LiveBillingTab _tab =
-      widget.initialTab == LiveBillingTab.reelBoost && widget.reelId == null
-      ? LiveBillingTab.plans
-      : widget.initialTab;
+  bool get _checkoutEnabled =>
+      AppBootstrapService.instance.isInAppBillingCheckoutEnabled;
+
+  late LiveBillingTab _tab = _resolveInitialTab();
+
+  LiveBillingTab _resolveInitialTab() {
+    if (!_checkoutEnabled &&
+        (widget.initialTab == LiveBillingTab.plans ||
+            widget.initialTab == LiveBillingTab.reelBoost)) {
+      return LiveBillingTab.subscription;
+    }
+    if (widget.initialTab == LiveBillingTab.reelBoost &&
+        widget.reelId == null) {
+      return _checkoutEnabled
+          ? LiveBillingTab.plans
+          : LiveBillingTab.subscription;
+    }
+    return widget.initialTab;
+  }
   BillingCatalog? _catalog;
   BillingSubscription? _subscription;
   BillingPaymentPage? _payments;
   BillingBoostOffers? _boostOffers;
   bool _loading = true;
   bool _working = false;
+  bool _handledInitialPlan = false;
   String? _error;
   String? _notice;
 
@@ -95,7 +117,10 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
         case LiveBillingTab.reelBoost:
           _boostOffers = await _api.getReelBoostPlans(widget.reelId!);
       }
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+        _maybeStartInitialPlanCheckout();
+      }
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -111,7 +136,7 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
       return ApiResponseParser.exceptionFromDio(error).message;
     }
     if (error is ApiException) {
-      final hint = (mounted && error.upgradeHint)
+      final hint = (mounted && error.upgradeHint && _checkoutEnabled)
           ? '\n${AppStringsCatalog07.viewPlans.tr(context)}'
           : '';
       return '${error.message}$hint';
@@ -126,7 +151,62 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
     return 'تعذر تحميل بيانات الفوترة';
   }
 
+  Future<void> _openWebBilling(Uri? webUri) async {
+    if (webUri == null) return;
+    if (widget.onLaunchWebUrl != null) {
+      await widget.onLaunchWebUrl!(webUri);
+      return;
+    }
+    try {
+      await launchUrl(webUri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
+  void _maybeStartInitialPlanCheckout() {
+    if (!_checkoutEnabled) return;
+    final targetSlug = widget.initialPlanSlug?.trim().toLowerCase();
+    final catalog = _catalog;
+    if (_handledInitialPlan ||
+        targetSlug == null ||
+        targetSlug.isEmpty ||
+        catalog == null ||
+        _tab != LiveBillingTab.plans) {
+      return;
+    }
+    _handledInitialPlan = true;
+    if (catalog.billing.isWebMode()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _openWebBilling(catalog.billing.payWebUri);
+      });
+      return;
+    }
+    if (!catalog.billing.isAppMode()) return;
+    for (final section in catalog.sections) {
+      for (final plan in section.plans) {
+        if (plan.slug.trim().toLowerCase() == targetSlug &&
+            plan.productType != 'listing_boost') {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _checkout(
+              () => _api.startPlanCheckout(
+                plan.slug,
+                billingEnabled: catalog.enabled,
+              ),
+              testMode: catalog.testMode,
+            );
+          });
+          return;
+        }
+      }
+    }
+  }
+
   void _select(LiveBillingTab tab) {
+    if (!_checkoutEnabled &&
+        (tab == LiveBillingTab.plans || tab == LiveBillingTab.reelBoost)) {
+      return;
+    }
     if (_tab == tab || _working) return;
     setState(() {
       _tab = tab;
@@ -139,7 +219,7 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
     Future<BillingCheckout> Function() start, {
     required bool testMode,
   }) async {
-    if (_working) return;
+    if (!_checkoutEnabled || _working) return;
     setState(() {
       _working = true;
       _notice = null;
@@ -196,6 +276,7 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
   }
 
   Future<void> _resumeManualPayment(BillingPayment payment) async {
+    if (!_checkoutEnabled) return;
     final paymentId = payment.id;
     if (paymentId == null || _working) return;
     final outcome = await Navigator.of(context).push<BillingCheckoutOutcome>(
@@ -302,7 +383,9 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: MainAppbar(
-        title: AppStringsCatalog07.plansTitle.tr(context),
+        title: _checkoutEnabled
+            ? AppStringsCatalog07.plansTitle.tr(context)
+            : AppStringsCatalog07.planAndLimits.tr(context),
         backBtn: !widget.embedded && Navigator.canPop(context),
         onBack: () {
           final nav = Navigator.of(context);
@@ -315,7 +398,9 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
       body: !AppPreferences().isLoggedIn && widget.api == null
           ? RoadikGuestPlaceholder(
               icon: Icons.credit_card_rounded,
-              title: AppStringsCatalog07.plansTitle.tr(context),
+              title: _checkoutEnabled
+                  ? AppStringsCatalog07.plansTitle.tr(context)
+                  : AppStringsCatalog07.planAndLimits.tr(context),
               message: AppStringsCatalog10.guestBillingNotice.tr(context),
               onLoggedIn: _load,
             )
@@ -331,15 +416,16 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                         LiveBillingTab.subscription,
                         AppStringsCatalog08.subscription.tr(context),
                       ),
-                      _tabButton(
-                        LiveBillingTab.plans,
-                        AppStringsCatalog08.plans.tr(context),
-                      ),
+                      if (_checkoutEnabled)
+                        _tabButton(
+                          LiveBillingTab.plans,
+                          AppStringsCatalog08.plans.tr(context),
+                        ),
                       _tabButton(
                         LiveBillingTab.payments,
                         AppStringsCatalog08.payments.tr(context),
                       ),
-                      if (widget.reelId != null)
+                      if (_checkoutEnabled && widget.reelId != null)
                         _tabButton(
                           LiveBillingTab.reelBoost,
                           AppStringsCatalog08.reelBoost.tr(context),
@@ -462,22 +548,69 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
     if (!catalog.enabled) {
       return _EmptyBilling(AppStringsCatalog08.billingUnavailable.tr(context));
     }
-    if (catalog.sections.isEmpty ||
-        catalog.sections.every((section) => section.plans.isEmpty)) {
-      return _EmptyBilling(AppStringsCatalog08.noPlansAvailable.tr(context));
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final headline = (catalog.accountContext['headline'] ?? '')
+        .toString()
+        .trim();
+    final subline = (catalog.accountContext['subline'] ?? '').toString().trim();
+    final accountLabel = (catalog.accountContext['account_label'] ?? '')
+        .toString()
+        .trim();
+    final hasAnyPlans =
+        catalog.sections.isNotEmpty &&
+        catalog.sections.any((section) => section.plans.isNotEmpty);
+    if (!hasAnyPlans) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (headline.isNotEmpty || subline.isNotEmpty)
+            _plansContextCard(
+              headline: headline.isNotEmpty
+                  ? headline
+                  : (catalog.isCommercial
+                        ? AppStringsCatalog08.plansForBusiness
+                        : AppStringsCatalog08.plansForAccount)
+                      .tr(context),
+              subline: subline,
+              accountLabel: accountLabel,
+            ),
+          _EmptyBilling(
+            isAr
+                ? 'لا توجد باقات ترقية متاحة حالياً لنوع نشاطك التجاري. يمكنك متابعة تفاصيل باقتك الحالية من تبويب الاشتراك.'
+                : 'No upgrade plans are currently listed for your business type. You can review your active plan from the Subscription tab.',
+            title: AppStringsCatalog08.noPlansAvailable.tr(context),
+            icon: Icons.workspace_premium_outlined,
+            actionLabel: isAr ? 'عرض الاشتراك الحالي' : 'View Current Subscription',
+            onAction: () => _select(LiveBillingTab.subscription),
+          ),
+        ],
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          (catalog.isCommercial
-                  ? AppStringsCatalog08.plansForBusiness
-                  : AppStringsCatalog08.plansForAccount)
-              .tr(context),
+          headline.isNotEmpty
+              ? headline
+              : (catalog.isCommercial
+                    ? AppStringsCatalog08.plansForBusiness
+                    : AppStringsCatalog08.plansForAccount)
+                  .tr(context),
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
             color: AppColors.of(context).textPrimary,
           ),
         ),
+        if (subline.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            subline,
+            style: TextStyle(
+              color: AppColors.of(context).textSecondary,
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         for (final section in catalog.sections) ...[
           if (section.plans.isNotEmpty) ...[
@@ -498,15 +631,22 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                 current:
                     plan.id != null &&
                     plan.id == catalog.currentSubscriptionPlanId,
+                isWebMode: catalog.billing.isWebMode(),
                 onBuy: plan.productType == 'listing_boost'
                     ? null
-                    : () => _checkout(
+                    : catalog.billing.isWebMode()
+                    ? (catalog.billing.payWebUri == null
+                          ? null
+                          : () => _openWebBilling(catalog.billing.payWebUri))
+                    : catalog.billing.isAppMode()
+                    ? () => _checkout(
                         () => _api.startPlanCheckout(
                           plan.slug,
                           billingEnabled: catalog.enabled,
                         ),
                         testMode: catalog.testMode,
-                      ),
+                      )
+                    : null,
               ),
             const SizedBox(height: 18),
           ],
@@ -523,10 +663,12 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
   Widget _planCard(
     BillingPlan plan, {
     required bool current,
+    bool isWebMode = false,
     VoidCallback? onBuy,
   }) {
     final c = AppColors.of(context);
     final isDark = c.isDark;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final activeCol = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -657,6 +799,8 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                   child: Text(
                     _working
                         ? AppStringsCatalog08.startingCheckout.tr(context)
+                        : isWebMode
+                        ? (isAr ? 'أكمل من الموقع' : 'Complete on website')
                         : AppStringsCatalog08.choosePlan.tr(context),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
@@ -681,13 +825,19 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
 
     if (subscription == null) {
       return _EmptyBilling(
-        isAr
-            ? 'لا توجد بيانات اشتراك نشطة لحسابك حالياً. يمكنك استعراض الخطط واختيار الباقة المناسبة.'
-            : 'No active subscription found for your account. You can view and choose from available plans.',
+        _checkoutEnabled
+            ? (isAr
+                  ? 'لا توجد بيانات اشتراك نشطة لحسابك حالياً. يمكنك استعراض الخطط واختيار الباقة المناسبة.'
+                  : 'No active subscription found for your account. You can view and choose from available plans.')
+            : (isAr
+                  ? 'لا توجد بيانات اشتراك نشطة لحسابك حالياً.'
+                  : 'No active subscription found for your account.'),
         title: isAr ? 'لا يوجد اشتراك نشط' : 'No Active Subscription',
         icon: Icons.card_membership_rounded,
-        actionLabel: isAr ? 'عرض الخطط المتاحة' : 'View Available Plans',
-        onAction: () => _select(LiveBillingTab.plans),
+        actionLabel: _checkoutEnabled
+            ? (isAr ? 'عرض الخطط المتاحة' : 'View Available Plans')
+            : null,
+        onAction: _checkoutEnabled ? () => _select(LiveBillingTab.plans) : null,
       );
     }
 
@@ -1202,27 +1352,29 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
   Widget _buildBottomActions(bool isAr) {
     return Column(
       children: [
-        SizedBox(
-          width: double.infinity,
-          height: 46,
-          child: ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.roadikRed,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+        if (_checkoutEnabled) ...[
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.roadikRed,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                elevation: 0,
               ),
-              elevation: 0,
+              icon: const Icon(Icons.star_rounded, size: 20),
+              label: Text(
+                isAr ? 'عرض الخطط' : 'View Plans',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+              ),
+              onPressed: () => _select(LiveBillingTab.plans),
             ),
-            icon: const Icon(Icons.star_rounded, size: 20),
-            label: Text(
-              isAr ? 'عرض الخطط' : 'View Plans',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-            ),
-            onPressed: () => _select(LiveBillingTab.plans),
           ),
-        ),
-        SizedBox(height: 10),
+          SizedBox(height: 10),
+        ],
         SizedBox(
           width: double.infinity,
           height: 44,
@@ -1380,7 +1532,9 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
                     ],
                   ),
                 ],
-                if (payment.canResumeManualPay) ...[
+                if (_checkoutEnabled &&
+                    !AppBootstrapService.instance.isWebBillingMode &&
+                    payment.canResumeManualPay) ...[
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
@@ -1488,34 +1642,206 @@ class _LiveBillingScreenState extends State<LiveBillingScreen> {
 
   // ─── Merged from live_billing_boost.part.dart ───
 
+  Widget _plansContextCard({
+    required String headline,
+    required String subline,
+    required String accountLabel,
+  }) {
+    final c = AppColors.of(context);
+    final accent = c.isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: c.isDark ? const Color(0xFF141720) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: c.isDark ? const Color(0xFF262C3A) : const Color(0xFFE5E7EB),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (accountLabel.isNotEmpty) ...[
+            Row(
+              children: [
+                Icon(Icons.storefront_outlined, size: 15, color: accent),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    accountLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: accent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+          Text(
+            headline,
+            style: TextStyle(
+              color: c.textPrimary,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          if (subline.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              subline,
+              style: TextStyle(
+                color: c.textSecondary,
+                fontSize: 13,
+                height: 1.45,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _boostHeaderCard(BillingBoostOffers offers) {
+    final c = AppColors.of(context);
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final accent = c.isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+    final reelTitle = (offers.reel['title'] ?? '').toString().trim();
+    final remaining = offers.slots['remaining'];
+    final maxSlots = offers.slots['max'];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: c.isDark ? const Color(0xFF141720) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: c.isDark ? const Color(0xFF262C3A) : const Color(0xFFE5E7EB),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.rocket_launch_outlined, size: 18, color: accent),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  reelTitle.isNotEmpty
+                      ? reelTitle
+                      : (isAr ? 'تعزيز الإعلان' : 'Boost Listing'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: c.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            isAr
+                ? 'ظهور إعلاني إضافي لهذا الإعلان فقط في البحث والاستكشاف.'
+                : 'Extra ad visibility for this listing only in search and explore.',
+            style: TextStyle(
+              color: c.textSecondary,
+              fontSize: 13,
+              height: 1.45,
+            ),
+          ),
+          if (remaining != null && maxSlots != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: c.isDark
+                    ? const Color(0xFF1E2330)
+                    : const Color(0xFFF3F4F6),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                isAr
+                    ? 'فتحات التعزيز المتاحة: $remaining من $maxSlots'
+                    : 'Available boost slots: $remaining of $maxSlots',
+                style: TextStyle(
+                  color: c.textPrimary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _boostView() {
     final offers = _boostOffers;
     if (offers == null) return const SizedBox.shrink();
     if (!offers.enabled) {
       return _EmptyBilling(AppStringsCatalog08.billingUnavailable.tr(context));
     }
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final canBuy = offers.canPurchase && offers.slots['at_limit'] != true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!offers.canPurchase || offers.slots['at_limit'] == true)
+        _boostHeaderCard(offers),
+        if (!canBuy)
           _detailCard(AppStringsCatalog08.boostUnavailable.tr(context), [
             if (offers.message.isNotEmpty) offers.message,
             if (offers.slots['at_limit'] == true)
               AppStringsCatalog08.boostSlotsFull.tr(context),
           ]),
-        if (offers.canPurchase && offers.slots['at_limit'] != true) ...[
+        if (canBuy && offers.plans.isEmpty)
+          _EmptyBilling(
+            isAr
+                ? 'لا توجد باقات تعزيز متاحة لكل إعلان لنوع نشاطك التجاري حالياً. لا يزال بإمكانك تشغيل حملات على مستوى الحساب من الخطط والأسعار.'
+                : 'No per-listing boost packages are currently available for your business type. You can still run account-level campaigns from Plans & Pricing.',
+            title: isAr
+                ? 'لا توجد باقات تعزيز لهذا الإعلان'
+                : 'No boost plans for this listing',
+            icon: Icons.rocket_launch_outlined,
+            actionLabel: isAr ? 'عرض الخطط والأسعار' : 'View Plans & Pricing',
+            onAction: () => _select(LiveBillingTab.plans),
+          ),
+        if (canBuy && offers.plans.isNotEmpty) ...[
           for (final plan in offers.plans)
             _planCard(
               plan,
               current: false,
-              onBuy: () => _checkout(
-                () => _api.startReelBoostCheckout(
-                  widget.reelId!,
-                  plan.slug,
-                  offers: offers,
-                ),
-                testMode: offers.testMode,
-              ),
+              isWebMode: offers.billing.isWebMode(),
+              onBuy: offers.billing.isWebMode()
+                  ? (offers.billing.payWebUri == null
+                        ? null
+                        : () => _openWebBilling(offers.billing.payWebUri))
+                  : offers.billing.isAppMode()
+                  ? () => _checkout(
+                      () => _api.startReelBoostCheckout(
+                        widget.reelId!,
+                        plan.slug,
+                        offers: offers,
+                      ),
+                      testMode: offers.testMode,
+                    )
+                  : null,
             ),
         ],
       ],

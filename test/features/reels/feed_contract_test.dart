@@ -103,4 +103,55 @@ void main() {
       'cycle': 2,
     });
   });
+
+  test(
+    'video reel without thumbnail or photos leaves posterUrl empty instead of seller_avatar',
+    () {
+      final reel = FeedReel.fromJson({
+        'id': 11,
+        'slug': 'video-without-cover',
+        'caption': 'Toyota Corolla 2019',
+        'video_url': 'https://www.goroadik.com/reels/video-without-cover/stream',
+        'photos': <dynamic>[],
+        'thumbnail_url': null,
+        'poster_url': null,
+        'cover_url': null,
+        'seller_avatar': 'https://www.goroadik.com/storage/logo.webp',
+      });
+
+      expect(reel.posterUrl, isEmpty);
+      expect(
+        reel.videoUrl,
+        'https://www.goroadik.com/reels/video-without-cover/stream',
+      );
+    },
+  );
+
+  test(
+    'reel posterUrl resolves from photos, thumbnail_url, poster_url, or cover_url when present',
+    () {
+      final fromPhoto = FeedReel.fromJson({
+        'id': 12,
+        'slug': 'photo-reel',
+        'photos': ['https://www.goroadik.com/storage/car-1.webp'],
+        'seller_avatar': 'https://www.goroadik.com/storage/logo.webp',
+      });
+      final fromCover = FeedReel.fromJson({
+        'id': 13,
+        'slug': 'cover-reel',
+        'video_url': 'https://www.goroadik.com/reels/cover-reel/stream',
+        'cover_url': 'https://www.goroadik.com/storage/custom-cover.webp',
+        'seller_avatar': 'https://www.goroadik.com/storage/logo.webp',
+      });
+
+      expect(
+        fromPhoto.posterUrl,
+        'https://www.goroadik.com/storage/car-1.webp',
+      );
+      expect(
+        fromCover.posterUrl,
+        'https://www.goroadik.com/storage/custom-cover.webp',
+      );
+    },
+  );
 }

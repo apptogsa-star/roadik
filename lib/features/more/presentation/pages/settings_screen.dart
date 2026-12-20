@@ -4,8 +4,10 @@ import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/localization/localization_cubit.dart';
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/theme/theme_cubit.dart';
+import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/widgets/main_appbar.dart';
+import 'package:roadik/features/auth/presentation/widgets/account_session_actions.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -165,6 +167,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
               );
             },
           ),
+          if (AccountSessionActions.canDeleteCurrentAccount()) ...[
+            const SizedBox(height: 20),
+            const Divider(indent: 16, endIndent: 16),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                currentLang == 'ar' ? 'الحساب' : 'Account',
+                style: context.text.titleMedium,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: ListTile(
+                key: const ValueKey('settings-delete-account-tile'),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(
+                    color: AppColors.roadikRed.withValues(alpha: 0.35),
+                  ),
+                ),
+                leading: const Icon(
+                  Icons.delete_forever_outlined,
+                  color: AppColors.roadikRed,
+                ),
+                title: Text(
+                  AppStringsCatalog02.deleteAccount.tr(context),
+                  style: context.text.bodyLarge?.copyWith(
+                    color: AppColors.roadikRed,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.roadikRed,
+                ),
+                onTap: () =>
+                    AccountSessionActions.openDeleteAccountScreen(context),
+              ),
+            ),
+          ],
         ],
       ),
     );

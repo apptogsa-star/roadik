@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/media_url_resolver.dart';
 import 'package:roadik/features/chat/data/seller_api.dart';
+import 'package:roadik/features/reels/data/feed_contract.dart';
 import 'package:roadik/features/reels/presentation/pages/reels_screen.dart';
 
 class LiveSellerProfileBody extends StatelessWidget {
@@ -17,6 +20,8 @@ class LiveSellerProfileBody extends StatelessWidget {
     required this.onRefresh,
     required this.onChat,
     required this.onPhone,
+    this.topBanner,
+    this.isOwnProfile = false,
     super.key,
   });
 
@@ -30,6 +35,8 @@ class LiveSellerProfileBody extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final VoidCallback onChat;
   final VoidCallback? onPhone;
+  final Widget? topBanner;
+  final bool isOwnProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -58,14 +65,23 @@ class LiveSellerProfileBody extends StatelessWidget {
 
     final category = currentSeller.category ?? fallbackCategory;
     final city = currentSeller.city ?? fallbackCity;
+    final resolvedAvatar = MediaUrlResolver.resolve(currentSeller.avatarUrl);
+    final resolvedCover = MediaUrlResolver.resolve(currentSeller.coverUrl);
+    final colors = AppColors.of(context);
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
         padding: EdgeInsets.only(bottom: 24.h),
         children: [
-          if (currentSeller.coverUrl != null)
+          if (topBanner != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+              child: topBanner!,
+            ),
+          if (resolvedCover != null)
             Image.network(
-              currentSeller.coverUrl!,
+              resolvedCover,
               height: 150.h,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => SizedBox(height: 80.h),
@@ -78,77 +94,115 @@ class LiveSellerProfileBody extends StatelessWidget {
                 Center(
                   child: CircleAvatar(
                     radius: 38.r,
-                    backgroundColor: const Color(0xFF1B1E26),
-                    backgroundImage: currentSeller.avatarUrl == null
+                    backgroundColor: colors.isDark
+                        ? const Color(0xFF1B1E26)
+                        : const Color(0xFFEFF1F4),
+                    backgroundImage: resolvedAvatar == null
                         ? null
-                        : NetworkImage(currentSeller.avatarUrl!),
-                    child: currentSeller.avatarUrl == null
+                        : NetworkImage(resolvedAvatar),
+                    child: resolvedAvatar == null
                         ? Icon(
                             Icons.person_outline_rounded,
                             size: 38.r,
-                            color: const Color(0xFFF5C518),
+                            color: colors.isDark
+                                ? AppColors.roadikYellow
+                                : AppColors.roadikRed,
                           )
                         : null,
                   ),
                 ),
-                SizedBox(height: 16.h),
+                SizedBox(height: 14.h),
                 Text(
                   displayName,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 20.sp,
+                    color: colors.textPrimary,
+                    fontSize: 19.sp,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 if (category?.trim().isNotEmpty == true) ...[
-                  SizedBox(height: 8.h),
+                  SizedBox(height: 6.h),
                   Text(
                     category!,
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white70, fontSize: 13.sp),
+                    style: TextStyle(
+                      color: colors.textSecondary,
+                      fontSize: 13.sp,
+                    ),
                   ),
                 ],
                 if (city?.trim().isNotEmpty == true) ...[
-                  SizedBox(height: 6.h),
+                  SizedBox(height: 4.h),
                   Text(
                     city!,
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white54, fontSize: 12.sp),
+                    style: TextStyle(
+                      color: colors.textSecondary,
+                      fontSize: 12.sp,
+                    ),
                   ),
                 ],
-                SizedBox(height: 26.h),
-                ElevatedButton.icon(
-                  key: const ValueKey('live-seller-chat'),
-                  onPressed: onChat,
-                  icon: const Icon(Icons.chat_bubble_outline_rounded),
-                  label: Text(AppStringsCatalog07.message.tr(context)),
-                ),
-                if (onPhone != null) ...[
-                  SizedBox(height: 10.h),
-                  OutlinedButton.icon(
-                    key: const ValueKey('live-seller-phone'),
-                    onPressed: onPhone,
-                    icon: const Icon(Icons.call_outlined),
-                    label: Text(AppStringsCatalog01.callAction.tr(context)),
+                if (!isOwnProfile) ...[
+                  SizedBox(height: 22.h),
+                  ElevatedButton.icon(
+                    key: const ValueKey('live-seller-chat'),
+                    onPressed: onChat,
+                    icon: const Icon(Icons.chat_bubble_outline_rounded),
+                    label: Text(AppStringsCatalog07.message.tr(context)),
                   ),
+                  if (onPhone != null) ...[
+                    SizedBox(height: 10.h),
+                    OutlinedButton.icon(
+                      key: const ValueKey('live-seller-phone'),
+                      onPressed: onPhone,
+                      icon: const Icon(Icons.call_outlined),
+                      label: Text(AppStringsCatalog01.callAction.tr(context)),
+                    ),
+                  ],
                 ],
-                SizedBox(height: 24.h),
+                SizedBox(height: 22.h),
                 Text(
                   AppStringsCatalog09.carReelsAndVideos.tr(context),
                   style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17.sp,
+                    color: colors.textPrimary,
+                    fontSize: 16.sp,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
+                if (currentSeller.reels.isEmpty) ...[
+                  SizedBox(height: 14.h),
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14.w,
+                      vertical: 18.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.isDark
+                          ? const Color(0xFF141720)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(color: colors.border),
+                    ),
+                    child: Text(
+                      isAr
+                          ? 'لا توجد ريلات منشورة حاليًا'
+                          : 'No published reels yet',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: colors.textSecondary,
+                        fontSize: 12.5.sp,
+                      ),
+                    ),
+                  ),
+                ],
                 for (final reel in currentSeller.reels)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: reel.posterUrl.isEmpty
-                        ? const Icon(
+                        ? Icon(
                             Icons.movie_outlined,
-                            color: Colors.white70,
+                            color: colors.textSecondary,
                           )
                         : Image.network(
                             reel.posterUrl,
@@ -162,12 +216,18 @@ class LiveSellerProfileBody extends StatelessWidget {
                       reel.caption,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white),
+                      style: TextStyle(color: colors.textPrimary),
                     ),
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => ReelsScreen(initialReelSlug: reel.slug),
+                        builder: (_) => ReelsScreen(
+                          initialReelSlug: reel.slug,
+                          initialFilters: FeedQuery(
+                            seller: currentSeller.publicId,
+                          ),
+                          scopeTitle: displayName,
+                        ),
                       ),
                     ),
                   ),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/app_config/models/app_language.dart';
 import 'package:roadik/core/app_config/models/app_settings.dart';
@@ -17,6 +18,71 @@ class AppBootstrapService {
   static const String _cachedLanguagesKey = 'cached_app_languages';
   static const String _cachedHomeKey = 'cached_home_payload';
 
+  /// Feature flag key returned by `GET /api/v1/home` inside
+  /// `data.feature_flags.in_app_billing_checkout` (or `data.in_app_billing_checkout`).
+  static const String inAppBillingCheckoutFlagKey = 'in_app_billing_checkout';
+
+  /// Compile-time fallback (`false` by default for Play Store / App Store safety).
+  static const bool defaultInAppBillingCheckoutEnabled = bool.fromEnvironment(
+    'ENABLE_IN_APP_BILLING_CHECKOUT',
+    defaultValue: false,
+  );
+
+  /// Optional test override (keep `null` in production).
+  bool? billingCheckoutEnabledOverride;
+
+  /// Latest server billing configuration synced from `/api/v1/home` or any
+  /// `/api/v1/billing/*` response. Never hardcoded; refreshed from API.
+  BillingPlatformConfig? _liveBillingConfig;
+
+  void syncBillingConfig(BillingPlatformConfig? config) {
+    if (config != null) {
+      _liveBillingConfig = config;
+    }
+  }
+
+  void clearLiveBillingConfig() {
+    _liveBillingConfig = null;
+  }
+
+  /// Active billing configuration preferring the latest `/billing/*` response,
+  /// then `homePayload.billing`.
+  BillingPlatformConfig? get activeBillingConfig =>
+      _liveBillingConfig ?? homePayload?.billing;
+
+  /// Active platform payment mode (`'app'` when `enabled && pay_in_app_*`, else `'none'`).
+  String get billingPayMode => isAppBillingMode ? 'app' : 'none';
+
+  /// `true` when the active platform must complete purchases on the web URL
+  /// instead of calling mobile checkout/manual APIs.
+  bool get isWebBillingMode => activeBillingConfig?.isWebMode() ?? false;
+
+  /// `true` when the active platform should run native in-app manual/hosted checkout.
+  bool get isAppBillingMode => activeBillingConfig?.isAppMode() ?? false;
+
+  Uri? get billingPayWebUri => activeBillingConfig?.payWebUri;
+
+  /// Controls visibility & access to plan purchasing, reel boost checkout,
+  /// and upgrade purchase CTAs.
+  bool get isInAppBillingCheckoutEnabled {
+    if (billingCheckoutEnabledOverride != null) {
+      return billingCheckoutEnabledOverride!;
+    }
+    final live = activeBillingConfig;
+    if (live != null) {
+      return live.isCheckoutVisible();
+    }
+    final fromHome = homePayload?.inAppBillingCheckoutEnabled;
+    if (fromHome != null) return fromHome;
+    if (settings.featureFlags.containsKey(inAppBillingCheckoutFlagKey)) {
+      return settings.featureFlags[inAppBillingCheckoutFlagKey] ?? false;
+    }
+    if (settings.featureFlags.containsKey('billing_checkout_enabled')) {
+      return settings.featureFlags['billing_checkout_enabled'] ?? false;
+    }
+    return defaultInAppBillingCheckoutEnabled;
+  }
+
   AppSettings settings = const AppSettings(
     appName: 'Roadik',
     allowGuest: true,
@@ -28,6 +94,28 @@ class AppBootstrapService {
   );
   List<AppLanguage> languages = const [];
   HomePayload? homePayload;
+  AppUpdateConfig? _settingsAppUpdate;
+
+  /// Reactive notifier updated whenever cached or live `app_update` config changes.
+  final ValueNotifier<AppUpdateConfig?> appUpdateNotifier =
+      ValueNotifier<AppUpdateConfig?>(null);
+
+  /// Active update config preferring `GET /api/v1/home`, then `GET /api/v1/settings`.
+  AppUpdateConfig? get activeAppUpdateConfig =>
+      homePayload?.appUpdate ?? _settingsAppUpdate;
+
+  void _syncAppUpdateNotifier() {
+    appUpdateNotifier.value = activeAppUpdateConfig;
+  }
+
+  static AppUpdateConfig? _extractAppUpdate(Map<String, dynamic> response) {
+    final data = response['data'];
+    if (data is Map) {
+      return AppUpdateConfig.tryFromJson(data['app_update']);
+    }
+    return AppUpdateConfig.tryFromJson(response['app_update']);
+  }
+
   bool _remoteRefreshStarted = false;
   bool _deferredRefreshPending = false;
 
@@ -81,9 +169,9 @@ class AppBootstrapService {
 
     if (cachedSettings != null && cachedSettings.isNotEmpty) {
       try {
-        settings = AppSettings.fromJson(
-          jsonDecode(cachedSettings) as Map<String, dynamic>,
-        );
+        final decoded = jsonDecode(cachedSettings) as Map<String, dynamic>;
+        settings = AppSettings.fromJson(decoded);
+        _settingsAppUpdate = _extractAppUpdate(decoded);
       } catch (_) {}
     }
 
@@ -109,6 +197,8 @@ class AppBootstrapService {
         );
       } catch (_) {}
     }
+
+    _syncAppUpdateNotifier();
   }
 
   Future<void> _refreshFromApi() async {
@@ -158,13 +248,17 @@ class AppBootstrapService {
 
       if (settingsResponse is Map<String, dynamic>) {
         settings = AppSettings.fromJson(settingsResponse);
+        _settingsAppUpdate = _extractAppUpdate(settingsResponse);
         await prefs.setString(_cachedSettingsKey, jsonEncode(settingsResponse));
       }
 
       if (homeResponse is Map<String, dynamic>) {
         homePayload = HomePayload.fromJson(homeResponse);
+        syncBillingConfig(homePayload?.billing);
         await prefs.setString(_cachedHomeKey, jsonEncode(homeResponse));
       }
+
+      _syncAppUpdateNotifier();
     } catch (_) {
       // Keep cached values if refresh fails.
     }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -44,16 +45,24 @@ class RoadikDrawerNavigation extends StatelessWidget {
             isDark: isDark,
             isRtl: isRtl,
             onTap: () {
-              Navigator.pop(context);
-              if (AppPreferences().isLoggedIn) {
-                Navigator.push(
-                  context,
+              final prefs = AppPreferences();
+              if (kDebugMode) {
+                debugPrint(
+                  '[TAP DASHBOARD - DRAWER] isLoggedIn=${prefs.isLoggedIn} '
+                  'role=${prefs.role} hasBusinessProfile=${prefs.hasBusinessProfile} '
+                  'isProvider=${prefs.isProvider}',
+                );
+              }
+              final nav = Navigator.of(context);
+              nav.pop();
+              if (prefs.isLoggedIn) {
+                nav.push(
                   MaterialPageRoute(
                     builder: (_) => const MerchantMainShell(initialIndex: 0),
                   ),
                 );
               } else {
-                Navigator.pushNamed(context, AppRoutes.login);
+                nav.pushNamed(AppRoutes.login);
               }
             },
           ),
@@ -66,9 +75,9 @@ class RoadikDrawerNavigation extends StatelessWidget {
             isDark: isDark,
             isRtl: isRtl,
             onTap: () {
-              Navigator.pop(context);
-              Navigator.pushAndRemoveUntil(
-                context,
+              final nav = Navigator.of(context);
+              nav.pop();
+              nav.pushAndRemoveUntil(
                 MaterialPageRoute(
                   builder: (_) => const MainScreen(
                     initialIndex: 1,
@@ -94,8 +103,9 @@ class RoadikDrawerNavigation extends StatelessWidget {
             isDark: isDark,
             isRtl: isRtl,
             onTap: () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, AppRoutes.ourPartners);
+              final nav = Navigator.of(context);
+              nav.pop();
+              nav.pushNamed(AppRoutes.ourPartners);
             },
           ),
           RoadikDrawerItem(
@@ -106,8 +116,9 @@ class RoadikDrawerNavigation extends StatelessWidget {
             isDark: isDark,
             isRtl: isRtl,
             onTap: () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, AppRoutes.aboutUs);
+              final nav = Navigator.of(context);
+              nav.pop();
+              nav.pushNamed(AppRoutes.aboutUs);
             },
           ),
           RoadikDrawerItem(
@@ -118,8 +129,9 @@ class RoadikDrawerNavigation extends StatelessWidget {
             isDark: isDark,
             isRtl: isRtl,
             onTap: () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, AppRoutes.supportCenter);
+              final nav = Navigator.of(context);
+              nav.pop();
+              nav.pushNamed(AppRoutes.supportCenter);
             },
           ),
           RoadikDrawerItem(
@@ -130,8 +142,9 @@ class RoadikDrawerNavigation extends StatelessWidget {
             isDark: isDark,
             isRtl: isRtl,
             onTap: () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, AppRoutes.contactUs);
+              final nav = Navigator.of(context);
+              nav.pop();
+              nav.pushNamed(AppRoutes.contactUs);
             },
           ),
           RoadikDrawerItem(
@@ -142,8 +155,9 @@ class RoadikDrawerNavigation extends StatelessWidget {
             isDark: isDark,
             isRtl: isRtl,
             onTap: () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, AppRoutes.privacyPolicy);
+              final nav = Navigator.of(context);
+              nav.pop();
+              nav.pushNamed(AppRoutes.privacyPolicy);
             },
           ),
 

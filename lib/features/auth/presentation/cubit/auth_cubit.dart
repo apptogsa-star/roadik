@@ -7,6 +7,7 @@ import '../../../../config/shared_preference/shared_preference.dart';
 import '../../../../core/app_config/app_bootstrap_service.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/utils/app_strings.dart';
+import '../../../../core/utils/media_url_resolver.dart';
 import '../../../../core/network/fcm_service.dart';
 import '../../../chat/presentation/chat_badge_coordinator.dart';
 import '../../../notifications/presentation/notification_badge_coordinator.dart';
@@ -141,17 +142,26 @@ class AuthCubit extends Cubit<AuthState> {
         return true;
       },
       (user) async {
+        final effectiveImage =
+            MediaUrlResolver.resolve(user.image) ??
+            (MediaUrlResolver.isGoogleAvatarUrl(preferences.image)
+                ? preferences.image!.trim()
+                : null);
+        final effectiveUser = effectiveImage != user.image
+            ? user.copyWith(image: effectiveImage)
+            : user;
         await preferences.saveUserData(
-          name: user.name,
-          email: user.email,
-          phone: user.phone,
-          role: user.role.toLowerCase(),
-          image: user.image,
-          token: user.token,
+          name: effectiveUser.name,
+          email: effectiveUser.email,
+          phone: effectiveUser.phone,
+          role: effectiveUser.role.toLowerCase(),
+          image: effectiveUser.image,
+          token: effectiveUser.token,
+          hasBusinessProfile: effectiveUser.hasBusinessProfile,
         );
         await preferences.setLoggedIn(true);
         await preferences.setGuestMode(false);
-        emit(Authenticated(user));
+        emit(Authenticated(effectiveUser));
         unawaited(fcmService.onSessionRestored());
         return true;
       },
@@ -164,8 +174,17 @@ class AuthCubit extends Cubit<AuthState> {
     if (AppPreferences().token?.isNotEmpty != true) return;
     final result = await authRepository.getCurrentUser();
     await result.fold<Future<void>>((_) async {}, (user) async {
-      final refreshed = user.copyWith(token: AppPreferences().token);
-      await AppPreferences().saveUserData(
+      final prefs = AppPreferences();
+      final effectiveImage =
+          MediaUrlResolver.resolve(user.image) ??
+          (MediaUrlResolver.isGoogleAvatarUrl(prefs.image)
+              ? prefs.image!.trim()
+              : null);
+      final refreshed = user.copyWith(
+        token: prefs.token,
+        image: effectiveImage,
+      );
+      await prefs.saveUserData(
         name: refreshed.name,
         email: refreshed.email,
         phone: refreshed.phone,
@@ -183,6 +202,28 @@ class AuthCubit extends Cubit<AuthState> {
   /// Clears server/push session (best effort) plus all locally stored tokens,
   /// session flags, and cached payloads, then transitions to [Unauthenticated].
   Future<void> deleteLocalAccount() => _terminateSession(wipeAllCaches: true);
+
+  /// Post-deletion mandatory local cleanup after `DELETE /account` returns
+  /// `{ deleted: true }`. Best-effort unregisters push token without calling
+  /// `/auth/logout` or `/auth/me`, wipes all local caches, and enters guest mode.
+  Future<void> completeDeletedAccountCleanup() async {
+    await Future.wait([
+      _runBestEffort(
+        () => fcmService.unregisterOnLogout(),
+        const Duration(seconds: 2),
+      ),
+      _runBestEffort(
+        () => GoogleSignIn.instance.signOut(),
+        const Duration(seconds: 2),
+      ),
+    ]);
+    await AppPreferences().clearLocalAccountAndCaches();
+    await AppPreferences().setGuestMode(true);
+    AppBootstrapService.instance.homePayload = null;
+    NotificationBadgeCoordinator.instance.markAllRead();
+    ChatBadgeCoordinator.instance.markAllRead();
+    if (!isClosed) emit(Unauthenticated());
+  }
 
   Future<void> _terminateSession({required bool wipeAllCaches}) async {
     emit(AuthLoading());

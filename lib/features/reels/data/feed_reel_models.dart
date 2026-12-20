@@ -1,3 +1,5 @@
+import 'package:roadik/core/utils/media_url_resolver.dart';
+
 class FeedReel {
   const FeedReel({
     required this.slug,
@@ -142,6 +144,10 @@ class FeedReel {
     final firstPhoto = photos is List && photos.isNotEmpty
         ? _mediaUrl(photos.first)
         : null;
+    final videoUrl = MediaUrlResolver.resolve(_string(json['video_url']));
+    final sellerAvatarUrl = MediaUrlResolver.resolve(
+      _string(json['seller_avatar']),
+    );
     final photoUrls = photos is List
         ? photos.map(_mediaUrl).whereType<String>().toList()
         : <String>[];
@@ -150,14 +156,14 @@ class FeedReel {
       reference: _string(json['reference']),
       caption: _string(json['caption']) ?? '',
       sellerName: _string(json['seller_name']) ?? '',
-      videoUrl: _string(json['video_url']),
+      videoUrl: videoUrl,
       photoUrls: photoUrls,
       posterUrl:
           firstPhoto ??
-          _string(json['thumbnail_url']) ??
-          _string(json['poster_url']) ??
-          _string(json['seller_avatar']) ??
-          '',
+          MediaUrlResolver.resolve(_string(json['thumbnail_url'])) ??
+          MediaUrlResolver.resolve(_string(json['poster_url'])) ??
+          MediaUrlResolver.resolve(_string(json['cover_url'])) ??
+          (videoUrl == null ? (sellerAvatarUrl ?? '') : ''),
       categoryName: category is Map
           ? _string(category['name']) ?? ''
           : _string(category) ?? '',
@@ -205,7 +211,7 @@ class FeedReel {
       sellerCampaignBadge: json['seller_campaign_badge'],
       displayBadge: json['display_badge'],
       overlayCtaLabel: _string(json['overlay_cta_label']),
-      sellerAvatarUrl: _string(json['seller_avatar']),
+      sellerAvatarUrl: sellerAvatarUrl,
       categorySlug: category is Map ? _string(category['slug']) : null,
       phoneUrl: _string(json['phone_url']),
       shareUrl: _string(json['share_url']) ?? _string(json['feed_url']),
@@ -230,9 +236,11 @@ class FeedReel {
   }
 
   static String? _mediaUrl(dynamic value) {
-    if (value is String) return _string(value);
+    if (value is String) return MediaUrlResolver.resolve(_string(value));
     if (value is Map) {
-      return _string(value['url']) ?? _string(value['path']);
+      return MediaUrlResolver.resolve(
+        _string(value['url']) ?? _string(value['path']),
+      );
     }
     return null;
   }

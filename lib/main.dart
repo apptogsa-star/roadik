@@ -23,6 +23,7 @@ import 'core/navigation/app_navigator.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'dart:async';
 import 'core/network/fcm_service.dart';
+import 'core/sharing/presentation/incoming_map_share_host.dart';
 import 'features/merchant_flow/presentation/cubit/merchant_demo_cubit.dart';
 import 'features/reels/services/reel_thumbnail_service.dart';
 
@@ -82,7 +83,6 @@ void main() async {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
@@ -131,6 +131,10 @@ class MyApp extends StatelessWidget {
                     darkTheme: AppTheme.dark,
                     onGenerateRoute: AppRoutes.onGenerateRoute,
                     initialRoute: AppRoutes.initial,
+                    builder: (context, child) => IncomingMapShareHost(
+                      child: child ?? const SizedBox.shrink(),
+                    ),
+
                   );
                 },
               );

@@ -75,36 +75,90 @@ void main() {
     expect(find.byType(RoadikVerifiedBadge), findsOneWidget);
   });
 
-  testWidgets('own live reel hides buyer like, save and contact actions', (
-    tester,
-  ) async {
-    await pumpPlayer(
-      tester,
-      const ReelVideoItem(
-        id: 'own-live',
-        videoUrl: '',
-        thumbnailUrl: '',
-        authorName: 'Owner',
-        authorCategory: '',
-        title: 'Own reel',
-        canContact: false,
-        isOwnReel: true,
-        showFollow: false,
-      ),
-    );
-    expect(
-      find.byKey(const ValueKey('reel-like-button-own-live')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const ValueKey('reel-bookmark-button-own-live')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const ValueKey('reel-primary-cta-own-live')),
-      findsNothing,
-    );
-  });
+  testWidgets(
+    'own live reel shows Like, Comments, Share and Save while hiding Report and bottom CTA',
+    (tester) async {
+      await pumpPlayer(
+        tester,
+        const ReelVideoItem(
+          id: 'own-live',
+          videoUrl: '',
+          thumbnailUrl: '',
+          authorName: 'Owner',
+          authorCategory: '',
+          title: 'Own reel',
+          canContact: false,
+          isOwnReel: true,
+          showFollow: false,
+        ),
+      );
+      expect(
+        find.byKey(const ValueKey('reel-like-button-own-live')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('reel-comments-button-own-live')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('reel-share-button')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('reel-bookmark-button-own-live')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('reel-more-menu')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('reel-primary-cta-own-live')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('reel-business-cta-own-live')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'individual reel shows person fallback avatar while business reel shows storefront fallback',
+    (tester) async {
+      await pumpPlayer(
+        tester,
+        const ReelVideoItem(
+          id: 'individual-reel',
+          videoUrl: '',
+          thumbnailUrl: '',
+          authorName: 'Ahmed',
+          authorCategory: '',
+          title: 'Individual post',
+          canContact: false,
+          isBusinessListing: false,
+          showFollow: false,
+          showVerified: false,
+        ),
+      );
+
+      expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.storefront_rounded), findsNothing);
+
+      await pumpPlayer(
+        tester,
+        const ReelVideoItem(
+          id: 'business-reel',
+          videoUrl: '',
+          thumbnailUrl: '',
+          authorName: 'Giza Motors',
+          authorCategory: '',
+          title: 'Business post',
+          canContact: false,
+          isBusinessListing: true,
+          showFollow: false,
+          showVerified: false,
+        ),
+      );
+
+      expect(find.byIcon(Icons.storefront_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.person_rounded), findsNothing);
+    },
+  );
 
   testWidgets('bottom CTA button stays hidden for link CTA reels too', (tester) async {
     await pumpPlayer(

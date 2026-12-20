@@ -29,7 +29,13 @@ class CustomButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = backgroundColor ??AppColors.primary;
+    final bgColor = backgroundColor ?? AppColors.primary;
+    final resolvedTextColor = textColor ??
+        ((bgColor == AppColors.roadikYellow ||
+                bgColor == AppColors.secondary ||
+                bgColor.computeLuminance() > 0.5)
+            ? Colors.black
+            : Colors.white);
 
     return SizedBox(
       width: double.infinity,
@@ -37,6 +43,7 @@ class CustomButton extends StatelessWidget {
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: bgColor,
+          foregroundColor: resolvedTextColor,
           padding: EdgeInsets.symmetric(
             vertical: height ?? AppSizes.p16,
             horizontal: width ?? AppSizes.p4,
@@ -54,13 +61,13 @@ class CustomButton extends StatelessWidget {
         ),
         child: isLoading
             ? CircularProgressIndicator(
-          color: textColor ?? Colors.white,
+          color: resolvedTextColor,
           strokeWidth: 2,
         )
             : Text(
           text,
           style: context.text.bodyLarge?.copyWith(
-            color: textColor ?? Colors.white,
+            color: resolvedTextColor,
             fontSize: fontSize,
             fontWeight: fontWeight,
           ),

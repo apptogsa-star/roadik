@@ -21,6 +21,8 @@ class ProfileGuestHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final activeCol = c.isDark ? AppColors.roadikYellow : c.primary;
+    final activeFg = c.isDark ? Colors.black : Colors.white;
     return Container(
       padding: EdgeInsets.all(18.r),
       decoration: BoxDecoration(
@@ -36,17 +38,17 @@ class ProfileGuestHeader extends StatelessWidget {
                 width: 56.r,
                 height: 56.r,
                 decoration: BoxDecoration(
-                  color: AppColors.roadikYellow.withValues(alpha: 0.12),
+                  color: activeCol.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: AppColors.roadikYellow.withValues(alpha: 0.4),
+                    color: activeCol.withValues(alpha: 0.4),
                     width: 1.5,
                   ),
                 ),
                 child: Center(
                   child: Icon(
                     Icons.person_outline_rounded,
-                    color: AppColors.roadikYellow,
+                    color: activeCol,
                     size: 28.r,
                   ),
                 ),
@@ -103,8 +105,8 @@ class ProfileGuestHeader extends StatelessWidget {
             height: 44.h,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Colors.white,
+                backgroundColor: activeCol,
+                foregroundColor: activeFg,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),

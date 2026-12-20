@@ -50,7 +50,7 @@ class SupportCenterHeader extends StatelessWidget {
             key: const ValueKey('open-new-request-btn'),
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: Colors.black,
               padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10.r),
@@ -61,14 +61,14 @@ class SupportCenterHeader extends StatelessWidget {
             icon: Icon(
               Icons.add_rounded,
               size: 18.sp,
-              color: Colors.white,
+              color: Colors.black,
             ),
             label: Text(
               AppStringsCatalog10.newRequest.tr(context),
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: Colors.black,
               ),
             ),
           ),

@@ -11,6 +11,12 @@ import 'app_localization_ar_2.dart';
 import 'app_localization_ar_3.dart';
 import 'app_localization_ar_4.dart';
 import 'app_localization_ar_5.dart';
+import 'vehicle_filter_strings.dart';
+import 'sound_strings.dart';
+import 'map_filter_strings.dart';
+import 'location_strings.dart';
+import 'home_vehicle_make_strings.dart';
+import 'chat_location_strings.dart';
 
 class AppLocalizations {
   final Locale locale;
@@ -31,6 +37,12 @@ class AppLocalizations {
       ...appLocalizationENPart3,
       ...appLocalizationENPart4,
       ...appLocalizationENPart5,
+      ...VehicleFilterStrings.en,
+      ...SoundStrings.en,
+      ...MapFilterStrings.en,
+      ...LocationStrings.en,
+      ...HomeVehicleMakeStrings.en,
+      ...ChatLocationStrings.en,
     },
     'ar': {
       ...appLocalizationARPart1,
@@ -38,6 +50,12 @@ class AppLocalizations {
       ...appLocalizationARPart3,
       ...appLocalizationARPart4,
       ...appLocalizationARPart5,
+      ...VehicleFilterStrings.ar,
+      ...SoundStrings.ar,
+      ...MapFilterStrings.ar,
+      ...LocationStrings.ar,
+      ...HomeVehicleMakeStrings.ar,
+      ...ChatLocationStrings.ar,
     },
   };
 

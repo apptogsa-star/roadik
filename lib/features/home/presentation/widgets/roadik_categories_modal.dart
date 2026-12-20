@@ -111,6 +111,7 @@ void showRoadikCategoriesModal(BuildContext context) {
                       cat.titleKey;
 
                   return InkWell(
+                    enableFeedback: false,
                     onTap: () {
                       Navigator.pop(ctx);
                       final switcher = MainTabSwitcher.of(context);
@@ -118,7 +119,7 @@ void showRoadikCategoriesModal(BuildContext context) {
                         switcher.switchToTab(
                           1,
                           categorySlug: cat.id,
-                          focus: 'all',
+                          focus: 'businesses',
                         );
                       } else {
                         Navigator.pushNamed(
@@ -126,7 +127,7 @@ void showRoadikCategoriesModal(BuildContext context) {
                           AppRoutes.categoryScreen,
                           arguments: {
                             'category_slug': cat.id,
-                            'initialExploreFocus': 'all',
+                            'initialExploreFocus': 'businesses',
                           },
                         );
                       }
@@ -191,8 +192,9 @@ void showRoadikCategoriesModal(BuildContext context) {
               height: 44.h,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(ctx).colorScheme.primary,
-                  foregroundColor: Colors.white,
+                  backgroundColor:
+                      c.isDark ? AppColors.roadikYellow : AppColors.roadikRed,
+                  foregroundColor: c.isDark ? Colors.black : Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.r),
                   ),
@@ -218,8 +220,9 @@ void showRoadikCategoriesModal(BuildContext context) {
                   }
                 },
                 child: Text(
-                  isArabic ? 'فتح كافة الفئات في استكشاف' : 'Open all in Explore',
+                  isArabic ? 'تطبيق الفلاتر' : 'Apply Filters',
                   style: TextStyle(
+                    color: c.isDark ? Colors.black : Colors.white,
                     fontSize: 13.sp,
                     fontWeight: FontWeight.bold,
                   ),

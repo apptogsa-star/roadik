@@ -11,7 +11,6 @@ import 'package:roadik/features/chat/presentation/lead_contact_coordinator.dart'
 import 'package:roadik/features/merchant_flow/domain/entities/merchant_demo_models.dart';
 import 'package:roadik/features/merchant_flow/domain/entities/public_business_demo.dart';
 import 'package:roadik/features/merchant_flow/presentation/cubit/merchant_demo_cubit.dart';
-import 'package:roadik/features/reels/data/reel_demo_media.dart';
 import 'package:roadik/features/reels/services/reel_cache_service.dart';
 import 'package:roadik/features/reels/presentation/widgets/tiktok_style_reel_player.dart';
 import '../../../map/presentation/pages/roadik_map_screen.dart';
@@ -340,7 +339,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.primary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     padding: EdgeInsets.symmetric(vertical: 10.h),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12.r),
@@ -639,7 +638,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                       child: FilledButton(
                         style: FilledButton.styleFrom(
                           backgroundColor: Theme.of(context).colorScheme.primary,
-                          foregroundColor: Colors.white,
+                          foregroundColor: Theme.of(context).colorScheme.onPrimary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12.r),
                           ),
@@ -881,43 +880,42 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
           ],
         ),
       ),
-      SizedBox(height: 14.h),
-      _buildSectionContainer(
-        title: AppStringsCatalog07.reelsAndVideos.tr(context),
-        icon: Icons.play_circle_outline_rounded,
-        child: SizedBox(
-          height: 130.h,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: profile.recentWorks.length,
-            separatorBuilder: (_, _) => SizedBox(width: 10.w),
-            itemBuilder: (context, index) {
-              final work = profile.recentWorks[index];
-              return WebReelPreviewCard(
-                key: ValueKey('business-reel-$index'),
-                title: work.titleKey.tr(context),
-                thumbnailPath: work.thumbnailPath,
-                onTap: () => TikTokStyleReelPlayer.open(
-                  context,
-                  reels: [
-                    ReelVideoItem(
-                      id: '${widget.publicId}-work-$index',
-                      videoUrl: ReelDemoMedia.videoForPoster(
-                        work.thumbnailPath,
+      if (profile.recentWorks.isNotEmpty) ...[
+        SizedBox(height: 14.h),
+        _buildSectionContainer(
+          title: AppStringsCatalog07.reelsAndVideos.tr(context),
+          icon: Icons.play_circle_outline_rounded,
+          child: SizedBox(
+            height: 130.h,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: profile.recentWorks.length,
+              separatorBuilder: (_, _) => SizedBox(width: 10.w),
+              itemBuilder: (context, index) {
+                final work = profile.recentWorks[index];
+                return WebReelPreviewCard(
+                  key: ValueKey('business-reel-$index'),
+                  title: work.titleKey.tr(context),
+                  thumbnailPath: work.thumbnailPath,
+                  onTap: () => TikTokStyleReelPlayer.open(
+                    context,
+                    reels: [
+                      ReelVideoItem(
+                        id: '${widget.publicId}-work-$index',
+                        videoUrl: '',
+                        thumbnailUrl: work.thumbnailPath,
+                        authorName: name,
+                        authorCategory: widget.category ?? '',
+                        title: work.titleKey.tr(context),
                       ),
-                      thumbnailUrl: work.thumbnailPath,
-                      authorName: name,
-                      authorCategory: widget.category ?? '',
-                      title: work.titleKey.tr(context),
-                      isDemoData: true,
-                    ),
-                  ],
-                ),
-              );
-            },
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
-      ),
+      ],
       SizedBox(height: 14.h),
       _buildSectionContainer(
         title: AppStringsCatalog07.ratingsAndReviews.tr(context),

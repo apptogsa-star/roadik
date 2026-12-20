@@ -197,7 +197,10 @@ class RoadikCategoriesGrid extends StatelessWidget {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => ExploreScreen(initialCategory: cat),
+              builder: (_) => ExploreScreen(
+                initialCategory: cat,
+                initialFocus: 'businesses',
+              ),
             ),
           );
         }

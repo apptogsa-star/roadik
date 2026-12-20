@@ -42,6 +42,8 @@ class SupportStatusFilterChips extends StatelessWidget {
       child: Row(
         children: statuses.map((item) {
           final isSelected = selectedStatus == item['key'];
+          final activeCol = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+          final activeFg = isDark ? const Color(0xFF18181B) : Colors.white;
           return Padding(
             padding: EdgeInsets.only(left: 6.w),
             child: ChoiceChip(
@@ -51,18 +53,18 @@ class SupportStatusFilterChips extends StatelessWidget {
                   fontSize: 11.5.sp,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                   color: isSelected
-                      ? const Color(0xFF18181B)
+                      ? activeFg
                       : (isDark ? Colors.white70 : Colors.black87),
                 ),
               ),
               selected: isSelected,
-              selectedColor: Theme.of(context).colorScheme.primary,
+              selectedColor: activeCol,
               backgroundColor: isDark
                   ? const Color(0xFF1E2129)
                   : const Color(0xFFF1F5F9),
               side: BorderSide(
                 color: isSelected
-                    ? AppColors.roadikYellow
+                    ? activeCol
                     : (isDark
                           ? const Color(0xFF2A2E39)
                           : const Color(0xFFE2E8F0)),

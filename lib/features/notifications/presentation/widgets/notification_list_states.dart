@@ -95,22 +95,32 @@ class NotificationsUnavailableState extends StatelessWidget {
             ),
             SizedBox(height: 8.h),
             Text(
-              'تعذر الاتصال بخدمة الإشعارات مؤقتاً، يرجى المحاولة لاحقاً',
+              Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'تعذر الاتصال بخدمة الإشعارات مؤقتاً، يرجى المحاولة لاحقاً'
+                  : 'Unable to reach notifications service right now, please try again later',
               style: TextStyle(fontSize: 12.sp, color: Colors.grey),
               textAlign: TextAlign.center,
             ),
             SizedBox(height: 20.h),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.secondary,
-                side: BorderSide(color: AppColors.secondary),
+                foregroundColor: isDark
+                    ? AppColors.roadikYellow
+                    : AppColors.roadikRed,
+                side: BorderSide(
+                  color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10.r),
                 ),
               ),
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('إعادة المحاولة'),
+              label: Text(
+                Localizations.localeOf(context).languageCode == 'ar'
+                    ? 'إعادة المحاولة'
+                    : 'Retry',
+              ),
             ),
           ],
         ),

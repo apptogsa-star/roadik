@@ -15,6 +15,7 @@ import 'package:roadik/core/utils/app_assets.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
+import 'package:roadik/core/utils/media_url_resolver.dart';
 import 'package:roadik/core/widgets/verified_badge.dart';
 import 'package:roadik/features/chat/presentation/lead_contact_coordinator.dart';
 import 'package:roadik/features/reels/data/feed_api.dart';
@@ -666,10 +667,9 @@ Widget _buildPlayer(BuildContext context) {
     String? reelSlug,
     BoxFit fit = BoxFit.cover,
   }) {
-    final trimmed = source.trim();
-    final uri = Uri.tryParse(trimmed);
-    final isRemote =
-        uri != null && (uri.scheme == 'https' || uri.scheme == 'http');
+    final resolved = MediaUrlResolver.resolve(source) ?? '';
+    final isRemote = MediaUrlResolver.isRemoteUrl(resolved);
+    final isLocalAsset = MediaUrlResolver.isLocalAsset(resolved);
     final emptyBackdrop = Container(color: Colors.black);
     final errorPlaceholder = Container(
       color: Colors.black26,
@@ -680,7 +680,7 @@ Widget _buildPlayer(BuildContext context) {
       ),
     );
 
-    if (trimmed.isEmpty) {
+    if (resolved.isEmpty) {
       final cachedPath = reelSlug != null && reelSlug.isNotEmpty
           ? ReelThumbnailService.instance.getCachedPathSync(reelSlug)
           : null;
@@ -699,52 +699,46 @@ Widget _buildPlayer(BuildContext context) {
     return SizedBox.expand(
       child: isRemote
           ? Image.network(
-              trimmed,
+              resolved,
               fit: fit,
               errorBuilder: (_, _, _) => errorPlaceholder,
             )
-          : Image.asset(
-              trimmed,
-              fit: fit,
-              errorBuilder: (_, _, _) => errorPlaceholder,
-            ),
+          : isLocalAsset
+              ? Image.asset(
+                  resolved,
+                  fit: fit,
+                  errorBuilder: (_, _, _) => errorPlaceholder,
+                )
+              : errorPlaceholder,
     );
   }
 
   // --- Merged from tiktok_player_action_rail.part.dart ---
-Widget _buildActionRail(ReelVideoItem reel) {
+  Widget _buildActionRail(ReelVideoItem reel) {
     final isLiked = _likedReels.contains(reel.id);
     final isBookmarked = _bookmarkedReels.contains(reel.id);
+    final likeCount = reel.isLiveFeedItem
+        ? (_liveLikeCounts[reel.id] ?? reel.likesCount)
+        : (reel.likesCount + (isLiked ? 1 : 0));
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (!(reel.isLiveFeedItem && reel.isOwnReel)) ...[
-          // Hide buyer engagement controls from the owner's live reel.
-          () {
-            final likeCount = reel.isLiveFeedItem
-                ? (_liveLikeCounts[reel.id] ?? reel.likesCount)
-                : (reel.likesCount + (isLiked ? 1 : 0));
-            return _buildRailButton(
-              key: ValueKey('reel-like-button-${reel.id}'),
-              svgAsset: isLiked
-                  ? AppAssets.reelLikeFilled
-                  : AppAssets.reelLikeOutline,
-              iconSize: 24.r,
-              color: isLiked
-                  ? AppColors.secondary
-                  : const Color(0xFFFFFFFF),
-              label: likeCount > 0 ? '$likeCount' : null,
-              labelColor: isLiked
-                  ? AppColors.secondary
-                  : const Color(0xE0FFFFFF),
-              onTap: () {
-                _applySocialAction(reel, ReelSocialAction.like);
-              },
-            );
-          }(),
-          SizedBox(height: 12.h),
-        ],
+        // 1. Like Button (Shown on all reels including owner reels, matching goroadik.com)
+        _buildRailButton(
+          key: ValueKey('reel-like-button-${reel.id}'),
+          svgAsset: isLiked
+              ? AppAssets.reelLikeFilled
+              : AppAssets.reelLikeOutline,
+          iconSize: 24.r,
+          color: isLiked ? AppColors.secondary : const Color(0xFFFFFFFF),
+          label: likeCount > 0 ? '$likeCount' : null,
+          labelColor: isLiked ? AppColors.secondary : const Color(0xE0FFFFFF),
+          onTap: () {
+            _applySocialAction(reel, ReelSocialAction.like);
+          },
+        ),
+        SizedBox(height: 12.h),
 
         // 2. Comments Button
         _buildRailButton(
@@ -768,32 +762,32 @@ Widget _buildActionRail(ReelVideoItem reel) {
         ),
         SizedBox(height: 12.h),
 
-        if (!(reel.isLiveFeedItem && reel.isOwnReel)) ...[
-          // 4. Bookmark / Save Button
-          _buildRailButton(
-            key: ValueKey('reel-bookmark-button-${reel.id}'),
-            svgAsset: isBookmarked
-                ? AppAssets.reelSaveFilled
-                : AppAssets.reelSaveOutline,
-            iconSize: 24.r,
-            color: isBookmarked ? const Color(0xFFFBBF24) : Colors.white,
-            onTap: () {
-              _applySocialAction(reel, ReelSocialAction.save);
-            },
-          ),
-          SizedBox(height: 12.h),
-        ],
-
-        // 5. Report Flag Button (Opens report modal sheet directly on tap - Silent tap)
+        // 4. Bookmark / Save Button (Shown on all reels including owner reels, matching goroadik.com)
         _buildRailButton(
-          key: const ValueKey('reel-more-menu'),
-          svgAsset: AppAssets.reelReport,
+          key: ValueKey('reel-bookmark-button-${reel.id}'),
+          svgAsset: isBookmarked
+              ? AppAssets.reelSaveFilled
+              : AppAssets.reelSaveOutline,
           iconSize: 24.r,
-          color: Colors.white,
+          color: isBookmarked ? const Color(0xFFFBBF24) : Colors.white,
           onTap: () {
-            _showReportSheet();
+            _applySocialAction(reel, ReelSocialAction.save);
           },
         ),
+
+        // 5. Report Flag Button (Hidden on owner's own reel, matching goroadik.com)
+        if (!reel.isOwnReel) ...[
+          SizedBox(height: 12.h),
+          _buildRailButton(
+            key: const ValueKey('reel-more-menu'),
+            svgAsset: AppAssets.reelReport,
+            iconSize: 24.r,
+            color: Colors.white,
+            onTap: () {
+              _showReportSheet();
+            },
+          ),
+        ],
       ],
     );
   }
@@ -974,7 +968,15 @@ Widget _buildBottomDetails(ReelVideoItem reel) {
         ? _followingBusinesses.contains(reel.businessSlug)
         : _followedAuthors.isFollowing(reel.authorName);
     final caption = reel.title.trim();
-    final avatarUrl = reel.sellerAvatarUrl ?? reel.thumbnailUrl;
+    final rawAvatarUrl = (reel.sellerAvatarUrl?.trim().isNotEmpty == true)
+        ? reel.sellerAvatarUrl
+        : reel.thumbnailUrl;
+    final avatarUrl = MediaUrlResolver.resolve(rawAvatarUrl) ?? '';
+    final fallbackAvatarIcon = Icon(
+      reel.isBusinessListing ? Icons.storefront_rounded : Icons.person_rounded,
+      color: Colors.white,
+      size: 18,
+    );
     final subtitle = [
       if (reel.authorCategory.isNotEmpty) reel.authorCategory,
       if (reel.authorCity?.isNotEmpty == true) reel.authorCity!,
@@ -1023,31 +1025,19 @@ Widget _buildBottomDetails(ReelVideoItem reel) {
                   ],
                 ),
                 child: ClipOval(
-                  child: avatarUrl.isNotEmpty
-                      ? (avatarUrl.startsWith('http')
-                            ? Image.network(
-                                avatarUrl,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.storefront_rounded,
-                                  color: Colors.white,
-                                  size: 18,
-                                ),
-                              )
-                            : Image.asset(
-                                avatarUrl,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.storefront_rounded,
-                                  color: Colors.white,
-                                  size: 18,
-                                ),
-                              ))
-                      : const Icon(
-                          Icons.storefront_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
+                  child: MediaUrlResolver.isRemoteUrl(avatarUrl)
+                      ? Image.network(
+                          avatarUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => fallbackAvatarIcon,
+                        )
+                      : MediaUrlResolver.isLocalAsset(avatarUrl)
+                          ? Image.asset(
+                              avatarUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => fallbackAvatarIcon,
+                            )
+                          : fallbackAvatarIcon,
                 ),
               ),
               SizedBox(width: 8.w),
@@ -1381,6 +1371,7 @@ Widget _buildBottomCtaButton(ReelVideoItem reel) {
                 context: context,
                 isDemo: reel.isDemoData,
                 targetType: LeadTargetType.reel,
+                isOwnTarget: reel.isOwnReel,
                 targetReference: reel.backendReference,
                 counterpartyName: reel.authorName,
                 contextLabel: reel.title,

@@ -106,6 +106,7 @@ const Map<String, String> appLocalizationENPart4 = {
       AppStringsCatalog07.requestTowingTruck: 'Request Tow Truck',
       AppStringsCatalog07.requestTowingTruckSubtitle: 'Safe transport of your vehicle to the nearest workshop or service center',
       AppStringsCatalog08.required: 'Required',
+      AppStringsCatalog01.requiredField: 'This field is required',
       AppStringsCatalog06.requiredWeight: 'Required Weight',
       AppStringsCatalog01.resendCode: 'Resend Code',
       AppStringsCatalog09.resendOtpSuccess: 'Verification code resent successfully',

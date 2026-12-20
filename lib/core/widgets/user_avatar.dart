@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:roadik/core/utils/app_assets.dart';
+import 'package:roadik/core/utils/media_url_resolver.dart';
 
 class UserAvatar extends StatelessWidget {
   final String? imageUrl;
@@ -39,9 +40,10 @@ class UserAvatar extends StatelessWidget {
       );
     }
 
-    if (imageUrl != null && imageUrl!.isNotEmpty) {
+    final resolvedUrl = MediaUrlResolver.resolve(imageUrl);
+    if (MediaUrlResolver.isRemoteUrl(resolvedUrl)) {
       return Image.network(
-        imageUrl!,
+        resolvedUrl!,
         fit: BoxFit.cover,
         width: radius * 2,
         height: radius * 2,
@@ -57,6 +59,16 @@ class UserAvatar extends StatelessWidget {
             ),
           );
         },
+      );
+    }
+
+    if (MediaUrlResolver.isLocalAsset(resolvedUrl)) {
+      return Image.asset(
+        resolvedUrl!,
+        fit: BoxFit.cover,
+        width: radius * 2,
+        height: radius * 2,
+        errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),
       );
     }
 

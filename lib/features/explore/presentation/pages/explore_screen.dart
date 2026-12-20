@@ -19,6 +19,7 @@ import 'package:roadik/features/home/presentation/cubit/home_location_service.da
 import 'package:roadik/features/reels/presentation/pages/reels_screen.dart';
 import 'package:roadik/features/reels/presentation/widgets/reel_grid_card_components.dart';
 import 'package:roadik/features/reels/services/reel_cache_service.dart';
+import 'package:roadik/features/reels/services/reel_thumbnail_service.dart';
 import 'package:roadik/features/reels/data/feed_contract.dart';
 import 'package:roadik/features/reels/data/feed_reel_adapter.dart';
 import 'package:roadik/features/explore/data/discovery_api.dart';
@@ -59,6 +60,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _categoryScrollController = ScrollController();
   List<DiscoveryCategory>? _apiCategories;
+  String? _lastLocaleCode;
 
   List<ReelVideoItem> _liveReels = [];
   List<BusinessSummary> _liveBusinesses = [];
@@ -227,13 +229,35 @@ class _ExploreScreenState extends State<ExploreScreen> {
         _ => rawMake!,
       };
     }
-    final categorySlug = widget.initialCategorySlug;
-    if (_selectedMainCategory == null && categorySlug != null) {
+    final categorySlug = widget.initialCategorySlug?.trim();
+    if (_selectedMainCategory == null &&
+        categorySlug != null &&
+        categorySlug.isNotEmpty) {
       for (final category in RoadikCategoriesGrid.categories) {
         if (category.id == categorySlug) {
           _selectedMainCategory = category;
           break;
         }
+      }
+      if (_selectedMainCategory == null) {
+        for (final entry in _categorySubcategories.entries) {
+          final matchedSub = entry.value.any(
+            (sub) => sub['id'] == categorySlug && categorySlug != 'all',
+          );
+          if (matchedSub) {
+            _selectedMainCategory = RoadikCategoriesGrid.categories
+                .where((c) => c.id == entry.key)
+                .firstOrNull;
+            _selectedSubcategory = categorySlug;
+            break;
+          }
+        }
+      }
+      if (_selectedMainCategory == null) {
+        // Backend-only category/sub-category slug: send immediately in FeedQuery
+        // and sync the visual selection once _loadDynamicCategories completes.
+        _selectedSubcategory = categorySlug;
+        _filterCategory = categorySlug;
       }
     }
     _selectedViewTab = widget.initialFocus == 'businesses'
@@ -255,6 +279,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
         });
       }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final locale = Localizations.localeOf(context).languageCode;
+    if (_lastLocaleCode != null && _lastLocaleCode != locale) {
+      _lastLocaleCode = locale;
+      unawaited(_loadDynamicCategories());
+      unawaited(_fetchExploreData());
+    } else {
+      _lastLocaleCode ??= locale;
+    }
   }
 
   List<ReelVideoItem> get _displayedReels => _liveReels;
@@ -308,23 +345,35 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final knownMap = {for (final c in RoadikCategoriesGrid.categories) c.id: c};
     final result = <RoadikCategoryItem>[];
     for (final apiCat in _apiCategories!) {
-      if (knownMap.containsKey(apiCat.slug)) {
-        result.add(knownMap[apiCat.slug]!);
-      } else {
-        result.add(
-          RoadikCategoryItem(
-            id: apiCat.slug,
-            titleKey: apiCat.name,
-            descriptionKey: apiCat.description ?? '',
-            imagePath:
-                apiCat.imageUrl ??
-                'assets/images/categories/cat_maintenance.webp',
-            accentColor: AppColors.roadikYellow,
-          ),
-        );
-      }
+      final fallback = knownMap[apiCat.slug];
+      final apiName = apiCat.name.trim();
+      result.add(
+        RoadikCategoryItem(
+          id: apiCat.slug,
+          titleKey: apiName.isNotEmpty
+              ? apiName
+              : (fallback?.titleKey ?? apiCat.slug),
+          descriptionKey: apiCat.description?.trim().isNotEmpty == true
+              ? apiCat.description!.trim()
+              : (fallback?.descriptionKey ?? ''),
+          imagePath: apiCat.imageUrl?.trim().isNotEmpty == true
+              ? apiCat.imageUrl!.trim()
+              : (fallback?.imagePath ??
+                    'assets/images/categories/cat_maintenance.webp'),
+          accentColor: fallback?.accentColor ?? AppColors.roadikYellow,
+        ),
+      );
     }
     return result.isNotEmpty ? result : RoadikCategoriesGrid.categories;
+  }
+
+  /// Displays the backend-provided category name directly without local
+  /// re-translation; falls back to `_t` only while using static placeholders.
+  String _categoryDisplayLabel(RoadikCategoryItem cat) {
+    if (_apiCategories != null && _apiCategories!.isNotEmpty) {
+      return cat.titleKey;
+    }
+    return _t(cat.titleKey);
   }
 
   String _subCategoryName(Map<String, String> item) {
@@ -382,9 +431,44 @@ class _ExploreScreenState extends State<ExploreScreen> {
         _updateExploreState(() {
           _apiCategories = cats;
           _apiMakes = makes;
+          _syncInitialDynamicCategory(cats);
         });
+        _scrollToSelectedCategory();
       }
     } catch (_) {}
+  }
+
+  void _syncInitialDynamicCategory(List<DiscoveryCategory> cats) {
+    final target = widget.initialCategorySlug?.trim().toLowerCase();
+    if (target == null || target.isEmpty || _selectedMainCategory != null) {
+      return;
+    }
+    for (final cat in cats) {
+      if (cat.slug.toLowerCase() == target) {
+        final item = _effectiveMainCategories
+            .where((c) => c.id.toLowerCase() == cat.slug.toLowerCase())
+            .firstOrNull;
+        if (item != null) {
+          _selectedMainCategory = item;
+          _selectedSubcategory = 'all';
+          _filterCategory = item.id;
+        }
+        return;
+      }
+      for (final child in cat.children) {
+        if (child.slug.toLowerCase() == target) {
+          final item = _effectiveMainCategories
+              .where((c) => c.id.toLowerCase() == cat.slug.toLowerCase())
+              .firstOrNull;
+          if (item != null) {
+            _selectedMainCategory = item;
+            _selectedSubcategory = child.slug;
+            _filterCategory = item.id;
+          }
+          return;
+        }
+      }
+    }
   }
 
   void _scrollToSelectedCategory() {
@@ -456,6 +540,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
     try {
       final reelsPage = await api.getReels(query, page: 1, perPage: 30);
+      ReelThumbnailService.instance.seedFromFeedReels(reelsPage.items);
       if (mounted && requestRevision == _exploreRequestRevision) {
         _updateExploreState(() {
           _liveReels = reelsPage.items.map(feedReelToPlayerItem).toList();
@@ -512,7 +597,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       final service = widget.locationService is HomeLocationService
           ? widget.locationService as HomeLocationService
           : const HomeLocationService();
-      final pos = await service.getCurrentLocation();
+      final pos = await service.getCurrentLocationWithRecovery(context);
       if (mounted) {
         if (pos != null) {
           _updateExploreState(() {
@@ -788,13 +873,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                   },
                                 ),
                                 ..._effectiveMainCategories.map((cat) {
-                                  final label =
-                                      cat.titleKey.startsWith('app_') ||
-                                          cat.titleKey.startsWith('category_')
-                                      ? _t(cat.titleKey)
-                                      : (isArabic
-                                            ? _t(cat.titleKey)
-                                            : cat.titleKey);
+                                  final label = _categoryDisplayLabel(cat);
                                   return _buildFilterChoiceChip(
                                     label,
                                     tempCategory == cat.id,
@@ -1455,13 +1534,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               itemBuilder: (context, idx) {
                 final cat = _effectiveMainCategories[idx];
                 final isSelected = _selectedMainCategory?.id == cat.id;
-                final label =
-                    cat.titleKey.startsWith('app_') ||
-                        cat.titleKey.startsWith('category_')
-                    ? _t(cat.titleKey)
-                    : (Localizations.localeOf(context).languageCode == 'ar'
-                          ? _t(cat.titleKey)
-                          : cat.titleKey);
+                final label = _categoryDisplayLabel(cat);
 
                 return GestureDetector(
                   onTap: () {
@@ -2018,7 +2091,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
       metricLabel: '${item.likesCount}',
       intent: item.intent,
       categoryText: item.authorCategory,
-      fallbackAssetPath: 'assets/images/reels/reel_new_cars.webp',
       onTap: () => _openReelAt(index),
     );
   }

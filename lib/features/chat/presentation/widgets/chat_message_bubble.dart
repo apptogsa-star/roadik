@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/features/chat/domain/entities/lead_chat_models.dart';
+import '../../domain/entities/shared_map_link.dart';
+import 'chat_attachment_widgets.dart';
+import 'chat_location_card.dart';
 
 class ChatMessageBubble extends StatelessWidget {
   const ChatMessageBubble({
@@ -10,12 +13,16 @@ class ChatMessageBubble extends StatelessWidget {
     required this.chat,
     required this.isDark,
     required this.timeLabel,
+    this.onRefreshAttachment,
+    this.onReportAttachment,
   });
 
   final LeadChatMessage message;
   final LeadChatSession chat;
   final bool isDark;
   final String timeLabel;
+  final RefreshAttachmentCallback? onRefreshAttachment;
+  final ReportAttachmentCallback? onReportAttachment;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +31,10 @@ class ChatMessageBubble extends StatelessWidget {
         ? message.sender == 'buyer'
         : message.sender == 'owner';
     final isSystem = message.sender == 'system';
+    final location = isSystem ? null : SharedMapLink.parse(message.message);
+    final caption = location == null
+        ? message.message
+        : message.message.replaceFirst(location.message, '').trim();
 
     if (isSystem) {
       return Container(
@@ -88,14 +99,26 @@ class ChatMessageBubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              message.message,
-              style: TextStyle(
-                fontSize: 13.5.sp,
-                height: 1.4,
-                color: bubbleText,
+            if (message.attachments.isNotEmpty)
+              ChatMessageAttachmentsView(
+                attachments: message.attachments,
+                isMine: isMine,
+                isDark: isDark,
+                foreground: bubbleText,
+                onRefreshAttachment: onRefreshAttachment,
+                onReportAttachment: onReportAttachment,
               ),
-            ),
+            if (location != null)
+              ChatLocationCard(link: location, foreground: bubbleText),
+            if (caption.isNotEmpty)
+              Text(
+                caption,
+                style: TextStyle(
+                  fontSize: 13.5.sp,
+                  height: 1.4,
+                  color: bubbleText,
+                ),
+              ),
             SizedBox(height: 4.h),
             Align(
               alignment: AlignmentDirectional.bottomEnd,

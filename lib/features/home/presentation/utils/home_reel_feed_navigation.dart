@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:roadik/core/app_config/models/home_contract.dart';
-import 'package:roadik/features/reels/data/reel_demo_media.dart';
 import 'package:roadik/features/reels/presentation/widgets/tiktok_style_reel_player.dart';
 import 'package:roadik/features/reels/services/reel_cache_service.dart';
 
@@ -12,11 +11,9 @@ class HomeReelFeedNavigation {
     required List<HomeSectionItem> items,
     required int initialIndex,
   }) {
-    final demoPosters = ReelDemoMedia.videoByPoster.keys.toList();
     final reels = List.generate(items.length, (index) {
       final raw = items[index].raw;
-      final demoPoster = demoPosters[index % demoPosters.length];
-      final thumbnail = raw['thumbnail_url']?.toString();
+      final thumbnail = raw['thumbnail_url']?.toString() ?? '';
       final reference = (raw['slug'] ?? raw['id'] ?? raw['reference'])
           ?.toString();
       final remoteVideo =
@@ -25,15 +22,11 @@ class HomeReelFeedNavigation {
       final hasRemoteVideo =
           remoteVideoUri != null &&
           (remoteVideoUri.scheme == 'https' || remoteVideoUri.scheme == 'http');
-      final isDemo =
-          reference == null || reference.isEmpty || raw['is_demo'] == true;
 
       return ReelVideoItem(
-        id: reference?.isNotEmpty == true ? reference! : 'demo-$index',
-        videoUrl: hasRemoteVideo
-            ? remoteVideo
-            : ReelDemoMedia.videoForPoster(demoPoster),
-        thumbnailUrl: thumbnail?.isNotEmpty == true ? thumbnail! : demoPoster,
+        id: reference?.isNotEmpty == true ? reference! : 'reel-$index',
+        videoUrl: hasRemoteVideo ? remoteVideo : '',
+        thumbnailUrl: thumbnail,
         authorName:
             raw['seller_name']?.toString() ??
             raw['business_name']?.toString() ??
@@ -42,9 +35,7 @@ class HomeReelFeedNavigation {
             raw['business_type']?.toString() ?? raw['city']?.toString() ?? '',
         title: raw['caption']?.toString() ?? raw['title']?.toString() ?? '',
         likesCount: _asInt(raw['likes_count']),
-        backendReference: isDemo ? null : reference,
-        phoneUrl: isDemo ? '+201000000000' : null,
-        isDemoData: isDemo,
+        backendReference: reference?.isNotEmpty == true ? reference : null,
       );
     });
     TikTokStyleReelPlayer.open(

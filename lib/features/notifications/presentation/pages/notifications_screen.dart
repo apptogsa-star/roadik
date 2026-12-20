@@ -1,9 +1,10 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
-import 'package:roadik/core/utils/app_colors.dart';
+import 'package:roadik/core/network/api_exception.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/features/notifications/domain/entities/notification_models.dart';
 import 'package:roadik/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:roadik/features/notifications/presentation/notification_badge_coordinator.dart';
@@ -12,9 +13,14 @@ import 'package:roadik/features/notifications/presentation/widgets/notifications
 import 'package:roadik/injection_container.dart';
 
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key, this.repository});
+  const NotificationsScreen({
+    super.key,
+    this.repository,
+    this.openPreferencesInitially = false,
+  });
 
   final NotificationRepository? repository;
+  final bool openPreferencesInitially;
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -24,6 +30,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   String _selectedFilter = 'all';
   bool _isLoading = true;
   bool _isAvailable = true;
+  bool _unauthorized = false;
   int _unreadCount = 0;
   List<NotificationEntry> _notifications = [];
   List<String> _filters = const [
@@ -34,6 +41,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     'activity',
     'support',
   ];
+
+  bool get _isGuest =>
+      _unauthorized || (!AppPreferences().isLoggedIn && widget.repository == null);
 
   NotificationRepository? get _api {
     if (widget.repository != null) return widget.repository;
@@ -46,10 +56,25 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   void initState() {
     super.initState();
-    _load(filter: _selectedFilter);
+    if (_isGuest) {
+      _isLoading = false;
+    } else {
+      _load(filter: _selectedFilter);
+      if (widget.openPreferencesInitially) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _openPreferences();
+        });
+      }
+    }
   }
 
   Future<void> _load({String? filter}) async {
+    if (_isGuest) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+      return;
+    }
     final api = _api;
     final targetFilter = filter ?? _selectedFilter;
     if (mounted) {
@@ -85,11 +110,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       if (unread.available) {
         NotificationBadgeCoordinator.instance.updateCount(unread.count);
       }
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
+      final is401 =
+          (error is DioException && error.response?.statusCode == 401) ||
+          (error is ApiException && error.statusCode == 401);
       setState(() {
         _isLoading = false;
-        _isAvailable = false;
+        if (is401) {
+          _unauthorized = true;
+        } else {
+          _isAvailable = false;
+        }
       });
     }
   }
@@ -136,26 +168,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       _unreadCount = 0;
     });
     NotificationBadgeCoordinator.instance.markAllRead();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(
-              Icons.done_all_rounded,
-              color: AppColors.roadikYellow,
-              size: 20,
-            ),
-            const SizedBox(width: 8),
-            Text(AppStringsCatalog07.allNotificationsMarkedRead.tr(context)),
-          ],
-        ),
-        backgroundColor: const Color(0xFF1E222D),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10.r),
-        ),
-        duration: const Duration(seconds: 2),
-      ),
+    AppToast.showSuccess(
+      context,
+      AppStringsCatalog07.allNotificationsMarkedRead.tr(context),
+      duration: const Duration(seconds: 2),
     );
     try {
       await _api?.markAllRead();
@@ -178,6 +194,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       );
 
   void _openPreferences() {
+    if (_isGuest) return;
     final api = _api;
     if (api != null) NotificationInteractions.showPreferences(context, api);
   }
@@ -188,15 +205,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) => NotificationsPageContent(
-    isGuest: !AppPreferences().isLoggedIn && widget.repository == null,
+    isGuest: _isGuest,
     unreadCount: _unreadCount,
     filters: _filters,
     selectedFilter: _selectedFilter,
     isAvailable: _isAvailable,
     isLoading: _isLoading,
     notifications: _notifications,
-    filterTitle: NotificationInteractions.filterTitle,
-    timeLabel: NotificationInteractions.timeLabel,
+    filterTitle: (key) => NotificationInteractions.filterTitle(
+      key,
+      isAr: Localizations.localeOf(context).languageCode == 'ar',
+    ),
+    timeLabel: (dateTime) => NotificationInteractions.timeLabel(
+      dateTime,
+      isAr: Localizations.localeOf(context).languageCode == 'ar',
+    ),
     onFilterChanged: _selectFilter,
     onPreferences: _openPreferences,
     onMarkAllRead: _markAllAsRead,

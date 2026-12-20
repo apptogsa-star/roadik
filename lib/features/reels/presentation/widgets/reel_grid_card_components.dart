@@ -109,11 +109,23 @@ class _ReelCardCoverImageState extends State<ReelCardCoverImage> {
   String? _resolvedLogoUrl;
   bool _isExtracting = false;
   String? _activeCacheKey;
+  bool _resolveStarted = false;
 
   @override
   void initState() {
     super.initState();
-    _resolveVideoThumbnailIfNeeded();
+    _applySyncCacheHit();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_resolveStarted) {
+      _resolveStarted = true;
+      _resolveVideoThumbnailIfNeeded(
+        locale: Localizations.maybeLocaleOf(context)?.languageCode ?? 'ar',
+      );
+    }
   }
 
   @override
@@ -127,7 +139,11 @@ class _ReelCardCoverImageState extends State<ReelCardCoverImage> {
       _resolvedPosterUrl = null;
       _resolvedLogoUrl = null;
       _isExtracting = false;
-      _resolveVideoThumbnailIfNeeded();
+      _resolveStarted = true;
+      _applySyncCacheHit();
+      _resolveVideoThumbnailIfNeeded(
+        locale: Localizations.maybeLocaleOf(context)?.languageCode ?? 'ar',
+      );
     }
   }
 
@@ -145,20 +161,33 @@ class _ReelCardCoverImageState extends State<ReelCardCoverImage> {
     _activeCacheKey = null;
   }
 
-  void _resolveVideoThumbnailIfNeeded() {
-    if (widget.posterUrl.trim().isNotEmpty) return;
+  bool _applySyncCacheHit() {
+    if (widget.posterUrl.trim().isNotEmpty) return true;
+    final videoUrl = widget.videoUrl?.trim() ?? '';
+    final slug = widget.slug.trim();
+    final cacheKey = slug.isNotEmpty ? slug : videoUrl;
+    if (cacheKey.isEmpty) return true;
+
+    final syncCover = ReelThumbnailService.instance.getCachedCoverSync(
+      cacheKey,
+    );
+    if (syncCover != null) {
+      _extractedPath = syncCover.localFilePath;
+      _resolvedPosterUrl = syncCover.remotePosterUrl;
+      _resolvedLogoUrl = syncCover.businessLogoUrl;
+      _isExtracting = false;
+      return true;
+    }
+    return false;
+  }
+
+  void _resolveVideoThumbnailIfNeeded({required String locale}) {
+    if (_applySyncCacheHit()) return;
 
     final videoUrl = widget.videoUrl?.trim() ?? '';
     final slug = widget.slug.trim();
     final cacheKey = slug.isNotEmpty ? slug : videoUrl;
     if (cacheKey.isEmpty) return;
-
-    final syncPath = ReelThumbnailService.instance.getCachedPathSync(cacheKey);
-    if (syncPath != null) {
-      _extractedPath = syncPath;
-      _isExtracting = false;
-      return;
-    }
 
     if (ReelThumbnailService.instance.isInFailureCooldown(cacheKey)) {
       _isExtracting = false;
@@ -182,20 +211,22 @@ class _ReelCardCoverImageState extends State<ReelCardCoverImage> {
     }
 
     // For `/home` rail items that omit `video_url` and `thumbnail_url`,
-    // resolve the reel's poster/video frame once by slug via FeedApi.
+    // resolve the reel's poster/video frame via batch DiscoveryApi / FeedApi.
     if (slug.isNotEmpty && ReelThumbnailService.instance.canResolveBySlug) {
       _isExtracting = true;
       _activeCacheKey = slug;
-      ReelThumbnailService.instance.resolveCoverBySlug(slug: slug).then((res) {
-        if (!mounted || _activeCacheKey != slug) return;
-        setState(() {
-          _extractedPath = res?.localFilePath;
-          _resolvedPosterUrl = res?.remotePosterUrl;
-          _resolvedLogoUrl = res?.businessLogoUrl;
-          _isExtracting = false;
-          _activeCacheKey = null;
-        });
-      });
+      ReelThumbnailService.instance
+          .resolveCoverBySlug(slug: slug, locale: locale)
+          .then((res) {
+            if (!mounted || _activeCacheKey != slug) return;
+            setState(() {
+              _extractedPath = res?.localFilePath;
+              _resolvedPosterUrl = res?.remotePosterUrl;
+              _resolvedLogoUrl = res?.businessLogoUrl;
+              _isExtracting = false;
+              _activeCacheKey = null;
+            });
+          });
     }
   }
 

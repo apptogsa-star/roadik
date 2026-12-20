@@ -99,9 +99,7 @@ class EmergencyQuickActionTile {
             ),
             SizedBox(width: 6.w),
             Icon(
-              Directionality.of(context) == TextDirection.rtl
-                  ? Icons.chevron_left_rounded
-                  : Icons.chevron_right_rounded,
+              Icons.chevron_right_rounded,
               size: 18.r,
               color: Colors.grey,
             ),

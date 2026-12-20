@@ -11,6 +11,8 @@ class MapBranch {
     this.address,
     this.phone,
     this.logoUrl,
+    this.distanceKm,
+    this.legendGroup,
   });
 
   final String id;
@@ -24,6 +26,8 @@ class MapBranch {
   final String? address;
   final String? phone;
   final String? logoUrl;
+  final double? distanceKm;
+  final String? legendGroup;
 
   factory MapBranch.fromFeature(Map<String, dynamic> feature) {
     final geometry = feature['geometry'];
@@ -53,6 +57,8 @@ class MapBranch {
       address: _str(properties['address']),
       phone: _str(properties['phone']),
       logoUrl: _str(properties['logo_url']),
+      distanceKm: _decimal(properties['distance_km']),
+      legendGroup: _str(properties['legend_group']),
     );
   }
 
@@ -68,6 +74,8 @@ class MapBranch {
     'latitude': latitude,
     'longitude': longitude,
     'imageUrl': logoUrl ?? '',
+    'distance_km': distanceKm,
+    'legend_group': legendGroup,
     'isLive': true,
   };
 }

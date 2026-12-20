@@ -5,6 +5,7 @@ import 'package:roadik/core/utils/image_helper.dart';
 
 class CustomNetworkImage extends StatelessWidget {
   final String imageUrl;
+  final String? fallbackImageUrl;
   final double? height;
   final double? width;
   final BoxFit fit;
@@ -16,6 +17,7 @@ class CustomNetworkImage extends StatelessWidget {
   const CustomNetworkImage({
     super.key,
     required this.imageUrl,
+    this.fallbackImageUrl,
     this.height,
     this.width,
     this.fit = BoxFit.fill,
@@ -27,17 +29,50 @@ class CustomNetworkImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sanitizedUrl = ImageHelper.sanitizeUrl(imageUrl);
+    final sanitizedUrl = ImageHelper.sanitizeUrl(imageUrl.trim());
+    final rawFallback = fallbackImageUrl?.trim() ?? '';
+    final sanitizedFallback = rawFallback.isEmpty
+        ? ''
+        : ImageHelper.sanitizeUrl(rawFallback);
+    final activeUrl = sanitizedUrl.isNotEmpty
+        ? sanitizedUrl
+        : sanitizedFallback;
+    final secondaryUrl =
+        sanitizedUrl.isNotEmpty &&
+            sanitizedFallback.isNotEmpty &&
+            sanitizedFallback != sanitizedUrl
+        ? sanitizedFallback
+        : null;
+
     return ClipRRect(
       borderRadius: customBorderRadius ?? BorderRadius.circular(borderRadius),
-      child: CachedNetworkImage(
-        imageUrl: sanitizedUrl,
-        height: height,
-        width: width,
-        fit: fit,
-        placeholder: (context, url) => placeholder ?? _buildShimmer(context),
-        errorWidget: (context, url, error) => errorWidget ?? _buildErrorWidget(),
-      ),
+      child: activeUrl.isEmpty
+          ? (errorWidget ?? _buildErrorWidget())
+          : _buildCachedImage(
+              context,
+              url: activeUrl,
+              fallbackUrl: secondaryUrl,
+            ),
+    );
+  }
+
+  Widget _buildCachedImage(
+    BuildContext context, {
+    required String url,
+    String? fallbackUrl,
+  }) {
+    return CachedNetworkImage(
+      imageUrl: url,
+      height: height,
+      width: width,
+      fit: fit,
+      placeholder: (context, _) => placeholder ?? _buildShimmer(context),
+      errorWidget: (context, _, _) {
+        if (fallbackUrl != null && fallbackUrl.isNotEmpty) {
+          return _buildCachedImage(context, url: fallbackUrl);
+        }
+        return errorWidget ?? _buildErrorWidget();
+      },
     );
   }
 

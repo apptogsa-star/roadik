@@ -64,7 +64,7 @@ class SupportReplyComposer extends StatelessWidget {
               key: const ValueKey('support-send-reply-btn'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: Colors.black,
                 padding: EdgeInsets.zero,
                 shape: const CircleBorder(),
                 elevation: 0,
@@ -76,13 +76,13 @@ class SupportReplyComposer extends StatelessWidget {
                       height: 18.r,
                       child: const CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: Colors.black,
                       ),
                     )
                   : Icon(
                       Icons.send_rounded,
                       size: 18.sp,
-                      color: Colors.white,
+                      color: Colors.black,
                     ),
             ),
           ),

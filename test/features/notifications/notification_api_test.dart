@@ -201,12 +201,17 @@ void main() {
           'notify_billing_in_app': true,
           'notify_billing_email': true,
           'notify_billing_whatsapp': true,
+          'notification_sound_enabled': false,
         },
       );
       await api.updatePreferences(values);
       expect(requests.last.path, 'notification-preferences');
       expect(requests.last.method, 'PUT');
       expect(requests.last.data, values.values);
+      expect(
+        (await api.getPreferences()).values['notification_sound_enabled'],
+        isFalse,
+      );
     },
   );
 }

@@ -18,7 +18,7 @@ class LiveBusinessProfileBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 224.h,
+      height: 170.h,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -27,7 +27,7 @@ class LiveBusinessProfileBanner extends StatelessWidget {
             top: 0,
             left: 0,
             right: 0,
-            height: 176.h,
+            height: 132.h,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -49,7 +49,7 @@ class LiveBusinessProfileBanner extends StatelessWidget {
                     child: Center(
                       child: Icon(
                         Icons.business_rounded,
-                        size: 48.sp,
+                        size: 36.sp,
                         color: isDark ? Colors.white24 : Colors.black12,
                       ),
                     ),
@@ -59,7 +59,7 @@ class LiveBusinessProfileBanner extends StatelessWidget {
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  height: 60.h,
+                  height: 44.h,
                   child: Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -77,22 +77,22 @@ class LiveBusinessProfileBanner extends StatelessWidget {
             ),
           ),
 
-          // Overlapping Avatar (92x92, 4px ring)
+          // Overlapping Avatar (72x72, 3px ring) matching web proportion
           PositionedDirectional(
-            start: 20.w,
-            top: 130.h, // 176 - 46
+            start: 14.w,
+            top: 96.h, // 132 - 36
             child: Container(
-              width: 92.r,
-              height: 92.r,
+              width: 72.r,
+              height: 72.r,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: cardBackground,
-                border: Border.all(color: cardBackground, width: 4.r),
+                border: Border.all(color: cardBackground, width: 3.r),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.08),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
+                    color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
@@ -139,18 +139,18 @@ class LiveBusinessProfileStatsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: 10.w,
-      runSpacing: 8.h,
+      spacing: 8.w,
+      runSpacing: 6.h,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         // Rating Chip
         Container(
-          padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.5.h),
+          padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 3.h),
           decoration: BoxDecoration(
             color: const Color(
               0xFFF59E0B,
             ).withValues(alpha: isDark ? 0.2 : 0.1),
-            borderRadius: BorderRadius.circular(8.r),
+            borderRadius: BorderRadius.circular(7.r),
             border: Border.all(
               color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
               width: 1,
@@ -162,13 +162,13 @@ class LiveBusinessProfileStatsRow extends StatelessWidget {
               Icon(
                 Icons.star_rounded,
                 color: const Color(0xFFF59E0B),
-                size: 14.sp,
+                size: 12.sp,
               ),
-              SizedBox(width: 4.w),
+              SizedBox(width: 3.w),
               Text(
                 '${(business.reviewsAverage ?? 5.0).toStringAsFixed(1)} (${business.reviewsCount})',
                 style: TextStyle(
-                  fontSize: 11.5.sp,
+                  fontSize: 10.5.sp,
                   fontWeight: FontWeight.w700,
                   color: textPrimary,
                 ),
@@ -179,10 +179,10 @@ class LiveBusinessProfileStatsRow extends StatelessWidget {
         // Followers Chip
         if (business.followersCount > 0)
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.5.h),
+            padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 3.h),
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF27272A) : const Color(0xFFF4F4F5),
-              borderRadius: BorderRadius.circular(8.r),
+              borderRadius: BorderRadius.circular(7.r),
               border: Border.all(color: cardBorder, width: 1),
             ),
             child: Row(
@@ -191,23 +191,23 @@ class LiveBusinessProfileStatsRow extends StatelessWidget {
                 Icon(
                   Icons.people_alt_rounded,
                   color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
-                  size: 13.5.sp,
+                  size: 12.sp,
                 ),
-                SizedBox(width: 5.w),
+                SizedBox(width: 4.w),
                 Text(
                   '${business.followersCount}',
                   style: TextStyle(
-                    fontSize: 11.5.sp,
+                    fontSize: 10.5.sp,
                     fontWeight: FontWeight.w700,
                     color: textPrimary,
                   ),
                 ),
-                SizedBox(width: 4.w),
+                SizedBox(width: 3.w),
                 Text(
                   Localizations.localeOf(context).languageCode == 'ar'
                       ? 'متابع'
                       : 'followers',
-                  style: TextStyle(fontSize: 11.sp, color: textSecondary),
+                  style: TextStyle(fontSize: 10.sp, color: textSecondary),
                 ),
               ],
             ),
@@ -235,7 +235,7 @@ class BusinessProfilePlaceholderLogo extends StatelessWidget {
         child: Text(
           name.isNotEmpty ? name[0].toUpperCase() : '?',
           style: TextStyle(
-            fontSize: 32.sp,
+            fontSize: 24.sp,
             fontWeight: FontWeight.bold,
             color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
           ),

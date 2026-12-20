@@ -1,3 +1,5 @@
+import 'package:roadik/core/widgets/custom_dropdown.dart';
+import 'package:roadik/core/widgets/custom_dropdown_sheet.dart';
 import 'category_sliver_dependencies.dart';
 
 class CategoryFiltersSliver extends StatelessWidget {
@@ -8,6 +10,60 @@ class CategoryFiltersSliver extends StatelessWidget {
   });
   final TextEditingController searchController;
   final Debouncer debouncer;
+
+  Future<void> _openSortPicker(
+    BuildContext context, {
+    required String currentSort,
+    required List<SortOption> sortOptions,
+  }) async {
+    final defaultSortOptions = [
+      RoadikDropdownItem<String>(
+        value: 'price_asc',
+        label: AppStringsCatalog06.lowestPrice.tr(context),
+      ),
+      RoadikDropdownItem<String>(
+        value: 'price_desc',
+        label: AppStringsCatalog06.highestPrice.tr(context),
+      ),
+      RoadikDropdownItem<String>(
+        value: 'newest',
+        label: AppStringsCatalog05.newest.tr(context),
+      ),
+    ];
+
+    final items = <RoadikDropdownItem<String>>[
+      RoadikDropdownItem<String>(
+        value: 'default',
+        label: AppStringsCatalog05.sortBy.tr(context),
+      ),
+      if (sortOptions.isNotEmpty)
+        for (final opt in sortOptions.where((opt) => opt.key != 'default'))
+          RoadikDropdownItem<String>(value: opt.key, label: opt.label)
+      else
+        ...defaultSortOptions,
+    ];
+
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.55),
+      builder: (sheetContext) => RoadikDropdownSheet<String>(
+        title: AppStringsCatalog05.sortBy.tr(context),
+        items: items,
+        selectedValue: currentSort,
+        isSearchable: false,
+        maxHeightRatio: 0.68,
+      ),
+    );
+
+    if (selected != null && context.mounted) {
+      context.read<HomeCubit>().updateSortFilter(
+        selected == 'default' ? '' : selected,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -87,106 +143,42 @@ class CategoryFiltersSliver extends StatelessWidget {
                                   ? AppStringsCatalog05.newest.tr(context)
                                   : AppStringsCatalog05.sortBy.tr(context)));
 
-                  return Theme(
-                    data: Theme.of(context).copyWith(
-                      hoverColor: Colors.transparent,
-                      splashColor: Colors.transparent,
-                      highlightColor: Colors.transparent,
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _openSortPicker(
+                      context,
+                      currentSort: currentSort,
+                      sortOptions: sortOptions,
                     ),
-                    child: PopupMenuButton<String>(
-                      position: PopupMenuPosition.under,
-                      offset: const Offset(0, 4),
-                      shape: RoundedRectangleBorder(
+                    child: Container(
+                      height: 40.h,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: theme.cardColor,
                         borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: theme.dividerColor),
                       ),
-                      onSelected: (newValue) {
-                        context.read<HomeCubit>().updateSortFilter(
-                          newValue == 'default' ? '' : newValue,
-                        );
-                      },
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          value: 'default',
-                          child: Text(
-                            AppStringsCatalog05.sortBy.tr(context),
-                            style: context.text.bodySmall?.copyWith(
-                              color: Colors.grey.shade600,
-                            ),
-                          ),
-                        ),
-                        if (sortOptions.isNotEmpty)
-                          ...sortOptions
-                              .where((opt) => opt.key != 'default')
-                              .map(
-                                (opt) => PopupMenuItem(
-                                  value: opt.key,
-                                  child: Text(
-                                    opt.label,
-                                    style: context.text.bodySmall?.copyWith(
-                                      color: currentSort == opt.key
-                                          ? AppColors.primary
-                                          : null,
-                                      fontWeight: currentSort == opt.key
-                                          ? FontWeight.bold
-                                          : FontWeight.normal,
-                                    ),
-                                  ),
-                                ),
-                              )
-                        else ...[
-                          PopupMenuItem(
-                            value: 'price_asc',
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
                             child: Text(
-                              AppStringsCatalog06.lowestPrice.tr(context),
-                              style: context.text.bodySmall,
-                            ),
-                          ),
-                          PopupMenuItem(
-                            value: 'price_desc',
-                            child: Text(
-                              AppStringsCatalog06.highestPrice.tr(context),
-                              style: context.text.bodySmall,
-                            ),
-                          ),
-                          PopupMenuItem(
-                            value: 'newest',
-                            child: Text(
-                              AppStringsCatalog05.newest.tr(context),
-                              style: context.text.bodySmall,
-                            ),
-                          ),
-                        ],
-                      ],
-                      child: Container(
-                        height: 40.h,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: theme.cardColor,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: theme.dividerColor),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                currentSortLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.text.bodySmall?.copyWith(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 11.sp,
-                                ),
+                              currentSortLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.bodySmall?.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11.sp,
                               ),
                             ),
-                            Icon(
-                              Icons.keyboard_arrow_down,
-                              color: AppColors.primary,
-                              size: 18,
-                            ),
-                          ],
-                        ),
+                          ),
+                          Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: AppColors.primary,
+                            size: 18,
+                          ),
+                        ],
                       ),
                     ),
                   );

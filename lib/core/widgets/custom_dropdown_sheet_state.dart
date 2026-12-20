@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'custom_dropdown.dart';
 import 'custom_dropdown_sheet.dart';
+import 'custom_dropdown_sheet_item.dart';
 
 class RoadikDropdownSheetState<T> extends State<RoadikDropdownSheet<T>> {
   final TextEditingController _searchController = TextEditingController();
@@ -31,7 +32,6 @@ class RoadikDropdownSheetState<T> extends State<RoadikDropdownSheet<T>> {
     final borderColor = isDark
         ? const Color(0xFF2B3344)
         : const Color(0xFFE4E4E7);
-    final primaryColor = Theme.of(context).colorScheme.primary;
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary = isDark
         ? const Color(0xFF94A3B8)
@@ -134,7 +134,11 @@ class RoadikDropdownSheetState<T> extends State<RoadikDropdownSheet<T>> {
                     onChanged: (val) => setState(() => _searchQuery = val),
                     style: TextStyle(fontSize: 13.sp, color: textPrimary),
                     decoration: InputDecoration(
-                      hintText: widget.searchHint ?? 'بحث...',
+                      hintText:
+                          widget.searchHint ??
+                          (Localizations.localeOf(context).languageCode == 'ar'
+                              ? 'بحث...'
+                              : 'Search...'),
                       hintStyle: TextStyle(
                         fontSize: 12.5.sp,
                         color: textSecondary,
@@ -170,7 +174,9 @@ class RoadikDropdownSheetState<T> extends State<RoadikDropdownSheet<T>> {
 
             // Items List
             Flexible(
-              child: filtered.isEmpty
+              child: widget.contentBuilder != null
+                  ? widget.contentBuilder!(context, filtered)
+                  : filtered.isEmpty
                   ? Padding(
                       padding: EdgeInsets.symmetric(
                         vertical: 36.h,
@@ -186,7 +192,9 @@ class RoadikDropdownSheetState<T> extends State<RoadikDropdownSheet<T>> {
                           ),
                           SizedBox(height: 10.h),
                           Text(
-                            'لا توجد نتائج مطابقة',
+                            Localizations.localeOf(context).languageCode == 'ar'
+                                ? 'لا توجد نتائج مطابقة'
+                                : 'No matching results',
                             style: TextStyle(
                               fontSize: 13.sp,
                               color: textSecondary,
@@ -214,80 +222,9 @@ class RoadikDropdownSheetState<T> extends State<RoadikDropdownSheet<T>> {
                         final item = filtered[index];
                         final isSelected = item.value == widget.selectedValue;
 
-                        return InkWell(
-                          onTap: item.enabled
-                              ? () => Navigator.of(context).pop(item.value)
-                              : null,
-                          borderRadius: BorderRadius.circular(10.r),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 14.w,
-                              vertical: 12.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? primaryColor.withValues(
-                                      alpha: isDark ? 0.14 : 0.08,
-                                    )
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(10.r),
-                            ),
-                            child: Row(
-                              children: [
-                                if (item.icon != null) ...[
-                                  item.icon!,
-                                  SizedBox(width: 10.w),
-                                ],
-                                Expanded(
-                                  child:
-                                      item.child ??
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            item.label,
-                                            style: TextStyle(
-                                              fontSize: 13.5.sp,
-                                              fontWeight: isSelected
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500,
-                                              color: isSelected
-                                                  ? primaryColor
-                                                  : textPrimary,
-                                            ),
-                                          ),
-                                          if (item.subtitle != null &&
-                                              item.subtitle!.isNotEmpty) ...[
-                                            SizedBox(height: 2.h),
-                                            Text(
-                                              item.subtitle!,
-                                              style: TextStyle(
-                                                fontSize: 11.5.sp,
-                                                color: textSecondary,
-                                              ),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                ),
-                                if (isSelected)
-                                  Icon(
-                                    Icons.check_circle_rounded,
-                                    size: 20.sp,
-                                    color: primaryColor,
-                                  )
-                                else
-                                  Icon(
-                                    Icons.circle_outlined,
-                                    size: 18.sp,
-                                    color: textSecondary.withValues(alpha: 0.3),
-                                  ),
-                              ],
-                            ),
-                          ),
+                        return RoadikDropdownSheetItem<T>(
+                          item: item,
+                          isSelected: isSelected,
                         );
                       },
                     ),

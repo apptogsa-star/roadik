@@ -39,7 +39,41 @@ void main() {
     expect(item.shouldShowFollow, isTrue);
     expect(item.initiallyLiked, isTrue);
     expect(item.initiallySaved, isTrue);
+    expect(item.isBusinessListing, isTrue);
     expect(item.isDemoData, isFalse);
+  });
+
+  test('normalizes relative seller avatar and defaults isBusinessListing to false', () {
+    final reel = FeedReel.fromJson({
+      'slug': 'individual-1',
+      'caption': 'Personal car',
+      'seller_name': 'Omar',
+      'seller_avatar': '/user/avatar-1.jpg',
+      'is_business_listing': false,
+      'is_general': false,
+      'is_sold': false,
+      'is_own_reel': false,
+      'is_contactable': false,
+      'has_contact_options': false,
+      'offers_inquiry': false,
+      'overlay_cta_mode': 'none',
+      'photos': ['/storage/reels/car.webp'],
+      'video_url': null,
+      'likes_count': 0,
+      'is_liked': false,
+      'is_saved': false,
+      'show_follow_provider': false,
+      'can_follow_provider': false,
+      'is_following_provider': false,
+    });
+
+    final item = feedReelToPlayerItem(reel);
+    expect(item.isBusinessListing, isFalse);
+    expect(
+      item.sellerAvatarUrl,
+      'https://www.goroadik.com/storage/user/avatar-1.jpg',
+    );
+    expect(item.thumbnailUrl, 'https://www.goroadik.com/storage/reels/car.webp');
   });
 
   test('photo-only feed items do not trigger a video playback error', () async {

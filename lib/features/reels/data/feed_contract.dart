@@ -8,6 +8,8 @@ class FeedQuery {
     this.tab = 'for_you',
     this.perPage = 10,
     this.reel,
+    this.business,
+    this.seller,
     this.search,
     this.category,
     this.intent,
@@ -16,8 +18,11 @@ class FeedQuery {
     this.longitude,
     this.make,
     this.model,
+    this.modelId,
     this.generation,
+    this.generationId,
     this.trim,
+    this.trimId,
     this.year,
     this.cursor,
     this.cycle,
@@ -27,6 +32,8 @@ class FeedQuery {
   final String tab;
   final int perPage;
   final String? reel;
+  final String? business;
+  final String? seller;
   final String? search;
   final String? category;
   final String? intent;
@@ -35,11 +42,16 @@ class FeedQuery {
   final double? longitude;
   final String? make;
   final String? model;
+  final int? modelId;
   final String? generation;
+  final int? generationId;
   final String? trim;
+  final int? trimId;
   final int? year;
   final String? cursor;
   final int? cycle;
+
+  bool get isAccountScoped => _has(business) || _has(seller);
 
   Map<String, String> get locationHeaders {
     final lat = latitude;
@@ -80,14 +92,25 @@ class FeedQuery {
 
   Map<String, dynamic> _filters() => {
     'locale': locale,
+    if (_has(business)) 'business': business!.trim(),
+    if (_has(seller)) 'seller': seller!.trim(),
     if (_has(search)) 'search': search!.trim(),
     if (_has(category)) 'category': category!.trim(),
     if (_has(intent)) 'intent': intent!.trim(),
     if (near) 'near': 1,
     if (_has(make)) 'make': make!.trim(),
-    if (_has(model)) 'model': model!.trim(),
-    if (_has(generation)) 'generation': generation!.trim(),
-    if (_has(trim)) 'trim': trim!.trim(),
+    if (modelId != null)
+      'model_id': modelId
+    else if (_has(model))
+      'model': model!.trim(),
+    if (generationId != null)
+      'generation_id': generationId
+    else if (_has(generation))
+      'generation': generation!.trim(),
+    if (trimId != null)
+      'trim_id': trimId
+    else if (_has(trim))
+      'trim': trim!.trim(),
     if (year != null) 'year': year,
   };
 

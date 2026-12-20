@@ -15,6 +15,8 @@ class ProfileRepositoryImpl implements ProfileRepository {
     try {
       final user = await remoteDataSource.getProfile();
       return Right(user);
+    } on Failure catch (e) {
+      return Left(e);
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     }
@@ -35,6 +37,8 @@ class ProfileRepositoryImpl implements ProfileRepository {
         preferences: preferences,
       );
       return Right(user);
+    } on Failure catch (e) {
+      return Left(e);
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     }
@@ -45,6 +49,8 @@ class ProfileRepositoryImpl implements ProfileRepository {
     try {
       final user = await remoteDataSource.uploadAvatar(imageFile);
       return Right(user);
+    } on Failure catch (e) {
+      return Left(e);
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     }

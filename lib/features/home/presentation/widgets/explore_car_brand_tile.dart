@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/utils/app_colors.dart';
-import 'package:roadik/features/explore/presentation/pages/explore_screen.dart';
+import '../utils/home_vehicle_make_navigation.dart';
+import '../utils/home_vehicle_make_assets.dart';
 import 'package:roadik/features/home/data/models/car_brand_item.dart';
 
 class ExploreCarBrandTile extends StatelessWidget {
@@ -17,13 +18,13 @@ class ExploreCarBrandTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final slug = brand.id == 'mercedes' ? 'mercedes-benz' : brand.id;
+    final logoAsset = HomeVehicleMakeAssets.forSlug(slug);
     return InkWell(
       onTap: () {
-        Navigator.push(
+        openHomeVehicleMake(
           context,
-          MaterialPageRoute(
-            builder: (_) => ExploreScreen(initialVehicleBrand: brand.nameEn),
-          ),
+          brand.id == 'mercedes' ? 'mercedes-benz' : brand.id,
         );
       },
       borderRadius: BorderRadius.circular(16.r),
@@ -48,20 +49,31 @@ class ExploreCarBrandTile extends StatelessWidget {
                   padding: EdgeInsets.all(11.r),
                   child:
                       brand.customEmblem ??
-                      Image.asset(
-                        brand.logoPath,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Center(
-                          child: Text(
-                            brand.nameEn.substring(0, 1),
-                            style: TextStyle(
-                              color: Colors.black,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 20.sp,
-                            ),
-                          ),
-                        ),
-                      ),
+                      (logoAsset == null
+                          ? Center(
+                              child: Text(
+                                brand.nameEn.substring(0, 1),
+                                style: TextStyle(
+                                  color: Colors.black,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 20.sp,
+                                ),
+                              ),
+                            )
+                          : Image.asset(
+                              logoAsset,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => Center(
+                                child: Text(
+                                  brand.nameEn.substring(0, 1),
+                                  style: TextStyle(
+                                    color: Colors.black,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 20.sp,
+                                  ),
+                                ),
+                              ),
+                            )),
                 ),
               ),
             ),

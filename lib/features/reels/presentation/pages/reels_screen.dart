@@ -16,8 +16,6 @@ import 'package:roadik/injection_container.dart';
 import '../widgets/tiktok_style_reel_player.dart';
 import '../../services/reel_cache_service.dart';
 import '../../services/reel_thumbnail_service.dart';
-import '../../data/reel_demo_media.dart';
-import '../../../home/presentation/widgets/roadik_reels_horizontal_feed.dart';
 
 
 
@@ -27,6 +25,7 @@ class ReelsScreen extends StatefulWidget {
   final FeedApi? feedApi;
   final String? initialReelSlug;
   final FeedQuery? initialFilters;
+  final String? scopeTitle;
   final int deepLinkNonce;
   final bool isActive;
   final bool embedded;
@@ -37,26 +36,11 @@ class ReelsScreen extends StatefulWidget {
     this.feedApi,
     this.initialReelSlug,
     this.initialFilters,
+    this.scopeTitle,
     this.deepLinkNonce = 0,
     this.isActive = true,
     this.embedded = false,
   });
-
-  static List<ReelVideoItem> get defaultReels {
-    return RoadikReelsHorizontalFeed.reels.map((r) {
-      return ReelVideoItem(
-        id: r.id,
-        videoUrl: ReelDemoMedia.videoForPoster(r.thumbnailPath),
-        thumbnailUrl: r.thumbnailPath,
-        authorName: r.authorName,
-        authorCategory: r.authorCategory,
-        title: '${r.title} — السعر: ${r.price} ج.م',
-        likesCount: r.likes * 100,
-        phoneUrl: '+201000000000',
-        isDemoData: true,
-      );
-    }).toList();
-  }
 
   @override
   State<ReelsScreen> createState() => _ReelsScreenState();
@@ -71,6 +55,8 @@ class _ReelsScreenState extends State<ReelsScreen> {
   bool _loading = true;
   bool _loadingMore = false;
   final Map<String, bool> _followingByBusiness = {};
+
+  bool get _isAccountScoped => widget.initialFilters?.isAccountScoped == true;
 
   @override
   void initState() {
@@ -112,7 +98,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
           reel: _tab == 'for_you' ? widget.initialReelSlug : null,
         ),
       );
-      if (!mounted || page.tab != _tab) return;
+      if (!mounted || (!_isAccountScoped && page.tab != _tab)) return;
       ReelThumbnailService.instance.seedFromFeedReels(page.items);
       setState(() {
         _page = page;
@@ -144,7 +130,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
           cycle: current.nextCycle,
         ),
       );
-      if (!mounted || page.tab != _tab) return;
+      if (!mounted || (!_isAccountScoped && page.tab != _tab)) return;
       ReelThumbnailService.instance.seedFromFeedReels(page.items);
       final seen = _items.map((item) => item.slug).toSet();
       setState(() {
@@ -190,6 +176,8 @@ class _ReelsScreenState extends State<ReelsScreen> {
       tab: _tab,
       perPage: 30,
       reel: reel,
+      business: filters?.business,
+      seller: filters?.seller,
       cursor: cursor,
       cycle: cycle,
       search: filters?.search,
@@ -319,67 +307,102 @@ Widget _buildTopHeader() {
                 ),
               ),
 
-              // Center TikTok-Style Segment Tabs: «لك» | «المتابعون»
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final tab in tabs.where(
-                    (t) => t == 'for_you' || t == 'following',
-                  )) ...[
-                    GestureDetector(
-                      key: ValueKey('feed-tab-$tab'),
-                      onTap: () => _switchTab(tab),
-                      behavior: HitTestBehavior.opaque,
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 10.w,
-                          vertical: 2.h,
+              // Center Header:
+              // - When scoped to a specific business or seller (TikTok profile reels):
+              //   hide "For You / Following" tabs and display the scoped account title.
+              // - Otherwise: TikTok-style segment tabs «لك» | «المتابعون».
+              if (_isAccountScoped)
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 56.w),
+                  child: Text(
+                    _scopedHeaderTitle(context),
+                    key: const ValueKey('feed-scope-title'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w800,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black.withValues(alpha: 0.85),
+                          blurRadius: 8,
                         ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              _tabLabel(context, tab),
-                              style: TextStyle(
-                                color: _tab == tab
-                                    ? Colors.white
-                                    : Colors.white.withValues(alpha: 0.6),
-                                fontSize: _tab == tab ? 15.sp : 14.sp,
-                                fontWeight: _tab == tab
-                                    ? FontWeight.w900
-                                    : FontWeight.w600,
-                                shadows: [
-                                  Shadow(
-                                    color: Colors.black.withValues(alpha: 0.8),
-                                    blurRadius: 6,
-                                  ),
-                                ],
+                      ],
+                    ),
+                  ),
+                )
+              else
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final tab in tabs.where(
+                      (t) => t == 'for_you' || t == 'following',
+                    )) ...[
+                      GestureDetector(
+                        key: ValueKey('feed-tab-$tab'),
+                        onTap: () => _switchTab(tab),
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10.w,
+                            vertical: 2.h,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _tabLabel(context, tab),
+                                style: TextStyle(
+                                  color: _tab == tab
+                                      ? Colors.white
+                                      : Colors.white.withValues(alpha: 0.6),
+                                  fontSize: _tab == tab ? 15.sp : 14.sp,
+                                  fontWeight: _tab == tab
+                                      ? FontWeight.w900
+                                      : FontWeight.w600,
+                                  shadows: [
+                                    Shadow(
+                                      color: Colors.black.withValues(alpha: 0.8),
+                                      blurRadius: 6,
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            SizedBox(height: 3.h),
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              width: _tab == tab ? 22.w : 0,
-                              height: 2.5.h,
-                              decoration: BoxDecoration(
-                                color: _tab == tab
-                                    ? Colors.white
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(2.r),
+                              SizedBox(height: 3.h),
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                width: _tab == tab ? 22.w : 0,
+                                height: 2.5.h,
+                                decoration: BoxDecoration(
+                                  color: _tab == tab
+                                      ? Colors.white
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(2.r),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
-              ),
+                ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  String _scopedHeaderTitle(BuildContext context) {
+    final explicit = widget.scopeTitle?.trim();
+    if (explicit != null && explicit.isNotEmpty) return explicit;
+    final fromItem = _items.isNotEmpty ? _items.first.sellerName.trim() : '';
+    if (fromItem.isNotEmpty) return fromItem;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    return isAr ? 'الريلز' : 'Reels';
   }
 
   // --- Merged from reels_screen_shimmer.part.dart ---

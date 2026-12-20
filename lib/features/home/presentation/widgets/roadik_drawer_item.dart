@@ -112,7 +112,7 @@ class RoadikDrawerItem extends StatelessWidget {
               ),
             ),
           Icon(
-            isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+            Icons.chevron_right_rounded,
             size: 16.sp,
             color: AppColors.of(context).textMuted,
           ),

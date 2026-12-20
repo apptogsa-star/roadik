@@ -1,11 +1,17 @@
+import 'dart:convert';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:roadik/core/app_config/app_bootstrap_service.dart';
 import 'package:roadik/core/network/api_client.dart';
 import 'package:roadik/core/network/api_exception.dart';
 import 'package:roadik/core/network/api_response_parser.dart';
 import 'billing_models_checkout.dart';
 import 'billing_models_core.dart';
+import 'billing_models_manual.dart';
 
 export 'billing_models_checkout.dart';
 export 'billing_models_core.dart';
+export 'billing_models_manual.dart';
 
 Map<String, dynamic> _map(dynamic value, [String label = 'billing response']) {
   if (value is Map) return Map<String, dynamic>.from(value);
@@ -37,14 +43,39 @@ class BillingApi {
     return envelope.data;
   }
 
-  Future<BillingCatalog> getPlans() async => BillingCatalog.fromJson(
-    _map(_data(await _client.get('billing/plans')), 'plans'),
-  );
+  void _logFullResponse(String tag, int? statusCode, Object? payload) {
+    if (!kDebugMode) return;
+    debugPrint('================ BEGIN $tag (status=$statusCode) ================');
+    try {
+      final formatted = const JsonEncoder.withIndent('  ').convert(payload);
+      for (final line in formatted.split('\n')) {
+        debugPrint(line);
+      }
+    } catch (_) {
+      debugPrint(payload.toString());
+    }
+    debugPrint('================ END $tag ================');
+  }
 
-  Future<BillingSubscription> getSubscription() async =>
-      BillingSubscription.fromJson(
-        _map(_data(await _client.get('billing/subscription')), 'subscription'),
-      );
+  Future<BillingCatalog> getPlans() async {
+    final response = await _client.get('billing/plans');
+    _logFullResponse(
+      'BILLING GET /billing/plans',
+      response.statusCode,
+      response.data,
+    );
+    final catalog = BillingCatalog.fromJson(_map(_data(response), 'plans'));
+    AppBootstrapService.instance.syncBillingConfig(catalog.billing);
+    return catalog;
+  }
+
+  Future<BillingSubscription> getSubscription() async {
+    final subscription = BillingSubscription.fromJson(
+      _map(_data(await _client.get('billing/subscription')), 'subscription'),
+    );
+    AppBootstrapService.instance.syncBillingConfig(subscription.billing);
+    return subscription;
+  }
 
   Future<BillingPaymentPage> getPayments({int page = 1}) async {
     final response = await _client.get(
@@ -75,16 +106,19 @@ class BillingApi {
     );
   }
 
-  Future<BillingBoostOffers> getReelBoostPlans(String reelId) async =>
-      BillingBoostOffers.fromJson(
-        _map(
-          _data(
-            await _client.get(
-              'billing/reels/${Uri.encodeComponent(reelId)}/boost/plans',
-            ),
-          ),
-        ),
-      );
+  Future<BillingBoostOffers> getReelBoostPlans(String reelId) async {
+    final response = await _client.get(
+      'billing/reels/${Uri.encodeComponent(reelId)}/boost/plans',
+    );
+    _logFullResponse(
+      'BILLING GET /billing/reels/$reelId/boost/plans',
+      response.statusCode,
+      response.data,
+    );
+    final offers = BillingBoostOffers.fromJson(_map(_data(response)));
+    AppBootstrapService.instance.syncBillingConfig(offers.billing);
+    return offers;
+  }
 
   Future<BillingCheckout> startReelBoostCheckout(
     String reelId,
@@ -128,4 +162,67 @@ class BillingApi {
       message: _text(data['message']) ?? '',
     );
   }
+
+  Future<ManualPaymentMethodsResponse> getManualMethods() async =>
+      ManualPaymentMethodsResponse.fromJson(
+        _map(_data(await _client.get('billing/manual/methods')), 'manual methods'),
+      );
+
+  Future<ManualPaymentStatus> selectManualAccount({
+    required int paymentId,
+    required int accountId,
+  }) async => ManualPaymentStatus.fromJson(
+    _map(
+      _data(
+        await _client.post(
+          'billing/payments/$paymentId/manual/select-account',
+          data: {'account_id': accountId},
+        ),
+      ),
+      'manual select account',
+    ),
+  );
+
+  Future<ManualPaymentStatus> uploadManualReceipt({
+    required int paymentId,
+    String? filePath,
+    List<int>? fileBytes,
+    String? fileName,
+  }) async {
+    final MultipartFile file;
+    if (fileBytes != null) {
+      file = MultipartFile.fromBytes(
+        fileBytes,
+        filename: fileName ?? 'receipt.jpg',
+      );
+    } else if (filePath != null && filePath.trim().isNotEmpty) {
+      file = await MultipartFile.fromFile(
+        filePath,
+        filename: fileName,
+      );
+    } else {
+      throw ArgumentError('Either filePath or fileBytes must be provided');
+    }
+    final formData = FormData.fromMap({'receipt': file});
+    return ManualPaymentStatus.fromJson(
+      _map(
+        _data(
+          await _client.post(
+            'billing/payments/$paymentId/manual/receipt',
+            data: formData,
+            options: Options(contentType: 'multipart/form-data'),
+          ),
+        ),
+        'manual receipt upload',
+      ),
+    );
+  }
+
+  Future<ManualPaymentStatus> getManualPaymentStatus(int paymentId) async =>
+      ManualPaymentStatus.fromJson(
+        _map(
+          _data(await _client.get('billing/payments/$paymentId/manual/status')),
+          'manual payment status',
+        ),
+      );
 }

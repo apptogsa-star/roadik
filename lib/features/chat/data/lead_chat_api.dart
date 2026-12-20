@@ -9,10 +9,13 @@ class LeadChatApi {
 
   final ApiClient _apiClient;
 
-  Future<List<LeadChatSession>> getInbox({String role = 'buyer'}) async {
+  Future<List<LeadChatSession>> getInbox({
+    String role = 'buyer',
+    int page = 1,
+  }) async {
     final response = await _apiClient.get(
       AppEndPoints.chatsEndPoint,
-      queryParameters: {'role': role, 'per_page': 20},
+      queryParameters: {'role': role, 'per_page': 20, 'page': page},
     );
     final data = _unwrap(response.data);
     final rawChats = data is List
@@ -127,14 +130,42 @@ class LeadChatApi {
     }
   }
 
+  Future<ChatMediaLimits?> getMediaLimits() async {
+    final response = await _apiClient.get(
+      '${AppEndPoints.chatsEndPoint}/media-limits',
+    );
+    final data = _asMap(_unwrap(response.data));
+    if (data.isEmpty) return null;
+    return ChatMediaLimits.fromJson(data);
+  }
+
   Future<LeadChatBundle> sendMessage({
     required String reference,
     required String message,
+    List<String> attachmentPaths = const [],
   }) async {
-    final response = await _apiClient.post(
-      '${_chatPath(reference)}/messages',
-      data: {'message': message.trim()},
-    );
+    final trimmed = message.trim();
+    final Response<dynamic> response;
+    if (attachmentPaths.isEmpty) {
+      response = await _apiClient.post(
+        '${_chatPath(reference)}/messages',
+        data: {'message': trimmed},
+      );
+    } else {
+      final files = <MultipartFile>[];
+      for (final path in attachmentPaths) {
+        files.add(await MultipartFile.fromFile(path));
+      }
+      final formData = FormData.fromMap({
+        if (trimmed.isNotEmpty) 'message': trimmed,
+        'attachments[]': files,
+      });
+      response = await _apiClient.post(
+        '${_chatPath(reference)}/messages',
+        data: formData,
+        options: Options(contentType: 'multipart/form-data'),
+      );
+    }
     final data = _asMap(_unwrap(response.data));
     final rawChat = data['chat'];
     final rawMessage = data['message'];
@@ -146,6 +177,37 @@ class LeadChatApi {
           ? [LeadChatMessage.fromJson(Map<String, dynamic>.from(rawMessage))]
           : const [],
     );
+  }
+
+  Future<ChatAttachment?> refreshAttachment({
+    required String reference,
+    required String mediaId,
+  }) async {
+    final response = await _apiClient.get(
+      '${_chatPath(reference)}/attachments/${Uri.encodeComponent(mediaId)}',
+    );
+    final data = _asMap(_unwrap(response.data));
+    final rawAttachment = data['attachment'] ?? data['media'] ?? data;
+    if (rawAttachment is! Map || rawAttachment.isEmpty) return null;
+    return ChatAttachment.fromJson(Map<String, dynamic>.from(rawAttachment));
+  }
+
+  Future<({bool success, String? message})> reportAttachment({
+    required String reference,
+    required String mediaId,
+    required String reason,
+    String? note,
+  }) async {
+    final response = await _apiClient.post(
+      '${_chatPath(reference)}/attachments/${Uri.encodeComponent(mediaId)}/report',
+      data: {
+        'reason': reason,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      },
+    );
+    final root = _asMap(response.data);
+    final ok = response.statusCode == 200 || response.statusCode == 201;
+    return (success: ok, message: root['message']?.toString());
   }
 
   Future<List<LeadChatMessage>> getMessages({

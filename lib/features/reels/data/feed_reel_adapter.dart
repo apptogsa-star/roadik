@@ -34,5 +34,7 @@ ReelVideoItem feedReelToPlayerItem(FeedReel reel) {
     overlayCtaMode: reel.overlayCtaMode,
     overlayCtaHref: reel.overlayCtaHref,
     isOwnReel: reel.isOwnReel,
+    isBusinessListing: reel.isBusinessListing,
+    intent: reel.intent,
   );
 }

@@ -1,5 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:roadik/core/audio/data/sound_preferences.dart';
+import 'package:roadik/core/sharing/data/native_map_share_bridge.dart';
 
 class AppPreferences {
   AppPreferences._internal();
@@ -25,6 +27,7 @@ class AppPreferences {
       _secureToken = legacyToken;
     }
     await _prefs!.remove(_tokenKey);
+    await NativeMapShareBridge.syncSession(_secureToken);
   }
 
   Future<bool> setString(String key, String value) async {
@@ -81,6 +84,7 @@ class AppPreferences {
     await _secureStorage.write(key: _tokenKey, value: token);
     _secureToken = token;
     await remove(_tokenKey);
+    await NativeMapShareBridge.syncSession(token);
   }
 
   String? get token => _secureToken;
@@ -89,6 +93,7 @@ class AppPreferences {
     await _secureStorage.delete(key: _tokenKey);
     _secureToken = null;
     await remove(_tokenKey);
+    await NativeMapShareBridge.syncSession(null);
   }
 
   Future<void> saveEmail(String? email) async {
@@ -182,8 +187,19 @@ class AppPreferences {
   Future<void> logout() async {
     final guestInfoCandidate = guestToken;
     final expiredGuestInfoCandidate = expiredGuestToken;
+    final devicePreferences = {
+      for (final key in [
+        ...SoundPreferences.deviceKeys,
+        _isOnboardingCompletedKey,
+        'home_location_permission_requested',
+      ])
+        if (getBool(key) != null) key: getBool(key)!,
+    };
     await clearToken();
     await clear();
+    for (final entry in devicePreferences.entries) {
+      await setBool(entry.key, entry.value);
+    }
     if (guestInfoCandidate != null) {
       await saveGuestToken(guestInfoCandidate);
     }
@@ -219,6 +235,7 @@ class AppPreferences {
       remove('cached_home_payload'),
       remove('cached_app_settings'),
       remove('cached_app_languages'),
+      remove('business_create_draft_v1'),
     ]);
     await setOnboardingCompleted(true);
   }

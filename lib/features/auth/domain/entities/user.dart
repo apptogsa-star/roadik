@@ -1,3 +1,5 @@
+import 'package:roadik/core/utils/media_url_resolver.dart';
+
 class UserModel {
   final int? id;
   final String? publicId;
@@ -50,11 +52,12 @@ class UserModel {
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
-    final avatar =
-        json['avatar']?.toString() ??
-        json['image']?.toString() ??
-        json['avatar_url']?.toString() ??
-        json['profile_photo_url']?.toString();
+    final rawAvatar =
+        _nonEmptyString(json['avatar']) ??
+        _nonEmptyString(json['image']) ??
+        _nonEmptyString(json['avatar_url']) ??
+        _nonEmptyString(json['profile_photo_url']);
+    final avatar = MediaUrlResolver.resolve(rawAvatar);
     return UserModel(
       id: json['id'] is int
           ? json['id'] as int
@@ -169,5 +172,10 @@ class UserModel {
       preferences: preferences ?? this.preferences,
       shops: shops ?? this.shops,
     );
+  }
+
+  static String? _nonEmptyString(dynamic value) {
+    final text = value?.toString().trim();
+    return text == null || text.isEmpty ? null : text;
   }
 }

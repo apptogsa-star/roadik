@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
@@ -27,6 +28,8 @@ class LiveSellerProfileScreen extends StatefulWidget {
     this.city,
     this.phoneUrl,
     this.sellerApi,
+    this.isOwnProfile = false,
+    this.unpublishedBusinessNotice,
   });
 
   final String publicId;
@@ -35,6 +38,8 @@ class LiveSellerProfileScreen extends StatefulWidget {
   final String? city;
   final String? phoneUrl;
   final SellerApi? sellerApi;
+  final bool isOwnProfile;
+  final String? unpublishedBusinessNotice;
 
   @override
   State<LiveSellerProfileScreen> createState() =>
@@ -161,7 +166,7 @@ class _LiveSellerProfileScreenState extends State<LiveSellerProfileScreen> {
         title: displayName,
         showBottomBorder: true,
         actions: [
-          if (seller != null)
+          if (seller != null && !widget.isOwnProfile)
             PopupMenuButton<String>(
               key: const ValueKey('seller-more-actions'),
               icon: const Icon(Icons.more_vert_rounded),
@@ -197,6 +202,10 @@ class _LiveSellerProfileScreenState extends State<LiveSellerProfileScreen> {
         displayName: displayName,
         fallbackCategory: widget.category,
         fallbackCity: widget.city,
+        isOwnProfile: widget.isOwnProfile,
+        topBanner: widget.unpublishedBusinessNotice != null
+            ? _buildUnpublishedBusinessBanner(context)
+            : null,
         onRetry: _load,
         onRefresh: _load,
         onChat: () => LeadContactCoordinator.instance.startChat(
@@ -218,6 +227,75 @@ class _LiveSellerProfileScreenState extends State<LiveSellerProfileScreen> {
                 counterpartyName: displayName,
                 contextLabel: displayName,
               ),
+      ),
+    );
+  }
+
+  Widget _buildUnpublishedBusinessBanner(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final title = isAr
+        ? 'ملف نشاطك التجاري غير منشور بعد'
+        : 'Business profile not published yet';
+    final actionLabel = isAr ? 'إدارة النشاط' : 'Manage';
+    return Container(
+      key: const ValueKey('seller-profile-unpublished-business-banner'),
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 7.h),
+      decoration: BoxDecoration(
+        color: isDark
+            ? const Color(0xFF2B2008).withValues(alpha: 0.72)
+            : const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(
+          color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.45 : 0.5),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.storefront_rounded,
+            color: const Color(0xFFF59E0B),
+            size: 16.sp,
+          ),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: isDark ? Colors.white : const Color(0xFF78350F),
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w600,
+                height: 1.25,
+              ),
+            ),
+          ),
+          SizedBox(width: 8.w),
+          InkWell(
+            key: const ValueKey('seller-banner-open-business-management'),
+            borderRadius: BorderRadius.circular(7.r),
+            onTap: () => Navigator.pushNamed(
+              context,
+              AppRoutes.businessManagement,
+            ),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 5.h),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
+                borderRadius: BorderRadius.circular(7.r),
+              ),
+              child: Text(
+                actionLabel,
+                style: TextStyle(
+                  color: isDark ? Colors.black : Colors.white,
+                  fontSize: 10.5.sp,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

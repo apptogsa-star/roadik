@@ -5,6 +5,7 @@ class HomeSectionDisplayMode {
     final supported = switch (type) {
       'slider' => const {'carousel', 'grid'},
       'category_chips' => const {'chips', 'grid', 'carousel'},
+      'vehicle_makes' => const {'carousel', 'chips', 'grid', 'list'},
       'reels_rail' || 'sale_reels' => const {'carousel', 'grid'},
       'featured_businesses' => const {'carousel', 'grid', 'list'},
       'nearby_businesses' => const {'list', 'carousel'},
@@ -16,6 +17,7 @@ class HomeSectionDisplayMode {
       'category_chips' => 'chips',
       'nearby_businesses' => 'list',
       'quick_actions' => 'row',
+      'vehicle_makes' => 'carousel',
       _ => 'carousel',
     };
   }

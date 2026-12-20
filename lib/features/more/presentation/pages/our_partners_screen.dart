@@ -71,9 +71,11 @@ class OurPartnersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const bg = Color(0xFF090A0E);
-    const surface = Color(0xFF13161F);
-    const border = Color(0xFF1E2230);
+    final c = AppColors.of(context);
+    final bg = c.bg;
+    final surface = c.surface;
+    final border = c.border;
+    final activeCol = c.isDark ? AppColors.roadikYellow : c.primary;
 
     return Scaffold(
       backgroundColor: bg,
@@ -98,7 +100,7 @@ class OurPartnersScreen extends StatelessWidget {
                   width: 3.w,
                   height: 18.h,
                   decoration: BoxDecoration(
-                    color: AppColors.roadikYellow,
+                    color: activeCol,
                     borderRadius: BorderRadius.circular(2.r),
                   ),
                 ),
@@ -109,7 +111,7 @@ class OurPartnersScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15.sp,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: c.textPrimary,
                     ),
                   ),
                 ),
@@ -160,7 +162,7 @@ class OurPartnersScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: c.textPrimary,
                     ),
                   ),
                   SizedBox(height: 14.h),

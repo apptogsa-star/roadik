@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:video_player/video_player.dart';
 
 enum ReelSocialAction { like, save, follow }
@@ -43,8 +41,10 @@ class ReelVideoItem {
   final String overlayCtaMode;
   final String? overlayCtaHref;
   final bool isOwnReel;
+  final bool isBusinessListing;
   final String? sellerAvatarUrl;
   final String? authorCity;
+  final String? intent;
 
   bool get shouldShowContact => canContact ?? true;
   bool get shouldShowVerified => showVerified ?? true;
@@ -85,22 +85,66 @@ class ReelVideoItem {
     this.overlayCtaMode = 'detail',
     this.overlayCtaHref,
     this.isOwnReel = false,
+    this.isBusinessListing = false,
     this.sellerAvatarUrl,
     this.authorCity,
+    this.intent,
   });
 }
 
-/// TikTok-Inspired Smart Video Pre-Caching & Sliding Window Controller Manager
-/// Keeps only 3 controllers in memory: [previous (i-1), current (i), next (i+1)]
-/// Pre-downloads the next video chunk into local disk cache to eliminate buffering.
+/// TikTok-Inspired Smart Video Pre-Buffering & Sliding Window Controller Manager
+/// Keeps up to 4 video controllers in memory: [previous 1 video, current, next 2 videos],
+/// skipping photo-only items so upcoming videos are already buffered before swiping.
+/// Streams remote MP4s progressively over HTTP 206 byte ranges so playback starts immediately.
 class ReelCacheService {
-  late final DefaultCacheManager _cacheManager = DefaultCacheManager();
+  static const int _preloadAheadVideos = 2;
+  static const int _keepBehindVideos = 1;
+
   final Map<int, VideoPlayerController> _controllers = {};
   final Set<int> _initializing = {};
   final Set<int> _failed = {};
+  Set<int> _windowIndices = const {};
   int? _activeIndex;
   bool _disposed = false;
   bool _playbackEnabled = true;
+
+  bool get isPlaybackEnabled => _playbackEnabled;
+
+  /// Computes which reel indices should hold video controllers around [currentIndex]:
+  /// the current item (if video), up to [_preloadAheadVideos] upcoming video items,
+  /// and up to [_keepBehindVideos] previous video items (skipping photo-only reels).
+  @visibleForTesting
+  static Set<int> computeWindowIndices({
+    required int currentIndex,
+    required List<ReelVideoItem> reels,
+    int preloadAhead = _preloadAheadVideos,
+    int keepBehind = _keepBehindVideos,
+  }) {
+    if (currentIndex < 0 || currentIndex >= reels.length) return const {};
+    final keep = <int>{};
+    if (reels[currentIndex].videoUrl.isNotEmpty) {
+      keep.add(currentIndex);
+    }
+
+    var aheadFound = 0;
+    for (var i = currentIndex + 1;
+        i < reels.length && aheadFound < preloadAhead;
+        i++) {
+      if (reels[i].videoUrl.isNotEmpty) {
+        keep.add(i);
+        aheadFound++;
+      }
+    }
+
+    var behindFound = 0;
+    for (var i = currentIndex - 1; i >= 0 && behindFound < keepBehind; i--) {
+      if (reels[i].videoUrl.isNotEmpty) {
+        keep.add(i);
+        behindFound++;
+      }
+    }
+    return keep;
+  }
 
   /// Pre-cache and prepare sliding window around [currentIndex]
   Future<void> updateActiveIndex({
@@ -111,10 +155,15 @@ class ReelCacheService {
     if (_disposed || currentIndex < 0 || currentIndex >= reels.length) return;
     _activeIndex = currentIndex;
 
+    final indicesToKeep = computeWindowIndices(
+      currentIndex: currentIndex,
+      reels: reels,
+    );
+    _windowIndices = indicesToKeep;
+
     // Only the visible reel is allowed to keep playing.
-    final indicesToKeep = {currentIndex - 1, currentIndex, currentIndex + 1};
     for (final entry in _controllers.entries) {
-      if (entry.key != currentIndex) {
+      if (entry.key != currentIndex && entry.value.value.isInitialized) {
         unawaited(entry.value.pause());
       }
     }
@@ -129,12 +178,16 @@ class ReelCacheService {
     await _initializeIndex(currentIndex, reels, onControllerReady);
     if (_disposed || _activeIndex != currentIndex) return;
 
-    if (currentIndex + 1 < reels.length) {
-      unawaited(_initializeIndex(currentIndex + 1, reels, onControllerReady));
+    // Pre-warm upcoming videos in order (nearest first), then previous video.
+    final upcoming = indicesToKeep.where((i) => i > currentIndex).toList()
+      ..sort();
+    for (final index in upcoming) {
+      unawaited(_initializeIndex(index, reels, onControllerReady));
     }
-
-    if (currentIndex - 1 >= 0) {
-      unawaited(_initializeIndex(currentIndex - 1, reels, onControllerReady));
+    final previous = indicesToKeep.where((i) => i < currentIndex).toList()
+      ..sort((a, b) => b.compareTo(a));
+    for (final index in previous) {
+      unawaited(_initializeIndex(index, reels, onControllerReady));
     }
   }
 
@@ -174,16 +227,12 @@ class ReelCacheService {
     try {
       if (reel.videoUrl.startsWith('http://') ||
           reel.videoUrl.startsWith('https://')) {
-        // TikTok Disk Caching: Fetch from disk cache or download in background
-        final fileInfo = await _cacheManager.getFileFromCache(reel.videoUrl);
-        File videoFile;
-        if (fileInfo != null) {
-          videoFile = fileInfo.file;
-        } else {
-          // Pre-fetch into cache
-          videoFile = await _cacheManager.getSingleFile(reel.videoUrl);
-        }
-        controller = VideoPlayerController.file(videoFile);
+        // Stream progressively via native ExoPlayer / AVPlayer HTTP 206 range requests
+        // instead of blocking playback to download entire multi-MB signed MP4 files first.
+        controller = VideoPlayerController.networkUrl(
+          Uri.parse(reel.videoUrl),
+          httpHeaders: const {'User-Agent': 'RoadikMobile/1.0'},
+        );
       } else {
         // Local Asset / Demo Video
         controller = VideoPlayerController.asset(reel.videoUrl);
@@ -192,14 +241,16 @@ class ReelCacheService {
       await controller.initialize();
       if (_disposed ||
           _activeIndex == null ||
-          (index - _activeIndex!).abs() > 1) {
+          !_windowIndices.contains(index)) {
         await controller.dispose();
         return;
       }
       await controller.setLooping(true);
       await controller.setVolume(1.0);
       _controllers[index] = controller;
-      if (index == _activeIndex && _playbackEnabled) await controller.play();
+      if (index == _activeIndex && _playbackEnabled) {
+        await controller.play();
+      }
       onReady();
     } catch (e) {
       debugPrint('ReelCacheService: Error initializing index $index: $e');
@@ -220,13 +271,20 @@ class ReelCacheService {
 
   Future<void> setPlaybackEnabled(bool enabled) async {
     _playbackEnabled = enabled;
-    if (_disposed || _activeIndex == null) return;
+    if (_disposed) return;
+    if (!enabled) {
+      for (final controller in _controllers.values) {
+        if (controller.value.isInitialized && controller.value.isPlaying) {
+          await controller.pause();
+        }
+      }
+      return;
+    }
+    if (_activeIndex == null) return;
     final controller = _controllers[_activeIndex];
     if (controller == null || !controller.value.isInitialized) return;
-    if (enabled) {
+    if (!controller.value.isPlaying) {
       await controller.play();
-    } else {
-      await controller.pause();
     }
   }
 

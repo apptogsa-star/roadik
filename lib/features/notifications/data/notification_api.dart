@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:roadik/core/constants/end_points.dart';
 import 'package:roadik/core/network/api_client.dart';
 import 'package:roadik/core/network/api_envelope.dart';
 import 'package:roadik/core/network/api_exception.dart';
 import 'package:roadik/core/network/api_response_parser.dart';
+import 'package:roadik/core/audio/data/sound_preferences.dart';
 
 import '../domain/entities/notification_models.dart';
 
@@ -120,6 +123,20 @@ class NotificationApi {
     final response = await _client.get(
       AppEndPoints.notificationPreferencesEndPoint,
     );
+    if (kDebugMode) {
+      try {
+        debugPrint(
+          '[NOTIFICATION SETTINGS API] GET ${response.requestOptions.uri} '
+          'status=${response.statusCode}\n'
+          '${const JsonEncoder.withIndent('  ').convert(response.data)}',
+        );
+      } catch (_) {
+        debugPrint(
+          '[NOTIFICATION SETTINGS API] GET ${response.requestOptions.uri} '
+          'status=${response.statusCode} data=${response.data}',
+        );
+      }
+    }
     final envelope = ApiResponseParser.envelope(response);
     _ensureSuccess(
       envelope,
@@ -127,7 +144,7 @@ class NotificationApi {
       'Failed to load notification preferences',
     );
     final data = _asMap(envelope.data);
-    return NotificationPreferences.fromJson(data);
+    return _withSoundPreference(NotificationPreferences.fromJson(data));
   }
 
   Future<NotificationPreferences> updatePreferences(
@@ -148,6 +165,9 @@ class NotificationApi {
     }
     final payload = {
       for (final key in requiredKeys) key: preferences.values[key]!,
+      if (preferences.values.containsKey(SoundPreferences.generalSoundKey))
+        SoundPreferences.generalSoundKey:
+            preferences.values[SoundPreferences.generalSoundKey]!,
     };
     final response = await _client.put(
       AppEndPoints.notificationPreferencesEndPoint,
@@ -159,7 +179,37 @@ class NotificationApi {
       response.statusCode,
       'Failed to save notification preferences',
     );
-    return NotificationPreferences.fromJson(_asMap(envelope.data));
+    // An older backend may omit the new field from its response. A successful
+    // save still keeps the device choice; an explicit server value wins.
+    final result = NotificationPreferences.fromJson(_asMap(envelope.data));
+    return _withSoundPreference(
+      NotificationPreferences(
+        values: {
+          if (preferences.values.containsKey(SoundPreferences.generalSoundKey))
+            SoundPreferences.generalSoundKey:
+                preferences.values[SoundPreferences.generalSoundKey]!,
+          ...result.values,
+        },
+        capabilities: result.capabilities,
+        categories: result.categories,
+      ),
+    );
+  }
+
+  Future<NotificationPreferences> _withSoundPreference(
+    NotificationPreferences preferences,
+  ) async {
+    final enabled = await const SoundPreferences().acceptServerPreferences(
+      preferences.values,
+    );
+    return NotificationPreferences(
+      values: {
+        ...preferences.values,
+        SoundPreferences.generalSoundKey: enabled,
+      },
+      capabilities: preferences.capabilities,
+      categories: preferences.categories,
+    );
   }
 
   void _ensureSuccess(

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/constants/end_points.dart';
 import 'package:roadik/core/network/api_client.dart';
@@ -15,6 +18,14 @@ class OwnerPortalApi {
   OwnerPortalApi({required ApiClient apiClient}) : _client = apiClient;
 
   final ApiClient _client;
+  String? _lastEffectivePrefix;
+  String? _unpublishedBusinessNotice;
+
+  String? get lastEffectivePrefix => _lastEffectivePrefix;
+  String? get unpublishedBusinessNotice => _unpublishedBusinessNotice;
+  bool get isUsingUnpublishedBusinessFallback =>
+      _unpublishedBusinessNotice != null;
+
   Future<String> get portalPrefix => _resolvePrefix();
 
   Future<String> _resolvePrefix() async {
@@ -25,16 +36,104 @@ class OwnerPortalApi {
         parser: (value) => _requiredMap(value),
       );
       final user = data['user'] is Map ? _requiredMap(data['user']) : data;
-      return user['has_business_profile'] == true ||
+      final prefix =
+          user['has_business_profile'] == true ||
               user['has_business_profile'] == 1 ||
               user['has_business_profile']?.toString() == 'true'
           ? 'business-portal'
           : 'seller-portal';
-    } catch (_) {
-      return AppPreferences().hasBusinessProfile
+      if (kDebugMode) {
+        try {
+          debugPrint(
+            '[OWNER PORTAL AUTH/ME] resolvedPrefix=$prefix '
+            'prefsHasBusiness=${AppPreferences().hasBusinessProfile} '
+            'role=${AppPreferences().role}\n'
+            '${const JsonEncoder.withIndent('  ').convert(data)}',
+          );
+        } catch (_) {
+          debugPrint(
+            '[OWNER PORTAL AUTH/ME] resolvedPrefix=$prefix user=$user',
+          );
+        }
+      }
+      return prefix;
+    } catch (error) {
+      final fallback = AppPreferences().hasBusinessProfile
           ? 'business-portal'
           : 'seller-portal';
+      if (kDebugMode) {
+        debugPrint(
+          '[OWNER PORTAL AUTH/ME ERROR] error=$error -> fallbackPrefix=$fallback',
+        );
+      }
+      return fallback;
     }
+  }
+
+  String? _extractErrorMessage(dynamic data) {
+    if (data is Map) {
+      final msg = data['message']?.toString().trim();
+      if (msg != null && msg.isNotEmpty) return msg;
+    }
+    return null;
+  }
+
+  Future<({Response<dynamic> response, String prefix})> _getWithFallback(
+    String suffix, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    final prefix = await portalPrefix;
+    try {
+      final response = await _client.get(
+        '$prefix/$suffix',
+        queryParameters: queryParameters,
+      );
+      _lastEffectivePrefix = prefix;
+      if (prefix == 'business-portal') {
+        _unpublishedBusinessNotice = null;
+      }
+      return (response: response, prefix: prefix);
+    } on DioException catch (e) {
+      if (prefix == 'business-portal' && e.response?.statusCode == 403) {
+        final serverMsg = _extractErrorMessage(e.response?.data);
+        if (kDebugMode) {
+          debugPrint(
+            '[OWNER PORTAL 403 FALLBACK] /$prefix/$suffix returned 403 '
+            '(${serverMsg ?? 'forbidden'}) -> retrying /seller-portal/$suffix',
+          );
+        }
+        final fallbackResponse = await _client.get(
+          'seller-portal/$suffix',
+          queryParameters: queryParameters,
+        );
+        _lastEffectivePrefix = 'seller-portal';
+        _unpublishedBusinessNotice = serverMsg ?? '';
+        return (response: fallbackResponse, prefix: 'seller-portal');
+      }
+      rethrow;
+    } on ApiException catch (e) {
+      if (prefix == 'business-portal' && e.statusCode == 403) {
+        if (kDebugMode) {
+          debugPrint(
+            '[OWNER PORTAL 403 FALLBACK] /$prefix/$suffix returned 403 '
+            '(${e.message}) -> retrying /seller-portal/$suffix',
+          );
+        }
+        final fallbackResponse = await _client.get(
+          'seller-portal/$suffix',
+          queryParameters: queryParameters,
+        );
+        _lastEffectivePrefix = 'seller-portal';
+        _unpublishedBusinessNotice = e.message;
+        return (response: fallbackResponse, prefix: 'seller-portal');
+      }
+      rethrow;
+    }
+  }
+
+  Future<String> _effectiveWritePrefix() async {
+    if (_unpublishedBusinessNotice != null) return 'seller-portal';
+    return await portalPrefix;
   }
 
   Future<PortalPage<PortalReel>> getReels({
@@ -42,8 +141,8 @@ class OwnerPortalApi {
     String? status,
     String? type,
   }) async {
-    final response = await _client.get(
-      '${await portalPrefix}/reels',
+    final result = await _getWithFallback(
+      'reels',
       queryParameters: {
         'page': page,
         if (status != null && status.isNotEmpty && status != 'all')
@@ -51,6 +150,20 @@ class OwnerPortalApi {
         if (type != null && type.isNotEmpty && type != 'all') 'type': type,
       },
     );
+    final prefix = result.prefix;
+    final response = result.response;
+    if (kDebugMode) {
+      try {
+        debugPrint(
+          '[OWNER PORTAL GET /$prefix/reels RESPONSE] status=${response.statusCode}\n'
+          '${const JsonEncoder.withIndent('  ').convert(response.data)}',
+        );
+      } catch (_) {
+        debugPrint(
+          '[OWNER PORTAL GET /$prefix/reels RESPONSE] status=${response.statusCode} data=${response.data}',
+        );
+      }
+    }
     final meta = ApiResponseParser.envelope(response).meta;
     return ApiResponseParser.requireData(
       response,
@@ -65,8 +178,8 @@ class OwnerPortalApi {
     String? source,
     String? channel,
   }) async {
-    final response = await _client.get(
-      '${await portalPrefix}/leads',
+    final result = await _getWithFallback(
+      'leads',
       queryParameters: {
         'page': page,
         if (status != null && status.isNotEmpty && status != 'all')
@@ -77,6 +190,7 @@ class OwnerPortalApi {
           'channel': channel,
       },
     );
+    final response = result.response;
     final meta = ApiResponseParser.envelope(response).meta;
     return ApiResponseParser.requireData(
       response,
@@ -86,9 +200,8 @@ class OwnerPortalApi {
   }
 
   Future<PortalLead> getLead(String id) async {
-    final response = await _client.get(
-      '${await portalPrefix}/leads/${Uri.encodeComponent(id)}',
-    );
+    final result = await _getWithFallback('leads/${Uri.encodeComponent(id)}');
+    final response = result.response;
     return ApiResponseParser.requireData(
       response,
       parser: (data) {
@@ -100,8 +213,29 @@ class OwnerPortalApi {
     );
   }
 
+  void _logFullResponse(String tag, int? statusCode, Object? payload) {
+    if (!kDebugMode) return;
+    debugPrint('================ BEGIN $tag (status=$statusCode) ================');
+    try {
+      final formatted = const JsonEncoder.withIndent('  ').convert(payload);
+      for (final line in formatted.split('\n')) {
+        debugPrint(line);
+      }
+    } catch (_) {
+      debugPrint(payload.toString());
+    }
+    debugPrint('================ END $tag ================');
+  }
+
   Future<Map<String, dynamic>> getDashboard() async {
-    final response = await _client.get('${await portalPrefix}/dashboard');
+    final result = await _getWithFallback('dashboard');
+    final prefix = result.prefix;
+    final response = result.response;
+    _logFullResponse(
+      'OWNER PORTAL GET /$prefix/dashboard',
+      response.statusCode,
+      response.data,
+    );
     return ApiResponseParser.requireData(
       response,
       parser: (data) => _requiredMap(data),
@@ -109,8 +243,29 @@ class OwnerPortalApi {
   }
 
   Future<PortalAnalytics?> getAnalytics() async {
-    if (await portalPrefix != 'business-portal') return null;
+    if (isUsingUnpublishedBusinessFallback) {
+      if (kDebugMode) {
+        debugPrint(
+          '[OWNER PORTAL GET /business-portal/analytics SKIPPED] unpublished business fallback active',
+        );
+      }
+      return null;
+    }
+    final prefix = await portalPrefix;
+    if (prefix != 'business-portal') {
+      if (kDebugMode) {
+        debugPrint(
+          '[OWNER PORTAL GET /business-portal/analytics SKIPPED] prefix=$prefix',
+        );
+      }
+      return null;
+    }
     final response = await _client.get('business-portal/analytics');
+    _logFullResponse(
+      'OWNER PORTAL GET /business-portal/analytics',
+      response.statusCode,
+      response.data,
+    );
     return ApiResponseParser.requireData(
       response,
       parser: (data) => PortalAnalytics.fromJson(_requiredMap(data)),
@@ -149,8 +304,9 @@ class OwnerPortalApi {
     if (!lead.canSetStatus(status)) {
       throw ArgumentError('Lead status is not allowed');
     }
+    final prefix = await _effectiveWritePrefix();
     final response = await _client.patch(
-      '${await portalPrefix}/leads/${Uri.encodeComponent(lead.id)}',
+      '$prefix/leads/${Uri.encodeComponent(lead.id)}',
       data: {'status': status},
     );
     _requireSuccess(response);
@@ -161,8 +317,9 @@ class OwnerPortalApi {
     if (!lead.canReplyChat || text.isEmpty || text.length > 2000) {
       throw ArgumentError('Chat reply is not allowed');
     }
+    final prefix = await _effectiveWritePrefix();
     final response = await _client.post(
-      '${await portalPrefix}/leads/${Uri.encodeComponent(lead.id)}/messages',
+      '$prefix/leads/${Uri.encodeComponent(lead.id)}/messages',
       data: {'message': text},
     );
     _requireSuccess(response);
@@ -172,8 +329,20 @@ class OwnerPortalApi {
       _postAction('leads/${Uri.encodeComponent(id)}/read');
 
   Future<void> _postAction(String suffix) async {
-    final response = await _client.post('${await portalPrefix}/$suffix');
-    _requireSuccess(response);
+    final prefix = await _effectiveWritePrefix();
+    try {
+      final response = await _client.post('$prefix/$suffix');
+      _requireSuccess(response);
+    } on DioException catch (e) {
+      if (prefix == 'business-portal' && e.response?.statusCode == 403) {
+        _unpublishedBusinessNotice =
+            _extractErrorMessage(e.response?.data) ?? '';
+        final fallback = await _client.post('seller-portal/$suffix');
+        _requireSuccess(fallback);
+        return;
+      }
+      rethrow;
+    }
   }
 
   void _requireSuccess(dynamic response) {

@@ -1,4 +1,6 @@
 package com.goroadik.app
+import android.content.Intent
+import android.os.Bundle
 
 import android.app.ActivityManager
 import android.content.Context
@@ -8,7 +10,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
-import io.flutter.embedding.android.FlutterActivity
+import androidx.activity.enableEdgeToEdge
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -20,7 +23,20 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
+    private var mapSharing: IncomingMapShareBridge? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        mapSharing?.receive(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        mapSharing?.receive(intent)
+    }
     private val thumbChannel = "com.goroadik.app/video_thumbnail"
     private val mainHandler = Handler(Looper.getMainLooper())
     private val thumbExecutor: ExecutorService by lazy {
@@ -45,15 +61,18 @@ class MainActivity : FlutterActivity() {
         val isLowRam = am?.isLowRamDevice == true
         if (isLowRam) return 2
         val cores = Runtime.getRuntime().availableProcessors()
+        // Dart caps active extractions to 3; extra pool headroom ensures a single
+        // slow/timed-out remote stream never starves subsequent extractions.
         return when {
-            cores >= 6 -> 4
-            cores >= 4 -> 3
+            cores >= 6 -> 6
+            cores >= 4 -> 4
             else -> 2
         }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        mapSharing = IncomingMapShareBridge(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             thumbChannel

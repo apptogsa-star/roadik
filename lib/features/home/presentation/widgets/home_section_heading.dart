@@ -8,6 +8,8 @@ import 'package:roadik/core/widgets/section_header.dart';
 import 'package:roadik/features/home/presentation/utils/home_navigation.dart';
 import 'package:roadik/features/main_screen/presentation/pages/main_screen.dart';
 import 'package:roadik/features/reels/presentation/pages/reels_screen.dart';
+import '../../data/models/home_vehicle_make_mapper.dart';
+import '../utils/home_vehicle_make_navigation.dart';
 
 class HomeSectionHeading extends StatelessWidget {
   final HomeSection section;
@@ -48,33 +50,27 @@ class HomeSectionHeading extends StatelessWidget {
           : (section.viewAllLabel.isNotEmpty
                 ? section.viewAllLabel
                 : AppStringsCatalog07.seeAll.tr(context)),
-      onActionPressed: () {
+      onActionPressed: () async {
+        if (section.type == 'vehicle_makes') {
+          await showHomeVehicleMakes(
+            context,
+            featured: HomeVehicleMakeMapper.fromSection(section),
+          );
+          return;
+        }
         final switcher = MainTabSwitcher.of(context);
         if (viewAll != null && viewAll['type']?.toString() == 'screen') {
           handleHomeDeepLink(context, viewAll);
         } else if (isCategories) {
           if (switcher != null) {
-            switcher.switchToTab(
-              1,
-              focus: 'all',
-              openFilters: true,
-            );
+            switcher.switchToTab(1, focus: 'all', openFilters: true);
           } else {
             Navigator.pushNamed(
               context,
               AppRoutes.categoryScreen,
-              arguments: {
-                'initialExploreFocus': 'all',
-                'openFilters': true,
-              },
+              arguments: {'initialExploreFocus': 'all', 'openFilters': true},
             );
           }
-        } else if (section.type == 'vehicle_makes') {
-          handleHomeDeepLink(context, {
-            'type': 'screen',
-            'screen': 'explore',
-            'params': {'intent': 'vehicle', 'focus': 'reels'},
-          });
         } else if (isReels) {
           if (switcher != null) {
             switcher.switchToTab(3);
@@ -86,11 +82,7 @@ class HomeSectionHeading extends StatelessWidget {
           }
         } else {
           if (switcher != null) {
-            switcher.switchToTab(
-              1,
-              focus: 'businesses',
-              openFilters: true,
-            );
+            switcher.switchToTab(1, focus: 'businesses', openFilters: true);
           } else {
             Navigator.pushNamed(
               context,

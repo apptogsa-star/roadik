@@ -8,6 +8,11 @@ class MerchantPromoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final isDark = c.isDark;
+    final activeCol = isDark ? AppColors.roadikYellow : c.primary;
+    final activeFg = isDark ? Colors.black : Colors.white;
+
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
       child: Column(
@@ -16,17 +21,19 @@ class MerchantPromoBanner extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 22.h),
             decoration: BoxDecoration(
-              color: const Color(0xFF14171E),
+              color: c.surface,
               borderRadius: BorderRadius.circular(18.r),
-              border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
+              border: Border.all(color: c.border, width: 1.0),
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [const Color(0xFF1B212D), const Color(0xFF0F1218)],
+                colors: isDark
+                    ? [const Color(0xFF1B212D), const Color(0xFF0F1218)]
+                    : [Colors.white, const Color(0xFFF7F8FA)],
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.5),
+                  color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.06),
                   blurRadius: 14,
                   offset: const Offset(0, 4),
                 ),
@@ -41,20 +48,20 @@ class MerchantPromoBanner extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: c.textPrimary,
                     height: 1.5,
                   ),
                 ),
                 SizedBox(height: 18.h),
 
-                // Yellow CTA Button: ابدأ نشاطك التجاري
+                // Primary CTA Button: ابدأ نشاطك التجاري
                 SizedBox(
                   width: double.infinity,
                   height: 46.h,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: activeCol,
+                      foregroundColor: activeFg,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12.r),
                       ),
@@ -71,7 +78,7 @@ class MerchantPromoBanner extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14.5.sp,
                         fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                        color: activeFg,
                       ),
                     ),
                   ),
@@ -81,8 +88,11 @@ class MerchantPromoBanner extends StatelessWidget {
           ),
           SizedBox(height: 16.h),
 
-          // 3 Feature Cards with Yellow Numbered Badges (Screenshot 2 Batch 1)
+          // 3 Feature Cards with Numbered Badges
           _buildNumberedCard(
+            c: c,
+            activeCol: activeCol,
+            activeFg: activeFg,
             number: '1',
             title: 'زوّد ظهور نشاطك',
             description:
@@ -91,6 +101,9 @@ class MerchantPromoBanner extends StatelessWidget {
           SizedBox(height: 12.h),
 
           _buildNumberedCard(
+            c: c,
+            activeCol: activeCol,
+            activeFg: activeFg,
             number: '2',
             title: 'اعرض شغلك بطريقة أفضل',
             description:
@@ -99,6 +112,9 @@ class MerchantPromoBanner extends StatelessWidget {
           SizedBox(height: 12.h),
 
           _buildNumberedCard(
+            c: c,
+            activeCol: activeCol,
+            activeFg: activeFg,
             number: '3',
             title: 'تواصل مع عملاء جدد',
             description:
@@ -110,6 +126,9 @@ class MerchantPromoBanner extends StatelessWidget {
   }
 
   Widget _buildNumberedCard({
+    required RoadikThemeColors c,
+    required Color activeCol,
+    required Color activeFg,
     required String number,
     required String title,
     required String description,
@@ -117,9 +136,9 @@ class MerchantPromoBanner extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
-        color: const Color(0xFF161922),
+        color: c.surface,
         borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: const Color(0xFF262C3A), width: 1.0),
+        border: Border.all(color: c.border, width: 1.0),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,7 +153,7 @@ class MerchantPromoBanner extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: c.textPrimary,
                   ),
                 ),
                 SizedBox(height: 5.h),
@@ -142,7 +161,7 @@ class MerchantPromoBanner extends StatelessWidget {
                   description,
                   style: TextStyle(
                     fontSize: 11.5.sp,
-                    color: Colors.white70,
+                    color: c.textSecondary,
                     height: 1.4,
                   ),
                 ),
@@ -150,19 +169,19 @@ class MerchantPromoBanner extends StatelessWidget {
             ),
           ),
           SizedBox(width: 14.w),
-          // Yellow Circle with Number
+          // Numbered Badge Circle
           Container(
             width: 38.r,
             height: 38.r,
-            decoration: const BoxDecoration(
-              color: AppColors.roadikYellow,
+            decoration: BoxDecoration(
+              color: activeCol,
               shape: BoxShape.circle,
             ),
             child: Center(
               child: Text(
                 number,
                 style: TextStyle(
-                  color: Colors.black,
+                  color: activeFg,
                   fontWeight: FontWeight.w900,
                   fontSize: 16.sp,
                 ),

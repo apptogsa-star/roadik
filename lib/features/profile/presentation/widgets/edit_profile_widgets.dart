@@ -37,10 +37,15 @@ class EditProfileCard extends StatelessWidget {
                 width: 32.r,
                 height: 32.r,
                 decoration: BoxDecoration(
-                  color: AppColors.roadikYellow.withValues(alpha: 0.14),
+                  color: (c.isDark ? AppColors.roadikYellow : c.primary)
+                      .withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(8.r),
                 ),
-                child: Icon(icon, color: AppColors.roadikYellow, size: 17.r),
+                child: Icon(
+                  icon,
+                  color: c.isDark ? AppColors.roadikYellow : c.primary,
+                  size: 17.r,
+                ),
               ),
               SizedBox(width: 10.w),
               Expanded(
@@ -164,31 +169,44 @@ class EditProfileAvatarSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final activeCol = c.isDark ? AppColors.roadikYellow : c.primary;
+    final activeFg = c.isDark ? Colors.black : Colors.white;
     return Column(
       children: [
         Center(
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.roadikYellow, width: 2.0),
-                ),
-                child: UserAvatar(
-                  imageUrl: imageUrl,
-                  radius: 46.r,
-                  isLoading: isLoading,
+              Material(
+                color: Colors.transparent,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  key: const ValueKey('edit-profile-avatar-tap'),
+                  customBorder: const CircleBorder(),
+                  onTap: isLoading ? null : onUploadTap,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: activeCol, width: 2.0),
+                    ),
+                    child: UserAvatar(
+                      imageUrl: imageUrl,
+                      radius: 46.r,
+                      isLoading: isLoading,
+                    ),
+                  ),
                 ),
               ),
               Positioned(
                 right: -2,
                 bottom: -2,
                 child: Material(
-                  color: AppColors.roadikYellow,
+                  color: activeCol,
                   shape: const CircleBorder(),
                   elevation: 2,
                   child: InkWell(
+                    key: const ValueKey('edit-profile-avatar-camera-tap'),
                     customBorder: const CircleBorder(),
                     onTap: isLoading ? null : onUploadTap,
                     child: Padding(
@@ -196,7 +214,7 @@ class EditProfileAvatarSection extends StatelessWidget {
                       child: Icon(
                         Icons.camera_alt_rounded,
                         size: 17.r,
-                        color: Colors.black,
+                        color: activeFg,
                       ),
                     ),
                   ),

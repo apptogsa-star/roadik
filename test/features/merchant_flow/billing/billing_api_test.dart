@@ -141,4 +141,109 @@ void main() {
     expect(() => api.startReelBoostCheckout('reel 1', 'boost_7', offers: offers), throwsStateError);
     expect(requests, hasLength(1));
   });
+
+  test('manual checkout accepts flow=manual with null checkout_url and payment_id', () async {
+    final requests = <RequestOptions>[];
+    final api = fakeApi((_) => {
+      'payment_id': 123,
+      'status': 'pending',
+      'flow': 'manual',
+      'review_status': 'awaiting_receipt',
+      'amount': {'cents': 50000, 'formatted': 'EGP 500.00'},
+      'currency': 'EGP',
+      'checkout_url': null,
+      'deep_link': {
+        'type': 'screen',
+        'screen': 'billing_manual_pay',
+        'params': {'payment_id': 123, 'flow': 'manual'},
+      },
+    }, requests);
+
+    final checkout = await api.startPlanCheckout('pro', billingEnabled: true);
+    expect(checkout.isManual, isTrue);
+    expect(checkout.paymentId, 123);
+    expect(checkout.url, isNull);
+    expect(checkout.amountFormatted, 'EGP 500.00');
+  });
+
+  test('manual methods, select-account, receipt upload, and status follow billing.md contract', () async {
+    final requests = <RequestOptions>[];
+    final api = fakeApi((options) {
+      if (options.path == 'billing/manual/methods') {
+        return {
+          'gateway': 'manual',
+          'methods': [
+            {
+              'type': 'vodafone_cash',
+              'label': 'Vodafone Cash',
+              'accounts': [
+                {
+                  'id': 11,
+                  'display_name': 'GoRoadik Vodafone',
+                  'primary_value': '01001234567',
+                  'secondary_value': null,
+                  'deep_link': 'https://vf.eg/pay',
+                  'instructions': null,
+                },
+              ],
+            },
+          ],
+        };
+      }
+      return {
+        'payment_id': 123,
+        'flow': 'manual',
+        'status': 'pending',
+        'review_status': options.path.endsWith('/receipt')
+            ? 'under_review'
+            : 'awaiting_receipt',
+        'review_status_label': options.path.endsWith('/receipt')
+            ? 'Under review'
+            : 'Awaiting receipt',
+        'amount': {'cents': 50000, 'formatted': 'EGP 500.00'},
+        'currency': 'EGP',
+        'purchase_summary': 'Pro plan',
+        'account': {
+          'account_id': 11,
+          'type': 'vodafone_cash',
+          'display_name': 'GoRoadik Vodafone',
+          'primary_value': '01001234567',
+        },
+        'receipt_uploaded': options.path.endsWith('/receipt'),
+        'receipt_attempts_remaining': 2,
+        'can_select_account': !options.path.endsWith('/receipt'),
+        'can_upload_receipt': !options.path.endsWith('/receipt'),
+        'broadcast': {
+          'channel': 'private-billing.manual.123',
+          'channel_name': 'billing.manual.123',
+          'event': 'ManualPaymentReviewUpdated',
+        },
+      };
+    }, requests);
+
+    final methods = await api.getManualMethods();
+    expect(methods.methods.single.type, 'vodafone_cash');
+    expect(methods.methods.single.accounts.single.id, 11);
+
+    final selected = await api.selectManualAccount(paymentId: 123, accountId: 11);
+    expect(requests.last.path, 'billing/payments/123/manual/select-account');
+    expect(requests.last.data, {'account_id': 11});
+    expect(selected.account?.primaryValue, '01001234567');
+    expect(selected.canUploadReceipt, isTrue);
+
+    final uploaded = await api.uploadManualReceipt(
+      paymentId: 123,
+      fileBytes: [1, 2, 3, 4],
+      fileName: 'receipt.jpg',
+    );
+    expect(requests.last.path, 'billing/payments/123/manual/receipt');
+    final formData = requests.last.data as FormData;
+    expect(formData.files.map((e) => e.key), ['receipt']);
+    expect(formData.fields, isEmpty);
+    expect(uploaded.isUnderReview, isTrue);
+
+    final status = await api.getManualPaymentStatus(123);
+    expect(requests.last.path, 'billing/payments/123/manual/status');
+    expect(status.broadcast?.channelName, 'billing.manual.123');
+  });
 }

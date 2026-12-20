@@ -148,13 +148,7 @@ class ChatsListTile extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              chat.lastMessage.isNotEmpty
-                                  ? chat.lastMessage
-                                  : (chat.contextLabel.isNotEmpty
-                                        ? chat.contextLabel
-                                        : AppStringsCatalog07.noChatsYet.tr(
-                                            context,
-                                          )),
+                              _previewText(context, chat),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -200,5 +194,19 @@ class ChatsListTile extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static String _previewText(BuildContext context, LeadChatSession chat) {
+    final raw = chat.lastMessage.trim();
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    if (raw == '[image]') {
+      return isAr ? '📷 صورة' : '📷 Photo';
+    }
+    if (raw == '[video]') {
+      return isAr ? '🎥 فيديو' : '🎥 Video';
+    }
+    if (raw.isNotEmpty) return raw;
+    if (chat.contextLabel.isNotEmpty) return chat.contextLabel;
+    return AppStringsCatalog07.noChatsYet.tr(context);
   }
 }

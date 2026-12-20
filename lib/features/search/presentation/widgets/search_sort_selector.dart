@@ -2,8 +2,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/theme/app_theme.dart';
-import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/widgets/custom_dropdown.dart';
+import 'package:roadik/core/widgets/custom_dropdown_sheet.dart';
 import 'package:roadik/features/home/presentation/cubit/home_cubit.dart';
 import 'package:roadik/features/home/presentation/cubit/home_cubit_filters.dart';
 import 'package:roadik/features/home/presentation/cubit/home_state.dart';
@@ -11,6 +12,44 @@ import 'package:roadik/features/products/domain/entities/product_filters.dart';
 
 class SearchSortSelector extends StatelessWidget {
   const SearchSortSelector({super.key});
+
+  Future<void> _openSortPicker(
+    BuildContext context, {
+    required String currentSort,
+    required List<SortOption> sortOptions,
+  }) async {
+    final items = <RoadikDropdownItem<String>>[
+      RoadikDropdownItem<String>(
+        value: 'default',
+        label: AppStringsCatalog05.sortBy.tr(context),
+      ),
+      for (final option in sortOptions.where((opt) => opt.key != 'default'))
+        RoadikDropdownItem<String>(
+          value: option.key,
+          label: option.label,
+        ),
+    ];
+
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.55),
+      builder: (sheetContext) => RoadikDropdownSheet<String>(
+        title: AppStringsCatalog05.sortBy.tr(context),
+        items: items,
+        selectedValue: currentSort,
+        isSearchable: false,
+        maxHeightRatio: 0.68,
+      ),
+    );
+
+    if (selected != null && context.mounted) {
+      context.read<HomeCubit>().updateSortFilter(
+        selected == 'default' ? '' : selected,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Expanded(
@@ -34,81 +73,41 @@ class SearchSortSelector extends StatelessWidget {
                   )
                   .label;
 
-        return Theme(
-          data: Theme.of(context).copyWith(
-            hoverColor: Colors.transparent,
-            splashColor: Colors.transparent,
-            highlightColor: Colors.transparent,
+        return InkWell(
+          borderRadius: BorderRadius.circular(8.r),
+          onTap: () => _openSortPicker(
+            context,
+            currentSort: currentSort,
+            sortOptions: sortOptions,
           ),
-          child: PopupMenuButton<String>(
-            position: PopupMenuPosition.under,
-            offset: Offset(0, 4.h),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12.r),
+          child: Container(
+            height: 34.h,
+            padding: EdgeInsets.symmetric(horizontal: 10.w),
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(8.r),
             ),
-            onSelected: (newValue) {
-              context.read<HomeCubit>().updateSortFilter(
-                newValue == 'default' ? '' : newValue,
-              );
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'default',
-                child: Text(
-                  AppStringsCatalog05.sortBy.tr(context),
-                  style: context.text.bodySmall?.copyWith(
-                    color: Colors.grey.shade600,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    currentSortLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 10.sp,
+                    ),
                   ),
                 ),
-              ),
-              ...sortOptions
-                  .where((option) => option.key != 'default')
-                  .map(
-                    (option) => PopupMenuItem(
-                      value: option.key,
-                      child: Text(
-                        option.label,
-                        style: context.text.bodySmall?.copyWith(
-                          color: currentSort == option.key
-                              ? AppColors.primary
-                              : null,
-                          fontWeight: currentSort == option.key
-                              ? FontWeight.bold
-                              : FontWeight.normal,
-                        ),
-                      ),
-                    ),
-                  ),
-            ],
-            child: Container(
-              height: 34.h,
-              padding: EdgeInsets.symmetric(horizontal: 10.w),
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(8.r),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      currentSortLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.bodySmall?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10.sp,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    Icons.keyboard_arrow_down,
-                    color: Colors.white,
-                    size: 14.r,
-                  ),
-                ],
-              ),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: Colors.white,
+                  size: 14.r,
+                ),
+              ],
             ),
           ),
         );

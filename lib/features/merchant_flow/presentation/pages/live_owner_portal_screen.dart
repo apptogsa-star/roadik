@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
+import 'package:roadik/core/app_config/app_bootstrap_service.dart';
 import 'package:roadik/core/widgets/main_appbar.dart';
 import 'package:roadik/core/widgets/roadik_guest_placeholder.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
@@ -11,6 +13,7 @@ import 'package:roadik/core/network/api_response_parser.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
+import 'package:roadik/core/utils/media_url_resolver.dart';
 import 'package:roadik/features/chat/presentation/pages/chat_screen.dart';
 import 'package:roadik/features/merchant_flow/data/owner_portal_api.dart';
 import 'package:roadik/injection_container.dart';
@@ -37,6 +40,7 @@ class LiveOwnerPortalScreen extends StatefulWidget {
     this.initialLeadReference,
     this.embedded = false,
     this.onSelectTab,
+    this.refreshTrigger = 0,
   });
 
   final OwnerPortalSection section;
@@ -44,6 +48,7 @@ class LiveOwnerPortalScreen extends StatefulWidget {
   final String? initialLeadReference;
   final bool embedded;
   final ValueChanged<int>? onSelectTab;
+  final int refreshTrigger;
 
   @override
   State<LiveOwnerPortalScreen> createState() => _LiveOwnerPortalScreenState();
@@ -62,6 +67,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
   bool _hasMore = false;
   int _page = 0;
   String? _error;
+  bool _isForbidden = false;
   bool _deepLinkOpened = false;
   String _leadsFilter = 'all';
   String _leadsSourceFilter = 'all';
@@ -71,6 +77,8 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
   String _leadsSearchQuery = '';
   String _reelsStatusFilter = 'all';
   String _reelsTypeFilter = 'all';
+  bool _hasBusinessProfile = AppPreferences().hasBusinessProfile;
+  String? _unpublishedBusinessNotice;
 
   List<PortalLead> get _filteredLeads {
     final query = _leadsSearchQuery.trim().toLowerCase();
@@ -99,6 +107,14 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void didUpdateWidget(covariant LiveOwnerPortalScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.refreshTrigger != oldWidget.refreshTrigger) {
+      _load();
+    }
   }
 
   @override
@@ -160,6 +176,8 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                 children: [
+                  if (_unpublishedBusinessNotice != null)
+                    _unpublishedBusinessBanner(),
                   if (_error != null) _errorView(compact: true),
                   switch (widget.section) {
                     OwnerPortalSection.reels => _reelsList(),
@@ -179,26 +197,156 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
     );
   }
 
-  Widget _errorView({bool compact = false}) => Center(
-    child: Padding(
-      padding: EdgeInsets.all(compact ? 8 : 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+  Widget _errorView({bool compact = false}) {
+    final colors = AppColors.of(context);
+    final isDark = colors.isDark;
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(compact ? 8 : 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_isForbidden && !compact) ...[
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.verified_user_outlined,
+                  color: Color(0xFFF59E0B),
+                  size: 28,
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: _isForbidden ? colors.textPrimary : colors.textSecondary,
+                fontSize: _isForbidden ? 15 : 13.5,
+                fontWeight: _isForbidden ? FontWeight.bold : FontWeight.normal,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (_isForbidden)
+              ElevatedButton.icon(
+                key: const ValueKey('portal-open-business-management'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isDark
+                      ? AppColors.roadikYellow
+                      : AppColors.roadikRed,
+                  foregroundColor: isDark ? Colors.black : Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 0,
+                ),
+                onPressed: () async {
+                  await Navigator.pushNamed(
+                    context,
+                    AppRoutes.businessManagement,
+                  );
+                  if (mounted) _load();
+                },
+                icon: const Icon(Icons.storefront_rounded, size: 18),
+                label: Text(
+                  AppStringsCatalog08.businessManagement.tr(context),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              )
+            else
+              TextButton(
+                key: const ValueKey('portal-retry'),
+                onPressed: _load,
+                child: Text(AppStringsCatalog04.retry.tr(context)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _unpublishedBusinessBanner() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final title = isAr
+        ? 'ملف نشاطك التجاري غير منشور بعد'
+        : 'Business profile not published yet';
+    final actionLabel = isAr ? 'إدارة النشاط' : 'Manage';
+    return Container(
+      key: const ValueKey('portal-unpublished-business-banner'),
+      margin: EdgeInsets.only(bottom: 10.h),
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 7.h),
+      decoration: BoxDecoration(
+        color: isDark
+            ? const Color(0xFF2B2008).withValues(alpha: 0.72)
+            : const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(
+          color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.45 : 0.5),
+        ),
+      ),
+      child: Row(
         children: [
-          Text(
-            _error!,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.of(context).textSecondary),
+          Icon(
+            Icons.storefront_rounded,
+            color: const Color(0xFFF59E0B),
+            size: 16.sp,
           ),
-          TextButton(
-            key: const ValueKey('portal-retry'),
-            onPressed: _load,
-            child: Text(AppStringsCatalog04.retry.tr(context)),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: isDark ? Colors.white : const Color(0xFF78350F),
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w600,
+                height: 1.25,
+              ),
+            ),
+          ),
+          SizedBox(width: 8.w),
+          InkWell(
+            key: const ValueKey('portal-banner-open-business-management'),
+            borderRadius: BorderRadius.circular(7.r),
+            onTap: () async {
+              await Navigator.pushNamed(
+                context,
+                AppRoutes.businessManagement,
+              );
+              if (mounted) _load();
+            },
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 5.h),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
+                borderRadius: BorderRadius.circular(7.r),
+              ),
+              child: Text(
+                actionLabel,
+                style: TextStyle(
+                  color: isDark ? Colors.black : Colors.white,
+                  fontSize: 10.5.sp,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           ),
         ],
       ),
-    ),
-  );
+    );
+  }
 
   Widget _buildOwnerReelCard(PortalReel reel) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -222,14 +370,8 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
       statusFg = isDark ? Colors.white60 : Colors.black54;
     }
 
-    String typeLabel = '';
-    if (reel.publishKind == 'commercial' || reel.publishKind == 'vehicle') {
-      typeLabel = 'مركبات';
-    } else if (reel.publishKind == 'service') {
-      typeLabel = 'خدمات';
-    } else if (reel.publishKind != null && reel.publishKind!.isNotEmpty) {
-      typeLabel = reel.publishKind!;
-    }
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final typeLabel = _publishKindLabel(reel.publishKind, isAr: isAr);
 
     return Container(
       margin: EdgeInsets.only(bottom: 14.h),
@@ -279,11 +421,25 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
 
   Widget _buildKpisGrid({
     required num views,
+    num? viewsLast30Days,
     required num leads,
+    num? leadsLast30Days,
     required num responseRate,
     required num winRate,
     required num wonCount,
   }) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final viewsSub = viewsLast30Days != null
+        ? (isAr
+              ? '+$viewsLast30Days في آخر 30 يوم'
+              : '+$viewsLast30Days in last 30d')
+        : (isAr ? 'مشاهدة إعلانات وريلز' : 'Ad & reel views');
+    final leadsSub = leadsLast30Days != null
+        ? (isAr
+              ? 'آخر 30 يوم: $leadsLast30Days'
+              : 'Last 30d: $leadsLast30Days')
+        : (isAr ? 'استفسارات وطلبات تواصل' : 'Customer inquiries');
+
     return Column(
       children: [
         Row(
@@ -292,7 +448,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
               child: _buildMetricTile(
                 title: AppStringsCatalog03.totalViews.tr(context),
                 value: '$views',
-                subtitle: 'مشاهدة إعلانات وريلز',
+                subtitle: viewsSub,
                 icon: Icons.visibility_rounded,
                 accentColor: AppColors.roadikYellow,
               ),
@@ -302,7 +458,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
               child: _buildMetricTile(
                 title: AppStringsCatalog02.leads.tr(context),
                 value: '$leads',
-                subtitle: 'استفسارات وطلبات تواصل',
+                subtitle: leadsSub,
                 icon: Icons.chat_bubble_outline_rounded,
                 accentColor: const Color(0xFF38BDF8),
               ),
@@ -316,7 +472,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
               child: _buildMetricTile(
                 title: AppStringsCatalog03.responseRate.tr(context),
                 value: '$responseRate%',
-                subtitle: 'سرعة الرد على العملاء',
+                subtitle: isAr ? 'سرعة الرد على العملاء' : 'Lead response rate',
                 icon: Icons.speed_rounded,
                 accentColor: const Color(0xFF10B981),
               ),
@@ -327,13 +483,107 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
                 title: AppStringsCatalog03.completedDeals.tr(context),
                 value: wonCount > 0 ? '$wonCount' : '$winRate%',
                 subtitle: wonCount > 0
-                    ? 'صفقات تمت بنجاح'
-                    : 'نسبة إتمام الصفقات',
+                    ? (isAr ? 'صفقات تمت بنجاح' : 'Deals won')
+                    : (isAr ? 'نسبة إتمام الصفقات' : 'Deal win rate'),
                 icon: Icons.verified_rounded,
                 accentColor: const Color(0xFFF59E0B),
               ),
             ),
           ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEngagementStrip({
+    required num reviewsAvg,
+    required num reviewsCount,
+    required num totalLikes,
+    required num totalSaves,
+  }) {
+    final c = AppColors.of(context);
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final avgText = reviewsCount > 0
+        ? (reviewsAvg % 1 == 0
+              ? reviewsAvg.toStringAsFixed(1)
+              : reviewsAvg.toStringAsFixed(1))
+        : '—';
+
+    Widget item({
+      required IconData icon,
+      required Color color,
+      required String value,
+      required String label,
+    }) {
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: c.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 15, color: color),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      value,
+                      style: TextStyle(
+                        color: c.textPrimary,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      label,
+                      style: TextStyle(color: c.textMuted, fontSize: 10),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        item(
+          icon: Icons.star_rounded,
+          color: const Color(0xFFF59E0B),
+          value: avgText,
+          label: isAr ? 'التقييم ($reviewsCount)' : 'Rating ($reviewsCount)',
+        ),
+        const SizedBox(width: 8),
+        item(
+          icon: Icons.favorite_rounded,
+          color: const Color(0xFFEF4444),
+          value: '$totalLikes',
+          label: isAr ? 'الإعجابات' : 'Likes',
+        ),
+        const SizedBox(width: 8),
+        item(
+          icon: Icons.bookmark_rounded,
+          color: const Color(0xFF38BDF8),
+          value: '$totalSaves',
+          label: isAr ? 'المحفوظات' : 'Saves',
         ),
       ],
     );
@@ -417,12 +667,19 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
   Widget _buildUsageQuotaCard({
     required dynamic activeListings,
     required dynamic maxListings,
+    dynamic maxPhotosPerListing,
+    dynamic canUploadVideos,
   }) {
     final c = AppColors.of(context);
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final activeCol = c.isDark ? AppColors.roadikYellow : c.primary;
     final active = (activeListings as num).toDouble();
-    final max = (maxListings as num).toDouble();
-    final percent = max > 0 ? (active / max).clamp(0.0, 1.0) : 0.0;
+    final isUnlimited = maxListings == null ||
+        (maxListings is num && maxListings > 1000);
+    final max = maxListings is num ? maxListings.toDouble() : 0.0;
+    final percent = isUnlimited
+        ? (active > 0 ? 0.25 : 0.0)
+        : (max > 0 ? (active / max).clamp(0.0, 1.0) : 0.0);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -452,7 +709,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
               ),
               const Spacer(),
               Text(
-                '${active.toInt()} / ${max > 1000 ? 'غير محدود' : max.toInt()}',
+                '${active.toInt()} / ${isUnlimited ? (isAr ? 'غير محدود' : 'Unlimited') : max.toInt()}',
                 style: TextStyle(
                   color: activeCol,
                   fontSize: 12,
@@ -471,12 +728,69 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
               valueColor: AlwaysStoppedAnimation<Color>(activeCol),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              Text(
+                isUnlimited
+                    ? (isAr
+                          ? 'باقة غير محدودة لنشر الإعلانات والريلز'
+                          : 'Unlimited active listings on your plan')
+                    : (isAr
+                          ? 'استهلكت ${(percent * 100).toInt()}% من سعة إعلاناتك النشطة'
+                          : 'Used ${(percent * 100).toInt()}% of your active listing quota'),
+                style: TextStyle(color: c.textMuted, fontSize: 10.5),
+              ),
+              if (maxPhotosPerListing is num)
+                _usageChip(
+                  c,
+                  icon: Icons.photo_library_outlined,
+                  label: isAr
+                      ? '${maxPhotosPerListing.toInt()} صور / إعلان'
+                      : '${maxPhotosPerListing.toInt()} photos / listing',
+                ),
+              if (canUploadVideos is bool)
+                _usageChip(
+                  c,
+                  icon: canUploadVideos
+                      ? Icons.videocam_outlined
+                      : Icons.videocam_off_outlined,
+                  label: canUploadVideos
+                      ? (isAr ? 'رفع الفيديو متاح' : 'Video enabled')
+                      : (isAr ? 'صور فقط' : 'Photos only'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _usageChip(
+    RoadikThemeColors c, {
+    required IconData icon,
+    required String label,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: c.isDark ? Colors.white.withValues(alpha: 0.06) : c.chipBg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: c.textSecondary),
+          const SizedBox(width: 4),
           Text(
-            max > 1000
-                ? 'لديك باقة غير محدودة لنشر إعلانات السيارات والريلز'
-                : 'استهلكت ${(percent * 100).toInt()}% من سعة إعلاناتك النشطة',
-            style: TextStyle(color: c.textMuted, fontSize: 10.5),
+            label,
+            style: TextStyle(
+              color: c.textSecondary,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -485,6 +799,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
 
   Widget _buildAdvancedHeader(dynamic periodDays) {
     final c = AppColors.of(context);
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final activeCol = c.isDark ? AppColors.roadikYellow : c.primary;
     final days = periodDays is num ? periodDays.toInt() : 30;
     return Container(
@@ -503,7 +818,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
           ),
           const SizedBox(width: 8),
           Text(
-            'تحليلات ومخططات الأداء',
+            isAr ? 'تحليلات ومخططات الأداء' : 'Performance Analytics',
             style: TextStyle(
               color: c.textPrimary,
               fontSize: 13,
@@ -519,16 +834,16 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.calendar_today_rounded,
                   size: 11,
-                  color: Colors.white70,
+                  color: c.textSecondary,
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'آخر $days يوم',
-                  style: const TextStyle(
-                    color: Colors.white70,
+                  isAr ? 'آخر $days يوم' : 'Last $days days',
+                  style: TextStyle(
+                    color: c.textSecondary,
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                   ),
@@ -544,6 +859,26 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
   // ─── Merged from owner_portal_report_charts.part.dart ───
 
   Widget? _chartCard(String key, String title, dynamic value) {
+    if (key == 'trend' && value is Map) {
+      final map = Map<String, dynamic>.from(value);
+      final labels = map['labels'];
+      final rawViews = map['views'] ?? map['values'] ?? map['data'];
+      final rawLeads = map['leads'];
+      if (labels is List && rawViews is List && rawViews.isNotEmpty) {
+        final viewsRows = _pairSeries(labels, rawViews);
+        final leadsRows = rawLeads is List
+            ? _pairSeries(labels, rawLeads)
+            : const <(String, double)>[];
+        if (viewsRows.isNotEmpty) {
+          return OwnerPortalTrendChartCard(
+            title: title,
+            rows: viewsRows,
+            leadsRows: leadsRows,
+          );
+        }
+      }
+    }
+
     final rows = _parseChartRows(value);
     if (rows.isEmpty) return null;
 
@@ -558,6 +893,20 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
     }
 
     return OwnerPortalGenericBarChartCard(title: title, rows: rows);
+  }
+
+  List<(String, double)> _pairSeries(List<dynamic> labels, List<dynamic> vals) {
+    final rows = <(String, double)>[];
+    for (var i = 0; i < vals.length; i++) {
+      final raw = vals[i];
+      final number = raw is num
+          ? raw.toDouble()
+          : double.tryParse(raw?.toString() ?? '');
+      if (number != null) {
+        rows.add((i < labels.length ? labels[i].toString() : '${i + 1}', number));
+      }
+    }
+    return rows;
   }
 
   List<(String, double)> _parseChartRows(dynamic value) {
@@ -615,6 +964,33 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
 
   // ─── Merged from live_owner_portal_data.part.dart ───
 
+  bool _resolveHasBusinessProfile({
+    String? resolvedPrefix,
+    required Map<String, dynamic> dashboard,
+  }) {
+    if (resolvedPrefix == 'business-portal') return true;
+    if (resolvedPrefix == 'seller-portal') return false;
+    if (dashboard['business'] is Map || dashboard['inbox_type'] == 'business') {
+      return true;
+    }
+    return AppPreferences().hasBusinessProfile;
+  }
+
+  String _publishKindLabel(String? publishKind, {required bool isAr}) {
+    final normalized = publishKind?.trim().toLowerCase() ?? '';
+    if (normalized.isEmpty) return '';
+    if (normalized == 'commercial' || normalized == 'vehicle') {
+      return isAr ? 'مركبات' : 'Vehicles';
+    }
+    if (normalized == 'service') {
+      return isAr ? 'خدمات' : 'Services';
+    }
+    if (normalized == 'general') {
+      return isAr ? 'عام' : 'General';
+    }
+    return publishKind!.trim();
+  }
+
   Future<void> _load({bool next = false}) async {
     if (_working) return;
     if (!AppPreferences().isLoggedIn && widget.portalApi == null) {
@@ -624,6 +1000,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
     _updatePortalState(() {
       _loading = true;
       _error = null;
+      _isForbidden = false;
     });
     try {
       switch (widget.section) {
@@ -636,6 +1013,12 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
             type: _reelsTypeFilter == 'all' ? null : _reelsTypeFilter,
           );
           if (!mounted) return;
+          String? resolvedPrefix = _api.lastEffectivePrefix;
+          if (resolvedPrefix == null) {
+            try {
+              resolvedPrefix = await _api.portalPrefix;
+            } catch (_) {}
+          }
           if (!next && _dashboard.isEmpty) {
             try {
               final dash = await _api.getDashboard();
@@ -644,7 +1027,18 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
               }
             } catch (_) {}
           }
+          final hasBusiness = _api.isUsingUnpublishedBusinessFallback
+              ? false
+              : _resolveHasBusinessProfile(
+                  resolvedPrefix: resolvedPrefix,
+                  dashboard: _dashboard,
+                );
           _updatePortalState(() {
+            _unpublishedBusinessNotice = _api.unpublishedBusinessNotice;
+            _hasBusinessProfile = hasBusiness;
+            if (!_hasBusinessProfile && _reelsTypeFilter == 'service') {
+              _reelsTypeFilter = 'all';
+            }
             _reels = next ? [..._reels, ...page.items] : page.items;
             _page = page.page;
             _hasMore = page.hasMore;
@@ -662,6 +1056,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
           );
           if (!mounted) return;
           _updatePortalState(() {
+            _unpublishedBusinessNotice = _api.unpublishedBusinessNotice;
             _leads = next ? [..._leads, ...page.items] : page.items;
             _page = page.page;
             _hasMore = page.hasMore;
@@ -681,29 +1076,71 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
             });
           }
         case OwnerPortalSection.reports:
+          if (kDebugMode) {
+            debugPrint(
+              '[OWNER PORTAL LOAD] section=reports '
+              'prefsHasBusiness=${AppPreferences().hasBusinessProfile} '
+              'role=${AppPreferences().role}',
+            );
+          }
           final dashboard = await _api.getDashboard();
-          final analytics = await _api.getAnalytics();
+          PortalAnalytics? analytics;
+          try {
+            analytics = await _api.getAnalytics();
+          } catch (analyticsErr) {
+            if (kDebugMode && analyticsErr is DioException) {
+              debugPrint(
+                '[PORTAL ANALYTICS ERROR] status=${analyticsErr.response?.statusCode} '
+                'url=${analyticsErr.requestOptions.uri} response=${analyticsErr.response?.data}',
+              );
+            }
+          }
           if (!mounted) return;
           _updatePortalState(() {
+            _unpublishedBusinessNotice = _api.unpublishedBusinessNotice;
             _dashboard = dashboard;
             _analytics = analytics;
           });
       }
       if (mounted) _updatePortalState(() => _loading = false);
     } catch (error) {
+      if (kDebugMode && error is DioException) {
+        debugPrint(
+          '[OWNER PORTAL ERROR] section=${widget.section.name} '
+          'status=${error.response?.statusCode} '
+          'url=${error.requestOptions.uri} response=${error.response?.data}',
+        );
+      }
+      final statusCode = error is DioException
+          ? error.response?.statusCode
+          : (error is ApiException ? error.statusCode : null);
       if (!mounted) return;
       _updatePortalState(() {
         _error = _errorText(error);
+        _isForbidden = statusCode == 403;
         _loading = false;
       });
     }
   }
 
   String _errorText(Object error) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final apiError = error is DioException
         ? ApiResponseParser.exceptionFromDio(error)
         : error;
     if (apiError is ApiException) {
+      final code = apiError.statusCode;
+      final lower = apiError.message.trim().toLowerCase();
+      if (code == 404 || lower == 'route not found' || lower == 'not found') {
+        return isAr
+            ? 'هذه الصفحة غير متاحة حالياً لهذا الحساب. تأكد من تفعيل النشاط التجاري.'
+            : 'This portal section is currently unavailable for your account.';
+      }
+      if ((code != null && code >= 500) || lower == 'server error') {
+        return isAr
+            ? 'حدث خطأ مؤقت في الخادم أثناء تحميل لوحة التحكم. حاول مرة أخرى.'
+            : 'Temporary server error while loading the portal. Please try again.';
+      }
       return [
         apiError.message,
         if (apiError.upgradeHint)
@@ -788,201 +1225,210 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Visibility & Promotions Card (الظهور والتعزيزات) - Web Parity
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF141720) : Colors.white,
-            borderRadius: BorderRadius.circular(14.r),
-            border: Border.all(
-              color: isDark
-                  ? const Color(0xFF262C3A)
-                  : Colors.grey.withValues(alpha: 0.22),
+        // Visibility & Promotions Card (الظهور والتعزيزات) — Business accounts only
+        if (_hasBusinessProfile) ...[
+          Container(
+            key: const ValueKey('portal-promotions-card'),
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF141720) : Colors.white,
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(
+                color: isDark
+                    ? const Color(0xFF262C3A)
+                    : Colors.grey.withValues(alpha: 0.22),
+              ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'الظهور والتعزيزات',
-                style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black87,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.bold,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'الظهور والتعزيزات',
+                  style: TextStyle(
+                    color: isDark ? Colors.white : Colors.black87,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-              SizedBox(height: 2.h),
-              Text(
-                'روّج لإعلاناتك أو حسابك عبر خطط وظهور إضافي.',
-                style: TextStyle(
-                  color: isDark ? Colors.white54 : Colors.black54,
-                  fontSize: 10.sp,
+                SizedBox(height: 2.h),
+                Text(
+                  'روّج لإعلاناتك أو حسابك عبر خطط وظهور إضافي.',
+                  style: TextStyle(
+                    color: isDark ? Colors.white54 : Colors.black54,
+                    fontSize: 10.sp,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              SizedBox(height: 8.h),
+                SizedBox(height: 8.h),
 
-              // Plan Badge Pill + Action Buttons
-              Wrap(
-                spacing: 6.w,
-                runSpacing: 6.h,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                alignment: WrapAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 7.w,
-                      vertical: 3.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF1A1E29)
-                          : const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(20.r),
-                      border: Border.all(
-                        color: isDark
-                            ? const Color(0xFF283144)
-                            : Colors.grey.shade300,
-                        width: 0.8,
+                // Plan Badge Pill + Action Buttons
+                Wrap(
+                  spacing: 6.w,
+                  runSpacing: 6.h,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 7.w,
+                        vertical: 3.h,
                       ),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 5.w,
-                              vertical: 1.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0F2F24),
-                              borderRadius: BorderRadius.circular(10.r),
-                              border: Border.all(
-                                color: const Color(0xFF1F5C46),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFF1A1E29)
+                            : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(20.r),
+                        border: Border.all(
+                          color: isDark
+                              ? const Color(0xFF283144)
+                              : Colors.grey.shade300,
+                          width: 0.8,
+                        ),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 5.w,
+                                vertical: 1.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0F2F24),
+                                borderRadius: BorderRadius.circular(10.r),
+                                border: Border.all(
+                                  color: const Color(0xFF1F5C46),
+                                ),
+                              ),
+                              child: Text(
+                                isFreeTier ? 'مجاني' : 'نشط',
+                                style: TextStyle(
+                                  color: const Color(0xFF22C55E),
+                                  fontSize: 9.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
-                            child: Text(
-                              isFreeTier ? 'مجاني' : 'نشط',
+                            SizedBox(width: 5.w),
+                            Text(
+                              '${isFreeTier ? 'مجاني · ' : ''}$planName',
                               style: TextStyle(
-                                color: const Color(0xFF22C55E),
-                                fontSize: 9.sp,
+                                color: isDark ? Colors.white70 : Colors.black87,
+                                fontSize: 10.sp,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          height: 28.h,
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFFE11D48),
+                              side: const BorderSide(
+                                color: Color(0xFFE11D48),
+                                width: 1,
+                              ),
+                              padding: EdgeInsets.symmetric(horizontal: 8.w),
+                              visualDensity: VisualDensity.compact,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6.r),
+                              ),
+                            ),
+                            onPressed: () => Navigator.pushNamed(
+                              context,
+                              AppRoutes.planAndLimits,
+                            ),
+                            child: Text(
+                              'الخطة والحدود',
+                              style: TextStyle(
+                                fontSize: 10.5.sp,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
-                          SizedBox(width: 5.w),
-                          Text(
-                            '${isFreeTier ? 'مجاني · ' : ''}$planName',
-                            style: TextStyle(
-                              color: isDark ? Colors.white70 : Colors.black87,
-                              fontSize: 10.sp,
-                              fontWeight: FontWeight.w600,
+                        ),
+                        if (AppBootstrapService
+                            .instance
+                            .isInAppBillingCheckoutEnabled) ...[
+                          SizedBox(width: 6.w),
+                          SizedBox(
+                            height: 28.h,
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFFE11D48),
+                                foregroundColor: Colors.white,
+                                padding: EdgeInsets.symmetric(horizontal: 10.w),
+                                visualDensity: VisualDensity.compact,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(6.r),
+                                ),
+                              ),
+                              onPressed: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.plansAndPricing,
+                              ),
+                              child: Text(
+                                'ترقية',
+                                style: TextStyle(
+                                  fontSize: 10.5.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
                           ),
                         ],
+                      ],
+                    ),
+                  ],
+                ),
+
+                SizedBox(height: 7.h),
+                Divider(
+                  height: 1,
+                  color: isDark
+                      ? const Color(0xFF262C3A)
+                      : Colors.grey.shade200,
+                ),
+                SizedBox(height: 6.h),
+
+                Row(
+                  children: [
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 12.sp,
+                      color: AppColors.roadikYellow,
+                    ),
+                    SizedBox(width: 5.w),
+                    Text(
+                      'عزّز $boostCount إعلان لظهور إضافي.',
+                      style: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black87,
+                        fontSize: 10.5.sp,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        height: 28.h,
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFFE11D48),
-                            side: const BorderSide(
-                              color: Color(0xFFE11D48),
-                              width: 1,
-                            ),
-                            padding: EdgeInsets.symmetric(horizontal: 8.w),
-                            visualDensity: VisualDensity.compact,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6.r),
-                            ),
-                          ),
-                          onPressed: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.plansAndPricing,
-                          ),
-                          child: Text(
-                            'الخطة والحدود',
-                            style: TextStyle(
-                              fontSize: 10.5.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 6.w),
-                      SizedBox(
-                        height: 28.h,
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFFE11D48),
-                            foregroundColor: Colors.white,
-                            padding: EdgeInsets.symmetric(horizontal: 10.w),
-                            visualDensity: VisualDensity.compact,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6.r),
-                            ),
-                          ),
-                          onPressed: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.plansAndPricing,
-                          ),
-                          child: Text(
-                            'ترقية',
-                            style: TextStyle(
-                              fontSize: 10.5.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-
-              SizedBox(height: 7.h),
-              Divider(
-                height: 1,
-                color: isDark ? const Color(0xFF262C3A) : Colors.grey.shade200,
-              ),
-              SizedBox(height: 6.h),
-
-              Row(
-                children: [
-                  Icon(
-                    Icons.auto_awesome_rounded,
-                    size: 12.sp,
-                    color: AppColors.roadikYellow,
-                  ),
-                  SizedBox(width: 5.w),
-                  Text(
-                    'عزّز $boostCount إعلان لظهور إضافي.',
-                    style: TextStyle(
-                      color: isDark ? Colors.white70 : Colors.black87,
-                      fontSize: 10.5.sp,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-        SizedBox(height: 10.h),
+          SizedBox(height: 10.h),
+        ],
 
         // Status Filter Pills (الكل 2، نشط 2، المسودات، مباع، مخفي)
         _buildStatusFilterRow(isDark),
         SizedBox(height: 8.h),
 
-        // Type Filter Pills (الكل، مركبات، خدمات، عام)
+        // Type Filter Pills (الكل، مركبات، خدمات [للنشاط التجاري فقط]، عام)
         _buildTypeFilterRow(isDark),
         SizedBox(height: 12.h),
       ],
@@ -1127,7 +1573,8 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
         'label': 'المركبات',
         'icon': Icons.directions_car_rounded,
       },
-      {'id': 'service', 'label': 'الخدمات', 'icon': Icons.build_rounded},
+      if (_hasBusinessProfile)
+        {'id': 'service', 'label': 'الخدمات', 'icon': Icons.build_rounded},
       {'id': 'general', 'label': 'عام', 'icon': Icons.campaign_rounded},
     ];
 
@@ -1730,16 +2177,16 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
                 children: [
                   for (final status in lead.terminalActions)
                     if (lead.canSetStatus(status))
-                      ElevatedButton(
+                      ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: status == 'won'
                               ? const Color(0xFF10B981)
                               : (status == 'lost'
                                     ? AppColors.roadikRed
-                                    : const Color(0xFF262C3A)),
+                                    : const Color(0xFF334155)),
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                         ),
                         onPressed: () {
@@ -1748,20 +2195,62 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
                             () => _api.updateLeadStatus(lead, status),
                           );
                         },
-                        child: Text(
+                        icon: Icon(
                           status == 'won'
-                              ? 'تمت الصفقة بنجاح 🎉'
+                              ? Icons.check_circle_outline_rounded
+                              : status == 'lost'
+                              ? Icons.cancel_outlined
+                              : Icons.report_gmailerrorred_rounded,
+                          size: 16,
+                        ),
+                        label: Text(
+                          status == 'won'
+                              ? 'تمت الصفقة بنجاح'
                               : (status == 'lost'
-                                    ? 'إغلاق الصفقة (لم تتم)'
+                                    ? 'لم تتم الصفقة'
                                     : _terminalLabel(status)),
                         ),
                       ),
                 ],
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'عند تحديد الصفقة كمكتملة، سيتم توجيه دعوة للعميل لتقييمك عبر البريد أو واتساب.',
-                style: TextStyle(color: Colors.white38, fontSize: 10),
+                style: TextStyle(color: c.textMuted, fontSize: 10.5),
+              ),
+            ] else if (const {'won', 'lost', 'spam'}.contains(lead.status)) ...[
+              Divider(color: c.divider, height: 20),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: _leadStatusColor(lead.status).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: _leadStatusColor(lead.status).withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.lock_outline_rounded,
+                      size: 16,
+                      color: _leadStatusColor(lead.status),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'تم إغلاق هذا الاستفسار بحالة «${_leadStatusText(lead.status)}» ولا يمكن تعديل حالته.',
+                        style: TextStyle(
+                          color: c.textSecondary,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ],
@@ -1838,6 +2327,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
     'contacted' => Colors.lightBlueAccent,
     'negotiating' => Colors.orangeAccent,
     'lost' => AppColors.roadikRed,
+    'spam' => const Color(0xFF94A3B8),
     _ => Colors.grey,
   };
 
@@ -1847,6 +2337,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
     'contacted' => 'تم الرد',
     'negotiating' => 'قيد النقاش',
     'lost' => 'لم تتم الصفقة',
+    'spam' => 'بريد مزعج',
     _ => status,
   };
 
@@ -1889,13 +2380,15 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  if (reel.posterUrl != null && reel.posterUrl!.isNotEmpty)
+                  if (MediaUrlResolver.isRemoteUrl(
+                    MediaUrlResolver.resolve(reel.posterUrl),
+                  ))
                     Image.network(
-                      reel.posterUrl!,
+                      MediaUrlResolver.resolve(reel.posterUrl)!,
                       width: 84.w,
                       height: 118.h,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Center(
+                      errorBuilder: (_, _, _) => Center(
                         child: Icon(
                           Icons.play_circle_fill_rounded,
                           color: AppColors.roadikYellow,
@@ -2088,6 +2581,8 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
   // ─── Merged from live_owner_portal_reel_card_metrics.part.dart ───
 
   Widget _buildOwnerReelCardMetrics(PortalReel reel, bool isDark) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final viewsLocked = reel.isViewsLocked;
     return Container(
       padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 6.w),
       decoration: BoxDecoration(
@@ -2099,28 +2594,13 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
       ),
       child: Row(
         children: [
-          // 1: المشاهدات
-          Expanded(
-            child: _buildReelMetricTile(
-              icon: Icons.visibility_outlined,
-              iconColor: AppColors.roadikYellow,
-              value: '${reel.views ?? 0}',
-              label: 'مشاهدة',
-              isDark: isDark,
-            ),
-          ),
-          Container(
-            height: 24.h,
-            width: 1,
-            color: isDark ? const Color(0xFF1E2330) : Colors.grey.shade300,
-          ),
-          // 2: الإعجابات
+          // 1: الإعجابات (دائمًا)
           Expanded(
             child: _buildReelMetricTile(
               icon: Icons.favorite_border_rounded,
               iconColor: Colors.redAccent,
               value: '${reel.likes ?? 0}',
-              label: 'إعجاب',
+              label: isAr ? 'الإعجابات' : 'Likes',
               isDark: isDark,
             ),
           ),
@@ -2129,9 +2609,38 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
             width: 1,
             color: isDark ? const Color(0xFF1E2330) : Colors.grey.shade300,
           ),
-          // 3: العملاء والرسائل (Clickable to filtered leads)
+          // 2: المشاهدات (رقم فقط عند وجود الصلاحية، وإلا قفل وليس صفرًا)
+          Expanded(
+            child: KeyedSubtree(
+              key: ValueKey(
+                viewsLocked
+                    ? 'portal-reel-views-locked-${reel.id}'
+                    : 'portal-reel-views-${reel.id}',
+              ),
+              child: _buildReelMetricTile(
+                icon: viewsLocked
+                    ? Icons.lock_outline_rounded
+                    : Icons.visibility_outlined,
+                iconColor: viewsLocked
+                    ? (isDark ? Colors.white54 : Colors.black45)
+                    : AppColors.roadikYellow,
+                value: viewsLocked
+                    ? (isAr ? 'مقفل' : 'Locked')
+                    : '${reel.views}',
+                label: isAr ? 'المشاهدات' : 'Views',
+                isDark: isDark,
+              ),
+            ),
+          ),
+          Container(
+            height: 24.h,
+            width: 1,
+            color: isDark ? const Color(0xFF1E2330) : Colors.grey.shade300,
+          ),
+          // 3: الرسائل (دائمًا لكل مالك: فرد أو نشاط تجاري)
           Expanded(
             child: InkWell(
+              key: ValueKey('portal-reel-leads-${reel.id}'),
               borderRadius: BorderRadius.circular(6.r),
               onTap: () {
                 Navigator.pushNamed(
@@ -2144,7 +2653,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
                 icon: Icons.forum_outlined,
                 iconColor: const Color(0xFF38BDF8),
                 value: '${reel.inquiries ?? 0}',
-                label: 'عميل',
+                label: isAr ? 'الرسائل' : 'Messages',
                 isDark: isDark,
               ),
             ),
@@ -2158,6 +2667,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
 
   Widget _buildOwnerReelCardActions(PortalReel reel, bool isDark) {
     final canBoost =
+        _hasBusinessProfile &&
         reel.status == 'published' &&
         reel.publishKind != 'general' &&
         reel.publishKind != 'عام';
@@ -2242,7 +2752,8 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
             ),
           ),
           SizedBox(width: 8.w),
-        ] else if (canBoost) ...[
+        ] else if (canBoost &&
+            AppBootstrapService.instance.isInAppBillingCheckoutEnabled) ...[
           Expanded(
             child: SizedBox(
               height: 34.h,
@@ -2373,7 +2884,7 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
     final usage = _analytics?.usage ?? const <String, dynamic>{};
     final activeListings = usage['active_listings'];
     final maxListings = usage['max_listings'];
-    final hasUsage = activeListings is num && maxListings is num;
+    final hasUsage = activeListings is num;
 
     Map<String, dynamic>? nestedMap(String key) {
       final fromSummary = summary[key];
@@ -2406,11 +2917,12 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
     }
 
     final viewsCount = getNum([
-      'views_last_30_days',
       'total_listing_views',
       'total_views',
+      'views_last_30_days',
       'views',
     ]);
+    final viewsLast30Days = parseNum(advanced?['views_last_30_days']);
     final leadsCount =
         parseNum(leadsMap?['total']) ??
         getNum([
@@ -2419,6 +2931,11 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
           'total_messages',
           'messages',
         ]);
+    final leadsLast30Days = parseNum(advanced?['leads_last_30_days']);
+    final reviewsAvg = parseNum(advanced?['reviews_avg']) ?? 0;
+    final reviewsCount = parseNum(advanced?['reviews_count']) ?? 0;
+    final totalLikes = parseNum(advanced?['total_likes']) ?? 0;
+    final totalSaves = parseNum(advanced?['total_saves']) ?? 0;
     final openLeadsCount = parseNum(leadsMap?['open']) ?? leadsCount;
     final unreadLeadsCount = parseNum(leadsMap?['unread']) ?? 0;
     final publishedReelsCount =
@@ -2540,19 +3057,26 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
         hasUsage ||
         _analytics?.canSuggestUpgrade == true;
 
+    final isSellerFallback =
+        _unpublishedBusinessNotice != null ||
+        _dashboard['inbox_type'] == 'seller';
     final hasBusiness =
-        _analytics != null ||
-        _dashboard['business'] is Map ||
-        _dashboard['inbox_type'] == 'business' ||
-        AppPreferences().hasBusinessProfile;
+        !isSellerFallback &&
+        (_analytics != null ||
+            _dashboard['business'] is Map ||
+            _dashboard['inbox_type'] == 'business' ||
+            AppPreferences().hasBusinessProfile);
+    final totalReelsCount = parseNum(reelsMap?['total']) ?? publishedReelsCount;
 
     if (!hasDetailedMetrics) {
       if (!hasBusiness) {
         return IndividualDashboardOverview(
           publishedReels: publishedReelsCount,
+          totalReels: totalReelsCount,
           draftReels: draftReelsCount,
           openLeads: openLeadsCount,
           unreadLeads: unreadLeadsCount,
+          hasUnpublishedBusiness: _unpublishedBusinessNotice != null,
           onOpenReels: widget.onSelectTab != null
               ? () => widget.onSelectTab!(1)
               : null,
@@ -2570,18 +3094,33 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
         // Top 2x2 KPI Automotive Grid
         _buildKpisGrid(
           views: viewsCount,
+          viewsLast30Days: viewsLast30Days,
           leads: leadsCount,
+          leadsLast30Days: leadsLast30Days,
           responseRate: responseRate,
           winRate: winRate,
           wonCount: wonDealsCount,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
+
+        if (hasAdvanced) ...[
+          _buildEngagementStrip(
+            reviewsAvg: reviewsAvg,
+            reviewsCount: reviewsCount,
+            totalLikes: totalLikes,
+            totalSaves: totalSaves,
+          ),
+          const SizedBox(height: 12),
+        ] else
+          const SizedBox(height: 2),
 
         // Active Listings Quota Card
         if (hasUsage) ...[
           _buildUsageQuotaCard(
             activeListings: activeListings,
             maxListings: maxListings,
+            maxPhotosPerListing: usage['max_photos_per_listing'],
+            canUploadVideos: usage['can_upload_videos'],
           ),
           const SizedBox(height: 12),
         ],
@@ -2638,56 +3177,66 @@ class _LiveOwnerPortalScreenState extends State<LiveOwnerPortalScreen> {
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'اكتشف تفاصيل الأداء الكاملة',
-                                style: TextStyle(
-                                  color: c.textPrimary,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.bold,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  Localizations.localeOf(context).languageCode ==
+                                          'ar'
+                                      ? 'اكتشف تفاصيل الأداء الكاملة'
+                                      : 'Unlock Full Performance Insights',
+                                  style: TextStyle(
+                                    color: c.textPrimary,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'قم بالترقية للحصول على رسوم الاتجاه البيانية وتحليل مسار العملاء',
-                                style: TextStyle(
-                                  color: c.textSecondary,
-                                  fontSize: 11,
+                                const SizedBox(height: 2),
+                                Text(
+                                  Localizations.localeOf(context).languageCode ==
+                                          'ar'
+                                      ? 'قم بالترقية للحصول على رسوم الاتجاه البيانية وتحليل مسار العملاء'
+                                      : 'Upgrade for 30-day trend charts and lead funnel analytics',
+                                  style: TextStyle(
+                                    color: c.textSecondary,
+                                    fontSize: 11,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
+                              ],
+                            ),
                         ),
                       ],
                     ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  height: 40,
-                  child: ElevatedButton(
-                    key: const ValueKey('portal-upgrade'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: activeCol,
-                      foregroundColor: c.isDark ? Colors.black : Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                if (AppBootstrapService
+                    .instance
+                    .isInAppBillingCheckoutEnabled) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 40,
+                    child: ElevatedButton(
+                      key: const ValueKey('portal-upgrade'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: activeCol,
+                        foregroundColor: c.isDark ? Colors.black : Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        elevation: 0,
                       ),
-                      elevation: 0,
-                    ),
-                    onPressed: () => Navigator.of(
-                      context,
-                    ).pushNamed(AppRoutes.plansAndPricing),
-                    child: Text(
-                      AppStringsCatalog07.viewPlans.tr(context),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12.5,
+                      onPressed: () => Navigator.of(
+                        context,
+                      ).pushNamed(AppRoutes.plansAndPricing),
+                      child: Text(
+                        AppStringsCatalog07.viewPlans.tr(context),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12.5,
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           );

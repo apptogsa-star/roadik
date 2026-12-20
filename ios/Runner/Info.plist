@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>RoadikSharingKeychainGroup</key>
+    <string>$(AppIdentifierPrefix)com.goroadik.app.sharing</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
@@ -56,7 +58,7 @@
 		<string>remote-notification</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>This app needs access to location when open to show nearby places.</string>
+	<string>Your location is used to show nearby places and share your current location when you choose to.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>This app needs access to camera to take photos for your profile.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

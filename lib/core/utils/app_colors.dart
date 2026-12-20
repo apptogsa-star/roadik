@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 class AppColors {
   // Roadik Brand Identity Colors
-  static const Color roadikRed = Color(0xFFE52E2E);
+  static const Color roadikRed = Color(0xFFED2127);
   static const Color roadikYellow = Color(0xFFF5EE3B);
   static const Color roadikDark = Color(0xFF0E1116);
   static const Color roadikCardDark = Color(0xFF1B1E26);
@@ -29,7 +29,7 @@ class AppColors {
       roadikYellow;
 
   static Color get accentYellow => secondary;
-  static const Color barby = Color.fromRGBO(229, 46, 46, 0.1);
+  static const Color barby = Color.fromRGBO(237, 33, 39, 0.1);
   static Color get lightBarby => secondary;
 
   static const Color lightBrown = Color(0xFFFEF7E9);

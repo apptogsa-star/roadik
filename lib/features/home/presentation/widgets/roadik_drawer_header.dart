@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -158,7 +159,9 @@ class RoadikDrawerHeader extends StatelessWidget {
                     child: Text(
                       isLoggedIn
                           ? (hasBusiness
-                                ? 'نشاط تجاري موثق'
+                                ? (rightToLeft
+                                      ? 'حساب نشاط تجاري'
+                                      : 'Business Account')
                                 : AppStringsCatalog06.verifiedAccount.tr(
                                     context,
                                   ))
@@ -183,6 +186,17 @@ class RoadikDrawerHeader extends StatelessWidget {
               // User profile clickable card
               InkWell(
                 onTap: () {
+                  if (kDebugMode) {
+                    final stateHasBusiness =
+                        state is ProfileLoaded && state.user.hasBusinessProfile;
+                    debugPrint(
+                      '[TAP PROFILE - DRAWER] isLoggedIn=$isLoggedIn '
+                      'hasBusinessBadge=$hasBusiness '
+                      'prefsHasBusiness=${prefs.hasBusinessProfile} '
+                      'prefsRole=${prefs.role} prefsIsProvider=${prefs.isProvider} '
+                      'profileStateHasBusiness=$stateHasBusiness',
+                    );
+                  }
                   final nav = Navigator.of(context);
                   nav.pop();
                   if (isLoggedIn) {

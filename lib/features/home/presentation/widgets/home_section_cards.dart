@@ -218,21 +218,13 @@ class HomeSectionReelCard extends StatelessWidget {
         : (_nonEmpty(categoryRaw) ?? '');
     final intent = _nonEmpty(item['intent']) ?? defaultIntent;
     final isSold = item['is_sold'] == true;
-    final viewsCount = _asInt(item['views_count']);
     final likesCount = _asInt(item['likes_count']);
 
-    final IconData metricIcon;
-    final String metricLabel;
-    if (viewsCount != null && viewsCount > 0) {
-      metricIcon = Icons.play_arrow_rounded;
-      metricLabel = _formatCompactCount(viewsCount);
-    } else if (likesCount != null && likesCount > 0) {
-      metricIcon = Icons.favorite;
-      metricLabel = _formatCompactCount(likesCount);
-    } else {
-      metricIcon = Icons.play_arrow_rounded;
-      metricLabel = '';
-    }
+    // Public feed cards never expose view counts (only likes when > 0).
+    final IconData metricIcon = Icons.favorite;
+    final String metricLabel = (likesCount != null && likesCount > 0)
+        ? _formatCompactCount(likesCount)
+        : '';
 
     return ExploreStyleReelGridCard(
       posterUrl: posterUrl,

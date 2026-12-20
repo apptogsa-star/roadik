@@ -15,6 +15,7 @@ import 'support_ticket_detail_screen.dart';
 import '../widgets/support_embedded_request_form.dart';
 import '../widgets/support_center_header.dart';
 import '../widgets/support_no_matching_filter_state.dart';
+import '../widgets/support_shimmer.dart';
 import '../widgets/support_status_filter_chips.dart';
 import '../widgets/support_ticket_card.dart';
 
@@ -205,14 +206,9 @@ class _SupportCenterScreenState extends State<SupportCenterScreen> {
               ),
               SizedBox(height: 16.h),
 
-              // 2. Loading Indicator
+              // 2. Loading Indicator (Shimmer)
               if (_isLoading)
-                Center(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 40.h),
-                    child: const CircularProgressIndicator(),
-                  ),
-                )
+                SupportCenterShimmer(isDark: isDark)
               // 3. User has tickets (or is actively filtering): Show Filter Chips and Tickets
               else if (hasTickets || isFiltering) ...[
                 SupportStatusFilterChips(

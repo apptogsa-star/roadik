@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:roadik/config/routes/app_routes.dart';
@@ -13,15 +16,18 @@ import 'package:roadik/core/widgets/custom_shimmer.dart';
 import 'package:roadik/core/widgets/main_appbar.dart';
 import 'package:roadik/core/widgets/verified_badge.dart';
 import 'package:roadik/features/chat/presentation/lead_contact_coordinator.dart';
+import 'package:roadik/features/chat/presentation/pages/live_seller_profile_screen.dart';
 import 'package:roadik/features/explore/data/business_detail_api.dart';
 import 'package:roadik/features/explore/presentation/business_follow_coordinator.dart';
 import 'package:roadik/features/merchant_flow/business_write/business_write_api.dart'
     hide BusinessBranch;
 import 'package:roadik/features/reels/data/feed_api.dart';
+import 'package:roadik/features/reels/data/feed_contract.dart';
 import 'package:roadik/features/reels/domain/reel_report.dart';
 import 'package:roadik/features/reels/presentation/widgets/reel_grid_card_components.dart';
 import 'package:roadik/features/reels/presentation/widgets/reel_report_sheet.dart';
 import 'package:roadik/features/reels/presentation/pages/reels_screen.dart';
+import 'package:roadik/features/reels/services/reel_thumbnail_service.dart';
 import 'package:roadik/injection_container.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/live_business_profile_card_widgets.dart';
@@ -30,12 +36,20 @@ class LiveBusinessProfileScreen extends StatefulWidget {
   const LiveBusinessProfileScreen({
     super.key,
     this.slug,
+    this.isOwnBusiness = false,
+    this.previewIfUnpublished = false,
+    this.ownPublicId,
+    this.ownDisplayName,
     this.businessApi,
     this.feedApi,
     this.writeApi,
   });
 
   final String? slug;
+  final bool isOwnBusiness;
+  final bool previewIfUnpublished;
+  final String? ownPublicId;
+  final String? ownDisplayName;
   final BusinessDetailApi? businessApi;
   final FeedApi? feedApi;
   final BusinessWriteApi? writeApi;
@@ -49,8 +63,10 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
   late final BusinessDetailApi _api =
       widget.businessApi ?? sl<BusinessDetailApi>();
   late final FeedApi _feedApi = widget.feedApi ?? sl<FeedApi>();
-  late final BusinessWriteApi _writeApi =
-      widget.writeApi ?? sl<BusinessWriteApi>();
+  late final BusinessWriteApi? _optionalWriteApi =
+      widget.writeApi ??
+      (sl.isRegistered<BusinessWriteApi>() ? sl<BusinessWriteApi>() : null);
+  BusinessWriteApi get _writeApi => _optionalWriteApi ?? sl<BusinessWriteApi>();
   String? _resolvedSlug;
   BusinessDetail? _business;
   List<BusinessReview> _reviews = const [];
@@ -60,7 +76,59 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
   bool _loading = true;
   bool _working = false;
   bool _isDescriptionExpanded = false;
+  bool _ownUnpublished = false;
+  bool _isOwnSlugMatch = false;
+  BusinessProfile? _ownProfile;
   String? _error;
+
+  bool _canReport(BusinessDetail business) =>
+      !widget.isOwnBusiness &&
+      _ownProfile == null &&
+      !_isOwnSlugMatch &&
+      !business.isOwner &&
+      business.canReport &&
+      !business.reels.any((reel) => reel.isOwnReel);
+
+  bool get _ownNeedsVerification {
+    final own = _ownProfile;
+    if (own == null || own.status == 'published') return false;
+    if (own.fields['can_publish_profile'] == true ||
+        own.actions['can_publish'] == true) {
+      return false;
+    }
+    final verif = own.fields['verification'];
+    final verifStatus = verif is Map ? verif['status']?.toString() : null;
+    if (verifStatus == 'pending' || verifStatus == 'under_review') {
+      return false;
+    }
+    final progress = verif is Map && verif['progress'] is Map
+        ? verif['progress'] as Map
+        : null;
+    return own.fields['can_upload_verification_documents'] == true ||
+        (progress != null && progress['complete'] != true);
+  }
+
+  bool get _ownVerificationPending {
+    final verif = _ownProfile?.fields['verification'];
+    final status = verif is Map ? verif['status']?.toString() : null;
+    return status == 'pending' || status == 'under_review';
+  }
+
+  String _ownUnpublishedMessage({required bool isAr}) {
+    if (_ownVerificationPending) {
+      return isAr
+          ? 'ملف النشاط التجاري غير منشور للعامة بعد. مستندات التوثيق قيد المراجعة حاليًا.'
+          : 'Your business profile is not published yet. Verification documents are under review.';
+    }
+    if (_ownNeedsVerification) {
+      return isAr
+          ? 'ملف النشاط التجاري غير منشور للعامة بعد. ارفع مستندات التوثيق المطلوبة أولًا لتتمكن من النشر.'
+          : 'Your business profile is not published yet. Upload the required verification documents first to unlock publishing.';
+    }
+    return isAr
+        ? 'ملف النشاط التجاري غير منشور للعامة بعد. افتح «إدارة النشاط التجاري» ثم اضغط «نشر» ليظهر للجميع.'
+        : 'Your business profile is not published yet. Open Business Management and publish it so everyone can view it.';
+  }
 
   @override
   void initState() {
@@ -71,29 +139,78 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
 
   void _updateBusinessProfileState(VoidCallback action) => setState(action);
 
-  String _message(Object error) => error is DioException
-      ? ApiResponseParser.exceptionFromDio(error).message
-      : error.toString();
+  String _message(Object error) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    if (error is DioException) {
+      if (kDebugMode) {
+        debugPrint(
+          '[BUSINESS PROFILE ERROR] status=${error.response?.statusCode} '
+          'url=${error.requestOptions.uri} response=${error.response?.data}',
+        );
+      }
+      final code = error.response?.statusCode;
+      final parsed = ApiResponseParser.exceptionFromDio(error).message;
+      final lower = parsed.trim().toLowerCase();
+      if (code == 404 || lower == 'route not found' || lower == 'not found') {
+        if (_ownUnpublished) {
+          return _ownUnpublishedMessage(isAr: isAr);
+        }
+        return isAr
+            ? 'هذا الملف التجاري غير متاح أو غير منشور حالياً.'
+            : 'This business profile is currently unavailable or not published.';
+      }
+      if ((code != null && code >= 500) || lower == 'server error') {
+        return isAr
+            ? 'حدث خطأ مؤقت في الخادم أثناء تحميل الملف. حاول مرة أخرى.'
+            : 'Temporary server error while loading the profile. Please try again.';
+      }
+      return parsed;
+    }
+    return error.toString().replaceFirst('FormatException: ', '');
+  }
 
   void _notice(Object error) => AppToast.showInfo(context, _message(error));
 
-  String _buildBranchesLocationText(BusinessDetail business) {
-    if (business.branches.isNotEmpty) {
-      final parts = <String>[];
-      for (final b in business.branches) {
-        final loc = [
-          b.city,
-          b.name,
-        ].where((s) => s.trim().isNotEmpty).join(' · ');
-        if (loc.isNotEmpty && !parts.contains(loc)) {
-          parts.add(loc);
-        }
+  String _branchDisplayLabel(
+    BusinessBranch branch,
+    Map<String, int> cityCounts,
+  ) {
+    final city = branch.city.trim();
+    final name = branch.name.trim();
+    if (city.isNotEmpty) {
+      if ((cityCounts[city] ?? 0) > 1 && name.isNotEmpty) {
+        return '$city · $name';
       }
-      if (parts.isNotEmpty) {
-        return parts.join(' | ');
-      }
+      return city;
     }
-    return business.city ?? '';
+    return name;
+  }
+
+  String _branchSubtitle(BusinessBranch branch) => [
+    branch.city,
+    branch.address,
+  ].where((s) => s != null && s.trim().isNotEmpty).map((s) => s!.trim()).join(' · ');
+
+  String _formatTelUrl(String phone) {
+    final trimmed = phone.trim();
+    return trimmed.startsWith('tel:') ? trimmed : 'tel:$trimmed';
+  }
+
+  void _callBranch(BusinessDetail business, BusinessBranch branch) {
+    final rawPhone = branch.phone?.trim();
+    if (rawPhone == null || rawPhone.isEmpty) return;
+    final branchTitle = branch.name.trim().isNotEmpty
+        ? '${business.name} · ${branch.name.trim()}'
+        : business.name;
+    LeadContactCoordinator.instance.startPhoneContact(
+      context: context,
+      isDemo: false,
+      targetType: LeadTargetType.business,
+      targetReference: business.slug,
+      phoneUrl: _formatTelUrl(rawPhone),
+      counterpartyName: business.name,
+      contextLabel: branchTitle,
+    );
   }
 
   String _formatCount(int count) {
@@ -113,28 +230,137 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
 
   Future<void> _load() async {
     final locale = Localizations.localeOf(context).languageCode;
+    final isAr = locale == 'ar';
+    if (kDebugMode) {
+      debugPrint(
+        '[PUBLIC PROFILE LOAD] widgetSlug=${widget.slug} resolvedSlug=$_resolvedSlug '
+        'prefsHasBusiness=${AppPreferences().hasBusinessProfile}',
+      );
+    }
     _updateBusinessProfileState(() {
       _loading = true;
       _error = null;
+      _ownUnpublished = false;
+      _isOwnSlugMatch = false;
+      _ownProfile = null;
     });
     try {
-      var targetSlug = _resolvedSlug;
+      var targetSlug = _resolvedSlug?.trim();
       if (targetSlug == null || targetSlug.isEmpty) {
         final profileState = await _writeApi.getProfile();
+        final ownProfile = profileState.profile;
+        if (kDebugMode) {
+          debugPrint(
+            '[PUBLIC PROFILE OWN STATE] profileId=${ownProfile?.id} '
+            'status=${ownProfile?.status} slug=${ownProfile?.fields['slug']} '
+            'userHasBusiness=${profileState.userHasBusinessProfile} '
+            'canCreate=${profileState.canCreate}',
+          );
+        }
+        if (ownProfile == null) {
+          throw FormatException(
+            isAr
+                ? 'لم يتم العثور على ملف تجاري مسجل.'
+                : 'No registered business profile found.',
+          );
+        }
+        _ownProfile = ownProfile;
+        _ownUnpublished = ownProfile.status != 'published';
         targetSlug =
-            profileState.profile?.fields['slug']?.toString() ??
-            profileState.profile?.fields['public_id']?.toString() ??
-            profileState.profile?.id.toString();
-        if (targetSlug == null || targetSlug.isEmpty) {
-          throw const FormatException('لم يتم العثور على ملف تجاري مسجل');
+            ownProfile.fields['slug']?.toString().trim().isNotEmpty == true
+            ? ownProfile.fields['slug']!.toString().trim()
+            : ownProfile.fields['username']?.toString().trim() ?? '';
+        if (_ownUnpublished) {
+          final fallbackPublicId = widget.ownPublicId?.trim() ?? '';
+          if (!widget.previewIfUnpublished && fallbackPublicId.isNotEmpty) {
+            final fallbackName =
+                widget.ownDisplayName?.trim().isNotEmpty == true
+                ? widget.ownDisplayName!.trim()
+                : (AppPreferences().name ?? '');
+            if (!mounted) return;
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute<void>(
+                builder: (_) => LiveSellerProfileScreen(
+                  publicId: fallbackPublicId,
+                  name: fallbackName,
+                  isOwnProfile: true,
+                  unpublishedBusinessNotice: _ownUnpublishedMessage(isAr: isAr),
+                ),
+              ),
+            );
+            return;
+          }
+          final preview = _buildPreviewFromOwnProfile(ownProfile);
+          if (!mounted) return;
+          _updateBusinessProfileState(() {
+            _resolvedSlug = targetSlug;
+            _business = preview;
+            _reviews = const [];
+            _reviewsPage = 0;
+            _reviewsHasMore = false;
+            _loading = false;
+          });
+          return;
+        }
+        if (targetSlug.isEmpty) {
+          throw FormatException(
+            _ownUnpublished
+                ? _ownUnpublishedMessage(isAr: isAr)
+                : (isAr
+                      ? 'لم يتم العثور على رابط النشاط التجاري.'
+                      : 'Business profile slug is unavailable.'),
+          );
         }
         _resolvedSlug = targetSlug;
+      } else if (AppPreferences().isLoggedIn &&
+          AppPreferences().hasBusinessProfile &&
+          _optionalWriteApi != null) {
+        try {
+          final ownState = await _optionalWriteApi.getProfile();
+          final ownProfile = ownState.profile;
+          final ownSlug = ownProfile?.fields['slug']?.toString().trim();
+          final matchesOwn =
+              widget.isOwnBusiness ||
+              (ownSlug != null &&
+                  ownSlug.isNotEmpty &&
+                  ownSlug.toLowerCase() == targetSlug.toLowerCase());
+          if (matchesOwn && ownProfile != null) {
+            _isOwnSlugMatch = true;
+            _ownProfile = ownProfile;
+            _ownUnpublished = ownProfile.status != 'published';
+            if (_ownUnpublished) {
+              final preview = _buildPreviewFromOwnProfile(ownProfile);
+              if (!mounted) return;
+              _updateBusinessProfileState(() {
+                _resolvedSlug = ownSlug?.isNotEmpty == true
+                    ? ownSlug
+                    : targetSlug;
+                _business = preview;
+                _reviews = const [];
+                _reviewsPage = 0;
+                _reviewsHasMore = false;
+                _loading = false;
+              });
+              return;
+            }
+          }
+        } catch (_) {
+          // Best-effort ownership check; never block public profile load.
+        }
       }
       if (AppPreferences().isLoggedIn) {
         await BusinessFollowCoordinator.instance.resume(targetSlug, _feedApi);
       }
       final detail = await _api.getBusiness(targetSlug, locale: locale);
       if (!mounted) return;
+      if (detail.reels.isNotEmpty) {
+        unawaited(
+          ReelThumbnailService.instance.prewarmReels(
+            detail.reels,
+            maxCount: 9,
+          ),
+        );
+      }
       _updateBusinessProfileState(() {
         _business = detail;
         _reviews = detail.reviews;
@@ -149,6 +375,136 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
         _loading = false;
       });
     }
+  }
+
+  BusinessDetail _buildPreviewFromOwnProfile(BusinessProfile own) {
+    final fields = Map<String, dynamic>.from(own.fields);
+    final rawBranches = fields['branches'];
+    String? primaryCity = fields['city']?.toString().trim();
+    String? primaryPhone;
+    bool hasWhatsapp = false;
+    if (rawBranches is List) {
+      Map<dynamic, dynamic>? primary;
+      for (final item in rawBranches) {
+        if (item is Map) {
+          primary ??= item;
+          if (item['is_primary'] == true) {
+            primary = item;
+            break;
+          }
+        }
+      }
+      if (primary != null) {
+        if (primaryCity == null || primaryCity.isEmpty) {
+          primaryCity = primary['city']?.toString().trim();
+        }
+        primaryPhone = primary['phone']?.toString().trim();
+        hasWhatsapp = primary['whatsapp']?.toString().trim().isNotEmpty == true;
+      }
+    }
+    fields['is_owner'] = true;
+    fields['can_report'] = false;
+    if (primaryCity != null && primaryCity.isNotEmpty) {
+      fields['city'] = primaryCity;
+    }
+    if (fields['contact'] is! Map &&
+        ((primaryPhone?.isNotEmpty ?? false) || hasWhatsapp)) {
+      fields['contact'] = {
+        'has_phone': primaryPhone?.isNotEmpty ?? false,
+        if (primaryPhone?.isNotEmpty ?? false) 'phone_url': 'tel:$primaryPhone',
+        'has_whatsapp': hasWhatsapp,
+      };
+    }
+    return BusinessDetail.fromJson(fields);
+  }
+
+  Widget _buildOwnUnpublishedBanner({
+    required bool isDark,
+    required Color accentColor,
+    required Color accentContrast,
+  }) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final title = _ownNeedsVerification
+        ? (isAr
+              ? 'التوثيق يحتاج إلى تحديثات لنشر نشاطك'
+              : 'Verification needs updates to publish')
+        : _ownVerificationPending
+        ? (isAr
+              ? 'طلب التوثيق قيد المراجعة حاليًا'
+              : 'Verification is currently under review')
+        : (isAr
+              ? 'ملف نشاطك التجاري غير منشور بعد'
+              : 'Business profile not published yet');
+    final actionLabel = _ownNeedsVerification
+        ? (isAr ? 'التوثيق' : 'Verify')
+        : (isAr ? 'إدارة النشاط' : 'Manage');
+    return Container(
+      key: const ValueKey('business-profile-unpublished-banner'),
+      margin: EdgeInsets.fromLTRB(12.w, 10.h, 12.w, 6.h),
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 7.h),
+      decoration: BoxDecoration(
+        color: isDark
+            ? const Color(0xFF2B2008).withValues(alpha: 0.72)
+            : const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(
+          color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.45 : 0.5),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            _ownNeedsVerification
+                ? Icons.verified_user_outlined
+                : Icons.storefront_rounded,
+            color: const Color(0xFFF59E0B),
+            size: 16.sp,
+          ),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: isDark ? Colors.white : const Color(0xFF78350F),
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w600,
+                height: 1.25,
+              ),
+            ),
+          ),
+          SizedBox(width: 8.w),
+          InkWell(
+            key: const ValueKey('business-profile-banner-manage'),
+            borderRadius: BorderRadius.circular(7.r),
+            onTap: () async {
+              await Navigator.pushNamed(
+                context,
+                AppRoutes.businessManagement,
+                arguments: {'tab': _ownNeedsVerification ? 2 : 0},
+              );
+              if (mounted) _load();
+            },
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 5.h),
+              decoration: BoxDecoration(
+                color: accentColor,
+                borderRadius: BorderRadius.circular(7.r),
+              ),
+              child: Text(
+                actionLabel,
+                style: TextStyle(
+                  color: accentContrast,
+                  fontSize: 10.5.sp,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _loadMoreReviews() async {
@@ -244,6 +600,204 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
     }
   }
 
+  void _showBranchActionsSheet(BusinessDetail business, BusinessBranch branch) {
+    final isDark = context.isDark;
+    final cardBg = isDark ? const Color(0xFF18181B) : Colors.white;
+    final cardBorder = isDark
+        ? const Color(0xFF27272A)
+        : const Color(0xFFE4E4E7);
+    final textPrimary = isDark
+        ? const Color(0xFFFAFAFA)
+        : const Color(0xFF18181B);
+    final textSecondary = isDark
+        ? const Color(0xFFA1A1AA)
+        : const Color(0xFF71717A);
+    final accentColor = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+    final accentContrast = isDark ? Colors.black : Colors.white;
+
+    final titleText = branch.name.trim().isNotEmpty
+        ? branch.name.trim()
+        : branch.city.trim();
+    final subtitleText = _branchSubtitle(branch);
+    final branchPhone = branch.phone?.trim();
+    final hasBranchPhone = branchPhone != null && branchPhone.isNotEmpty;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: cardBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18.r)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 18.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 38.w,
+                  height: 4.h,
+                  margin: EdgeInsets.only(bottom: 12.h),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white24 : Colors.black12,
+                    borderRadius: BorderRadius.circular(2.r),
+                  ),
+                ),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(10.r),
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: FaIcon(
+                      FontAwesomeIcons.locationDot,
+                      size: 16.sp,
+                      color: accentColor,
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          titleText,
+                          style: TextStyle(
+                            fontSize: 15.5.sp,
+                            fontWeight: FontWeight.bold,
+                            color: textPrimary,
+                          ),
+                        ),
+                        if (subtitleText.isNotEmpty) ...[
+                          SizedBox(height: 4.h),
+                          Text(
+                            subtitleText,
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: textSecondary,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                        if (hasBranchPhone) ...[
+                          SizedBox(height: 6.h),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.phone_outlined,
+                                size: 13.sp,
+                                color: accentColor,
+                              ),
+                              SizedBox(width: 5.w),
+                              Flexible(
+                                child: Text(
+                                  branchPhone,
+                                  textDirection: TextDirection.ltr,
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.pop(ctx),
+                    color: textSecondary,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                ],
+              ),
+              SizedBox(height: 16.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 44.h,
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('branch-sheet-directions'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: accentColor,
+                          side: BorderSide(color: accentColor, width: 1.2),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                        ),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          _openBranchOnMap(branch);
+                        },
+                        icon: Icon(Icons.directions_outlined, size: 18.sp),
+                        label: Text(
+                          AppStringsCatalog09.getDirections.tr(ctx),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (hasBranchPhone) ...[
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: SizedBox(
+                        height: 44.h,
+                        child: ElevatedButton.icon(
+                          key: const ValueKey('branch-sheet-call'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: accentColor,
+                            foregroundColor: accentContrast,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                          ),
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            _callBranch(business, branch);
+                          },
+                          icon: Icon(Icons.phone_outlined, size: 18.sp),
+                          label: Text(
+                            AppStringsCatalog01.callAction.tr(ctx),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              SizedBox(height: 2.h),
+              Divider(height: 1, color: cardBorder.withValues(alpha: 0)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _showBranchesSheet(BusinessDetail business) {
     final isDark = context.isDark;
     final cardBg = isDark ? const Color(0xFF18181B) : Colors.white;
@@ -256,6 +810,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
     final textSecondary = isDark
         ? const Color(0xFFA1A1AA)
         : const Color(0xFF71717A);
+    final accentColor = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
 
     showModalBottomSheet<void>(
       context: context,
@@ -274,7 +829,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'فروع النشاط',
+                    AppStringsCatalog11.businessBranchesSheetTitle.tr(ctx),
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.bold,
@@ -299,56 +854,102 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                       Divider(height: 1, color: cardBorder),
                   itemBuilder: (context, i) {
                     final b = business.branches[i];
-                    final fullLoc = [
-                      b.name,
-                      b.city,
-                      b.address,
-                    ].where((s) => s != null && s.isNotEmpty).join(' · ');
+                    final subtitle = _branchSubtitle(b);
+                    final hasPhone = b.phone?.trim().isNotEmpty == true;
                     return ListTile(
+                      key: ValueKey('branches-sheet-item-$i'),
                       contentPadding: EdgeInsets.symmetric(vertical: 4.h),
                       leading: Container(
                         padding: EdgeInsets.all(8.r),
                         decoration: BoxDecoration(
-                          color:
-                              (isDark
-                                      ? AppColors.roadikYellow
-                                      : AppColors.roadikRed)
-                                  .withValues(alpha: 0.12),
+                          color: accentColor.withValues(alpha: 0.12),
                           shape: BoxShape.circle,
                         ),
                         child: FaIcon(
                           FontAwesomeIcons.locationDot,
                           size: 14.sp,
-                          color: isDark
-                              ? AppColors.roadikYellow
-                              : AppColors.roadikRed,
+                          color: accentColor,
                         ),
                       ),
                       title: Text(
-                        b.name.isNotEmpty ? b.name : b.city,
+                        b.name.trim().isNotEmpty ? b.name.trim() : b.city.trim(),
                         style: TextStyle(
                           fontSize: 13.5.sp,
                           fontWeight: FontWeight.w600,
                           color: textPrimary,
                         ),
                       ),
-                      subtitle: Text(
-                        fullLoc,
-                        style: TextStyle(
-                          fontSize: 11.5.sp,
-                          color: textSecondary,
-                        ),
-                      ),
-                      trailing: Icon(
-                        Icons.directions_outlined,
-                        color: isDark
-                            ? AppColors.roadikYellow
-                            : AppColors.roadikRed,
-                        size: 20.sp,
+                      subtitle: subtitle.isNotEmpty || hasPhone
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (subtitle.isNotEmpty)
+                                  Text(
+                                    subtitle,
+                                    style: TextStyle(
+                                      fontSize: 11.5.sp,
+                                      color: textSecondary,
+                                    ),
+                                  ),
+                                if (hasPhone)
+                                  Text(
+                                    b.phone!.trim(),
+                                    textDirection: TextDirection.ltr,
+                                    style: TextStyle(
+                                      fontSize: 11.sp,
+                                      color: accentColor,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                              ],
+                            )
+                          : null,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (hasPhone)
+                            IconButton(
+                              key: ValueKey('branches-sheet-call-$i'),
+                              tooltip: AppStringsCatalog01.callAction.tr(ctx),
+                              icon: Icon(
+                                Icons.phone_outlined,
+                                color: accentColor,
+                                size: 19.sp,
+                              ),
+                              padding: EdgeInsets.zero,
+                              constraints: BoxConstraints.tightFor(
+                                width: 34.r,
+                                height: 34.r,
+                              ),
+                              onPressed: () {
+                                Navigator.pop(ctx);
+                                _callBranch(business, b);
+                              },
+                            ),
+                          IconButton(
+                            key: ValueKey('branches-sheet-directions-$i'),
+                            tooltip: AppStringsCatalog09.getDirections.tr(ctx),
+                            icon: Icon(
+                              Icons.directions_outlined,
+                              color: accentColor,
+                              size: 20.sp,
+                            ),
+                            padding: EdgeInsets.zero,
+                            constraints: BoxConstraints.tightFor(
+                              width: 34.r,
+                              height: 34.r,
+                            ),
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              _openBranchOnMap(b);
+                            },
+                          ),
+                        ],
                       ),
                       onTap: () {
                         Navigator.pop(ctx);
-                        _openBranchOnMap(b);
+                        _showBranchActionsSheet(business, b);
                       },
                     );
                   },
@@ -385,8 +986,8 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
         onTap: _working ? null : () => _toggleFollow(business),
         borderRadius: BorderRadius.circular(999.r),
         child: Container(
-          height: 30.h,
-          padding: EdgeInsets.symmetric(horizontal: 12.w),
+          height: 26.h,
+          padding: EdgeInsets.symmetric(horizontal: 9.w),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(999.r),
@@ -397,10 +998,10 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
             children: [
               Icon(
                 following ? Icons.check_rounded : Icons.add_rounded,
-                size: 14.sp,
+                size: 12.5.sp,
                 color: fg,
               ),
-              SizedBox(width: 4.w),
+              SizedBox(width: 3.w),
               Text(
                 (following
                         ? AppStringsCatalog07.followingStatus
@@ -408,7 +1009,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                     .tr(context)
                     .replaceFirst(RegExp(r'^[+✓]\s*'), ''),
                 style: TextStyle(
-                  fontSize: 11.5.sp,
+                  fontSize: 10.5.sp,
                   fontWeight: FontWeight.w700,
                   color: fg,
                 ),
@@ -436,17 +1037,18 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
         : const Color(0xFFE4E4E7);
     final iconColor = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Wrap(
+      spacing: 14.w,
+      runSpacing: 8.h,
+      crossAxisAlignment: WrapCrossAlignment.start,
       children: [
         _circularActionItem(
           key: const ValueKey('live-business-chat'),
           icon: FontAwesomeIcons.commentDots,
           label: AppStringsCatalog08.askAboutThis.tr(context),
-          bgColor: btnBg,
-          iconColor: iconColor,
-          borderColor: btnBorder,
+          bgColor: accentColor,
+          iconColor: accentContrast,
+          borderColor: accentColor,
           onTap: () => LeadContactCoordinator.instance.startChat(
             context: context,
             isDemo: false,
@@ -501,26 +1103,19 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
     required VoidCallback onTap,
     required Color textColor,
   }) {
-    return SizedBox(
-      width: 88.w,
+    return ConstrainedBox(
+      constraints: BoxConstraints(minWidth: 58.w),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 48.r,
-            height: 48.r,
+            width: 38.r,
+            height: 38.r,
             decoration: BoxDecoration(
               color: bgColor,
               shape: BoxShape.circle,
-              border: Border.all(color: borderColor, width: 1.2),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              border: Border.all(color: borderColor, width: 1),
             ),
             child: Material(
               color: Colors.transparent,
@@ -529,31 +1124,154 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                 onTap: onTap,
                 customBorder: const CircleBorder(),
                 child: Center(
-                  child: FaIcon(icon, size: 18.sp, color: iconColor),
+                  child: FaIcon(icon, size: 15.sp, color: iconColor),
                 ),
               ),
             ),
           ),
-          SizedBox(height: 6.h),
-          ConstrainedBox(
-            constraints: BoxConstraints(minHeight: 38.h),
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.visible,
-                style: TextStyle(
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w600,
-                  color: textColor,
-                  height: 1.35,
-                ),
-              ),
+          SizedBox(height: 4.h),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 9.5.sp,
+              fontWeight: FontWeight.w500,
+              color: textColor,
+              height: 1.2,
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBranchesLocationChips({
+    required BusinessDetail business,
+    required bool isDark,
+    required Color cardBorder,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
+    final pinColor = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
+
+    if (business.branches.isNotEmpty) {
+      final cityCounts = <String, int>{};
+      for (final b in business.branches) {
+        final city = b.city.trim();
+        if (city.isNotEmpty) {
+          cityCounts[city] = (cityCounts[city] ?? 0) + 1;
+        }
+      }
+
+      final visibleBranches = <({int index, BusinessBranch branch, String label})>[];
+      for (var i = 0; i < business.branches.length; i++) {
+        final b = business.branches[i];
+        final label = _branchDisplayLabel(b, cityCounts);
+        if (label.isNotEmpty) {
+          visibleBranches.add((index: i, branch: b, label: label));
+        }
+      }
+
+      if (visibleBranches.isNotEmpty) {
+        return Padding(
+          padding: EdgeInsets.only(top: 6.h),
+          child: Wrap(
+            spacing: 12.w,
+            runSpacing: 4.h,
+            children: [
+              for (final item in visibleBranches)
+                Tooltip(
+                  message: item.branch.name.trim().isNotEmpty
+                      ? item.branch.name.trim()
+                      : item.label,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: ValueKey('business-branch-chip-${item.index}'),
+                      onTap: () =>
+                          _showBranchActionsSheet(business, item.branch),
+                      borderRadius: BorderRadius.circular(6.r),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 2.w,
+                          vertical: 2.h,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FaIcon(
+                              FontAwesomeIcons.locationDot,
+                              size: 11.sp,
+                              color: pinColor,
+                            ),
+                            SizedBox(width: 4.w),
+                            Flexible(
+                              child: Text(
+                                item.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.sp,
+                                  fontWeight: FontWeight.w500,
+                                  color: textSecondary,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: textSecondary.withValues(
+                                    alpha: 0.35,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      }
+    }
+
+    final fallbackCity = business.city?.trim() ?? '';
+    if (fallbackCity.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: EdgeInsets.only(top: 6.h),
+      child: InkWell(
+        onTap: () => _handleLocationTap(business),
+        borderRadius: BorderRadius.circular(6.r),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 3.h),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FaIcon(
+                FontAwesomeIcons.locationDot,
+                size: 13.sp,
+                color: pinColor,
+              ),
+              SizedBox(width: 6.w),
+              Flexible(
+                child: Text(
+                  fallbackCity,
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w500,
+                    color: textSecondary,
+                    decoration: TextDecoration.underline,
+                    decorationColor: textSecondary.withValues(alpha: 0.35),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -572,15 +1290,15 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
     required Color secondaryBtnIcon,
   }) {
     return Container(
-      margin: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 12.h),
+      margin: EdgeInsets.fromLTRB(12.w, 6.h, 12.w, 8.h),
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: cardBorder, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
-            blurRadius: 10,
+            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04),
+            blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
@@ -595,15 +1313,14 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
             cardBackground: cardBg,
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(18.w, 14.h, 18.w, 20.h),
+            padding: EdgeInsets.fromLTRB(14.w, 6.h, 14.w, 12.h),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(height: 6.h),
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 10.w,
-                  runSpacing: 8.h,
+                  spacing: 8.w,
+                  runSpacing: 6.h,
                   children: [
                     Row(
                       mainAxisSize: MainAxisSize.min,
@@ -613,7 +1330,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                           child: Text(
                             business.name,
                             style: TextStyle(
-                              fontSize: 17.5.sp,
+                              fontSize: 15.5.sp,
                               fontWeight: FontWeight.w800,
                               color: textPrimary,
                               height: 1.25,
@@ -621,8 +1338,8 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                           ),
                         ),
                         if (business.verified) ...[
-                          SizedBox(width: 6.w),
-                          RoadikVerifiedBadge(size: 18.r),
+                          SizedBox(width: 5.w),
+                          RoadikVerifiedBadge(size: 16.r),
                         ],
                       ],
                     ),
@@ -638,7 +1355,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                 ),
                 if (business.tagline?.isNotEmpty == true ||
                     business.businessType?.isNotEmpty == true) ...[
-                  SizedBox(height: 6.h),
+                  SizedBox(height: 4.h),
                   Text(
                     [
                       if (business.tagline?.isNotEmpty == true)
@@ -648,9 +1365,9 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                         business.businessType,
                     ].whereType<String>().join(' · '),
                     style: TextStyle(
-                      fontSize: 12.5.sp,
+                      fontSize: 11.5.sp,
                       color: textSecondary,
-                      height: 1.35,
+                      height: 1.3,
                     ),
                   ),
                 ],
@@ -687,54 +1404,16 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                   textPrimary: textPrimary,
                   textSecondary: textSecondary,
                 ),
-                Builder(
-                  builder: (_) {
-                    final locationText = _buildBranchesLocationText(business);
-                    if (locationText.isEmpty) return const SizedBox.shrink();
-                    return Padding(
-                      padding: EdgeInsets.only(top: 6.h),
-                      child: InkWell(
-                        onTap: () => _handleLocationTap(business),
-                        borderRadius: BorderRadius.circular(6.r),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 3.h),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              FaIcon(
-                                FontAwesomeIcons.locationDot,
-                                size: 13.sp,
-                                color: isDark
-                                    ? AppColors.roadikYellow
-                                    : AppColors.roadikRed,
-                              ),
-                              SizedBox(width: 6.w),
-                              Flexible(
-                                child: Text(
-                                  locationText,
-                                  style: TextStyle(
-                                    fontSize: 12.sp,
-                                    fontWeight: FontWeight.w500,
-                                    color: textSecondary,
-                                    decoration: TextDecoration.underline,
-                                    decorationColor: textSecondary.withValues(
-                                      alpha: 0.35,
-                                    ),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+                _buildBranchesLocationChips(
+                  business: business,
+                  isDark: isDark,
+                  cardBorder: cardBorder,
+                  textPrimary: textPrimary,
+                  textSecondary: textSecondary,
                 ),
-                SizedBox(height: 6.h),
+                SizedBox(height: 8.h),
                 Divider(height: 1, thickness: 0.8, color: cardBorder),
-                SizedBox(height: 6.h),
+                SizedBox(height: 10.h),
                 _buildActionButtons(
                   business: business,
                   isDark: isDark,
@@ -823,6 +1502,8 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
       MaterialPageRoute(
         builder: (_) => ReelsScreen(
           initialReelSlug: reel.slug,
+          initialFilters: FeedQuery(business: business.slug),
+          scopeTitle: business.name,
         ),
       ),
     );
@@ -835,7 +1516,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
     required Color textSecondary,
   }) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -849,16 +1530,16 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                   Text(
                     AppStringsCatalog08.reelsTitle.tr(context),
                     style: TextStyle(
-                      fontSize: 16.sp,
+                      fontSize: 14.5.sp,
                       fontWeight: FontWeight.bold,
                       color: textPrimary,
                     ),
                   ),
-                  SizedBox(width: 5.w),
+                  SizedBox(width: 4.w),
                   Text(
                     '(${business.reels.length})',
                     style: TextStyle(
-                      fontSize: 12.5.sp,
+                      fontSize: 11.5.sp,
                       fontWeight: FontWeight.w600,
                       color: textSecondary,
                     ),
@@ -910,13 +1591,15 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
             ? reel.vehicleHeadline!.trim()
             : reel.caption;
         return ExploreStyleReelGridCard(
+          key: ValueKey('biz-reel-${reel.slug.isNotEmpty ? reel.slug : index}'),
           posterUrl: reel.posterUrl,
           slug: reel.slug,
           videoUrl: reel.videoUrl,
           businessLogoUrl: business.logoUrl ?? reel.sellerAvatarUrl,
           title: title,
-          metricIcon: Icons.play_arrow_rounded,
-          metricLabel: reel.viewsCount > 0 ? _formatCount(reel.viewsCount) : '0',
+          metricIcon: Icons.favorite,
+          metricLabel:
+              reel.likesCount > 0 ? _formatCount(reel.likesCount) : '',
           intent: reel.intent,
           categoryText: reel.categoryName,
           isSold: reel.isSold,
@@ -1058,6 +1741,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
   }
 
   Future<void> _showReportSheet(BusinessDetail business) async {
+    if (!_canReport(business)) return;
     if (!AppPreferences().isLoggedIn) {
       Navigator.pushNamed(context, AppRoutes.login);
       return;
@@ -1193,11 +1877,11 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
     Color textSecondary,
   ) {
     return Container(
-      margin: EdgeInsets.only(bottom: 10.h),
-      padding: EdgeInsets.all(14.r),
+      margin: EdgeInsets.only(bottom: 8.h),
+      padding: EdgeInsets.all(11.r),
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(14.r),
+        borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: cardBorder),
       ),
       child: Column(
@@ -1206,7 +1890,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
           Row(
             children: [
               CircleAvatar(
-                radius: 18.r,
+                radius: 15.r,
                 backgroundColor: isDark
                     ? const Color(0xFF27272A)
                     : const Color(0xFFF4F4F5),
@@ -1215,7 +1899,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                       ? review.authorName[0].toUpperCase()
                       : '?',
                   style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: 11.5.sp,
                     fontWeight: FontWeight.bold,
                     color: isDark
                         ? AppColors.roadikYellow
@@ -1223,7 +1907,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                   ),
                 ),
               ),
-              SizedBox(width: 10.w),
+              SizedBox(width: 8.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1231,7 +1915,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                     Text(
                       review.authorName,
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 12.sp,
                         fontWeight: FontWeight.w600,
                         color: textPrimary,
                       ),
@@ -1240,7 +1924,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                       Text(
                         _formatDate(review.createdAt!),
                         style: TextStyle(
-                          fontSize: 10.5.sp,
+                          fontSize: 10.sp,
                           color: textSecondary,
                         ),
                       ),
@@ -1251,15 +1935,15 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
             ],
           ),
           if (review.comment?.isNotEmpty == true) ...[
-            SizedBox(height: 10.h),
+            SizedBox(height: 6.h),
             Text(
               review.comment!,
               style: TextStyle(
-                fontSize: 12.5.sp,
+                fontSize: 11.5.sp,
                 color: isDark
                     ? const Color(0xFFD4D4D8)
                     : const Color(0xFF3F3F46),
-                height: 1.5,
+                height: 1.45,
               ),
             ),
           ],
@@ -1284,7 +1968,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                   _reviews.length);
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1298,7 +1982,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                       child: Text(
                         AppStringsCatalog08.ratingsTitle.tr(context),
                         style: TextStyle(
-                          fontSize: 16.sp,
+                          fontSize: 14.5.sp,
                           fontWeight: FontWeight.bold,
                           color: textPrimary,
                         ),
@@ -1629,7 +2313,7 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
             AppStringsCatalog08.businessProfileTitle.tr(context),
         showBottomBorder: true,
         actions: [
-          if (business != null)
+          if (business != null && _canReport(business))
             PopupMenuButton<String>(
               key: const ValueKey('business-more-actions'),
               icon: const Icon(Icons.more_vert_rounded),
@@ -1662,27 +2346,89 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
           ? _buildProfileShimmer(isDark, cardBg, cardBorder)
           : business == null
               ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.business_center_outlined,
-                        size: 48.sp,
-                        color: Colors.grey,
-                      ),
-                      SizedBox(height: 12.h),
-                      Text(
-                        _error ?? AppStringsCatalog04.error.tr(context),
-                        style: TextStyle(
-                          color: isDark ? Colors.white70 : Colors.black54,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24.w),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _ownUnpublished
+                              ? (_ownNeedsVerification
+                                    ? Icons.verified_user_outlined
+                                    : (_ownVerificationPending
+                                          ? Icons.hourglass_top_rounded
+                                          : Icons.storefront_outlined))
+                              : Icons.business_center_outlined,
+                          size: 48.sp,
+                          color: _ownUnpublished
+                              ? (_ownNeedsVerification || _ownVerificationPending
+                                    ? const Color(0xFFF59E0B)
+                                    : accentColor)
+                              : Colors.grey,
                         ),
-                      ),
-                      SizedBox(height: 10.h),
-                      TextButton(
-                        onPressed: _load,
-                        child: Text(AppStringsCatalog04.retry.tr(context)),
-                      ),
-                    ],
+                        SizedBox(height: 12.h),
+                        Text(
+                          _error ?? AppStringsCatalog04.error.tr(context),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: isDark ? Colors.white70 : Colors.black54,
+                            height: 1.45,
+                          ),
+                        ),
+                        SizedBox(height: 16.h),
+                        if (_ownUnpublished)
+                          ElevatedButton.icon(
+                            key: const ValueKey(
+                              'business-profile-open-management',
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: accentColor,
+                              foregroundColor: accentContrast,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 20.w,
+                                vertical: 11.h,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              elevation: 0,
+                            ),
+                            onPressed: () => Navigator.pushReplacementNamed(
+                              context,
+                              AppRoutes.businessManagement,
+                              arguments: {
+                                'tab': _ownNeedsVerification ? 2 : 0,
+                              },
+                            ),
+                            icon: Icon(
+                              _ownNeedsVerification
+                                  ? Icons.upload_file_rounded
+                                  : Icons.storefront_rounded,
+                              size: 18.sp,
+                            ),
+                            label: Text(
+                              _ownNeedsVerification
+                                  ? (Localizations.localeOf(
+                                              context,
+                                            ).languageCode ==
+                                            'ar'
+                                        ? 'الانتقال إلى التوثيق'
+                                        : 'Go to Verification')
+                                  : AppStringsCatalog08.businessManagement.tr(
+                                      context,
+                                    ),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          )
+                        else
+                          TextButton(
+                            onPressed: _load,
+                            child: Text(AppStringsCatalog04.retry.tr(context)),
+                          ),
+                      ],
+                    ),
                   ),
                 )
               : RefreshIndicator(
@@ -1690,6 +2436,12 @@ class _LiveBusinessProfileScreenState extends State<LiveBusinessProfileScreen> {
                   child: ListView(
                     padding: EdgeInsets.only(bottom: 32.h),
                     children: [
+                      if (_ownUnpublished)
+                        _buildOwnUnpublishedBanner(
+                          isDark: isDark,
+                          accentColor: accentColor,
+                          accentContrast: accentContrast,
+                        ),
                       _buildMasterProfileCard(
                         business: business,
                         isDark: isDark,

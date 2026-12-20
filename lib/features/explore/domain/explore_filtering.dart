@@ -132,12 +132,15 @@ bool _matchesServiceCategory(String category, String placeCategory) {
     case 'توصيل وقود':
       return placeCategory == 'توصيل وقود';
     case 'car-wash':
+    case 'polish-cleaning':
     case 'غسيل وتلميع':
       return placeCategory == 'العناية والتجميل';
     case 'rental':
+    case 'car-rental':
     case 'تأجير سيارات':
       return placeCategory == 'مكتب تأجير سيارات';
     case 'showrooms':
+    case 'car-dealership':
     case 'buy-new-vehicle':
       return placeCategory == 'معرض سيارات';
     default:

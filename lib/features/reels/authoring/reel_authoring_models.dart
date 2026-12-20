@@ -104,15 +104,8 @@ class ReelDraftInput {
       );
     }
     if (kind == ReelContentKind.general &&
-        (categoryId != null ||
-            makeId != null ||
-            modelId != null ||
-            generationId != null ||
-            trimId != null ||
-            year != null ||
-            mileageBand != null ||
-            price != null)) {
-      throw ArgumentError('General reels cannot include listing fields');
+        (categoryId != null || price != null)) {
+      throw ArgumentError('General reels cannot include category or price');
     }
     if (kind == ReelContentKind.commercial &&
         categoryId == null &&

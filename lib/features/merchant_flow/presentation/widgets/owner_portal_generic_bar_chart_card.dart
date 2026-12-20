@@ -13,6 +13,8 @@ class OwnerPortalGenericBarChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final activeCol = c.isDark ? AppColors.roadikYellow : c.primary;
     final maxValue = rows
         .map((row) => row.$2.abs())
         .fold<double>(0, (a, b) => a > b ? a : b);
@@ -20,17 +22,17 @@ class OwnerPortalGenericBarChartCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF14171E),
+        color: c.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF262C3A)),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: c.textPrimary,
               fontSize: 13.5,
               fontWeight: FontWeight.bold,
             ),
@@ -47,8 +49,8 @@ class OwnerPortalGenericBarChartCard extends StatelessWidget {
                       row.$1,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white70,
+                      style: TextStyle(
+                        color: c.textSecondary,
                         fontSize: 11.5,
                       ),
                     ),
@@ -58,8 +60,8 @@ class OwnerPortalGenericBarChartCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(4),
                       child: LinearProgressIndicator(
                         value: maxValue == 0 ? 0 : row.$2.abs() / maxValue,
-                        color: AppColors.roadikYellow,
-                        backgroundColor: const Color(0xFF262C3A),
+                        color: activeCol,
+                        backgroundColor: c.border,
                         minHeight: 6,
                       ),
                     ),
@@ -70,8 +72,8 @@ class OwnerPortalGenericBarChartCard extends StatelessWidget {
                     child: Text(
                       row.$2.toStringAsFixed(0),
                       textAlign: TextAlign.end,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: c.textPrimary,
                         fontSize: 11.5,
                         fontWeight: FontWeight.bold,
                       ),

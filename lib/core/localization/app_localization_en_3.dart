@@ -234,6 +234,7 @@ const Map<String, String> appLocalizationENPart3 = {
       AppStringsCatalog06.paymentVerificationInProgress: 'Payment verification in progress...',
       AppStringsCatalog08.payments: 'Payments',
       AppStringsCatalog08.pendingSubscription: 'Pending Activation',
+      AppStringsCatalog08.personalAccount: 'Personal Account',
       AppStringsCatalog09.personalAccountSubtitle: 'Personal Account',
       AppStringsCatalog03.peugeot: 'Peugeot',
       AppStringsCatalog03.peugeot301: '301',

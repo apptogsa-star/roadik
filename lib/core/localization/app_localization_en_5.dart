@@ -159,4 +159,32 @@ const Map<String, String> appLocalizationENPart5 = {
       AppStringsCatalog09.zeroUnlimited: '0 / Unlimited',
       AppStringsCatalog09.adUsage: 'Listing Usage',
       AppStringsCatalog09.viewLimits: 'View Limits',
+      AppStringsCatalog11.roadikAutoBadge: 'ROADIK AUTO',
+      AppStringsCatalog11.reelsAndChatBadge: 'REELS & CHAT',
+      AppStringsCatalog11.rescue247Badge: '24/7 RESCUE',
+      AppStringsCatalog11.splashSloganStartsHere: 'Your road to the car world ... starts here.',
+      AppStringsCatalog11.newReel: 'New Reel',
+      AppStringsCatalog11.unlimitedListings: 'Unlimited',
+      AppStringsCatalog11.freeBadge: 'Free',
+      AppStringsCatalog11.includedBusinessPlan: 'Included Business Plan',
+      AppStringsCatalog11.currentPlan: 'Current Plan',
+      AppStringsCatalog11.freePlanLimitReached:
+          'Free limit reached (0 left) — save as draft or upgrade to publish more',
+      AppStringsCatalog11.planLimitReached:
+          'Plan limit reached (0 left) — upgrade to publish more',
+      AppStringsCatalog11.remainingListingsToPublish:
+          '{count} remaining to publish on your current plan',
+      AppStringsCatalog11.savedAsDraftDueToLimit:
+          'Saved as draft — you reached your current plan limit',
+      AppStringsCatalog11.prefNeedEmailHint:
+          'Add an email address to enable this channel',
+      AppStringsCatalog11.prefNeedPhoneHint:
+          'Add a phone number to enable WhatsApp',
+      AppStringsCatalog11.prefWhatsappUnavailableHint:
+          'WhatsApp channel is currently unavailable',
+      AppStringsCatalog11.prefPushUnavailableHint:
+          'Push notifications are currently unavailable on the server',
+      AppStringsCatalog11.mainLocationAddBranchesLaterNotice:
+          'This is your main location. You can add more branches later.',
+      AppStringsCatalog11.businessBranchesSheetTitle: 'Business Branches',
 };

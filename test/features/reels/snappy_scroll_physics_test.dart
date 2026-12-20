@@ -99,5 +99,90 @@ void main() {
       // Target MUST settle at page 1 (800px), strictly at most 1 video backward!
       expect(sim!.x(5.0), closeTo(800.0, 0.5));
     });
+
+    test('default 2.5% threshold snaps smoothly in BOTH forward and reverse directions', () {
+      var dragStartPage = 1;
+      final defaultPhysics = SnappyVerticalPageScrollPhysics(
+        getActiveIndex: () => dragStartPage,
+      );
+
+      // 3% forward drag (24px) -> advances to page 2 (1600px)
+      final forwardSim = defaultPhysics.createBallisticSimulation(
+        makeMetrics(824.0),
+        0.0,
+      );
+      expect(forwardSim, isNotNull);
+      expect(forwardSim!.x(5.0), closeTo(1600.0, 0.5));
+
+      // 3% reverse drag (-24px) -> returns to page 0 (0px)
+      final reverseSim = defaultPhysics.createBallisticSimulation(
+        makeMetrics(776.0),
+        0.0,
+      );
+      expect(reverseSim, isNotNull);
+      expect(reverseSim!.x(5.0), closeTo(0.0, 0.5));
+    });
+
+    test('small opposite thumb-lift jitter does not cancel forward or reverse drag', () {
+      var dragStartPage = 1;
+      final defaultPhysics = SnappyVerticalPageScrollPhysics(
+        getActiveIndex: () => dragStartPage,
+      );
+
+      // Dragged +8% forward (864px), thumb lifts with -120px/s jitter -> still goes to page 2
+      final forwardSim = defaultPhysics.createBallisticSimulation(
+        makeMetrics(864.0),
+        -120.0,
+      );
+      expect(forwardSim, isNotNull);
+      expect(forwardSim!.x(5.0), closeTo(1600.0, 0.5));
+
+      // Dragged -8% backward (736px), thumb lifts with +120px/s jitter -> still goes to page 0
+      final reverseSim = defaultPhysics.createBallisticSimulation(
+        makeMetrics(736.0),
+        120.0,
+      );
+      expect(reverseSim, isNotNull);
+      expect(reverseSim!.x(5.0), closeTo(0.0, 0.5));
+    });
+
+    test('deliberate fast reverse flick cancels back to start page without overshooting', () {
+      var dragStartPage = 1;
+      final defaultPhysics = SnappyVerticalPageScrollPhysics(
+        getActiveIndex: () => dragStartPage,
+      );
+
+      // Dragged forward (+80px) then flicked strongly back (-450px/s) -> stays on page 1
+      final cancelSim = defaultPhysics.createBallisticSimulation(
+        makeMetrics(880.0),
+        -450.0,
+      );
+      expect(cancelSim, isNotNull);
+      expect(cancelSim!.x(5.0), closeTo(800.0, 0.5));
+    });
+
+    test('slow drag past 50% settles on target page instead of bouncing back', () {
+      var dragStartPage = 0;
+      final defaultPhysics = SnappyVerticalPageScrollPhysics(
+        getActiveIndex: () => dragStartPage,
+      );
+
+      // Dragged 57.5% forward (460px) from page 0 -> must settle at page 1 (800px)
+      final forwardPastHalf = defaultPhysics.createBallisticSimulation(
+        makeMetrics(460.0),
+        0.0,
+      );
+      expect(forwardPastHalf, isNotNull);
+      expect(forwardPastHalf!.x(5.0), closeTo(800.0, 0.5));
+
+      // Dragged 57.5% backward (340px) from page 1 -> must settle at page 0 (0px)
+      dragStartPage = 1;
+      final backwardPastHalf = defaultPhysics.createBallisticSimulation(
+        makeMetrics(340.0),
+        0.0,
+      );
+      expect(backwardPastHalf, isNotNull);
+      expect(backwardPastHalf!.x(5.0), closeTo(0.0, 0.5));
+    });
   });
 }

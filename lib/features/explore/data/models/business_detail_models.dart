@@ -57,6 +57,8 @@ class BusinessDetail {
     this.leadPromptHelper,
     this.reelsTotalCount = 0,
     this.feedParams = const {},
+    this.isOwner = false,
+    this.canReport = true,
   });
 
   final Object? id;
@@ -89,6 +91,8 @@ class BusinessDetail {
   final String? leadPromptHelper;
   final int reelsTotalCount;
   final Map<String, dynamic> feedParams;
+  final bool isOwner;
+  final bool canReport;
 
   bool get canCall => phoneUrl?.trim().isNotEmpty == true;
 
@@ -97,6 +101,13 @@ class BusinessDetail {
     final follow = _map(json['follow']);
     final reviewState = _map(json['review_state']);
     final feedParams = _map(json['feed_params']);
+    final isOwner =
+        json['is_owner'] == true ||
+        json['is_own_business'] == true ||
+        json['is_mine'] == true;
+    final canReport = json.containsKey('can_report')
+        ? json['can_report'] == true
+        : !isOwner;
     return BusinessDetail(
       id: json['id'],
       slug: _str(json['slug']) ?? '',
@@ -132,6 +143,8 @@ class BusinessDetail {
       leadPromptHelper: _str(json['lead_prompt_helper']),
       reelsTotalCount: _number(json['reels_total_count']),
       feedParams: feedParams,
+      isOwner: isOwner,
+      canReport: canReport,
     );
   }
 }

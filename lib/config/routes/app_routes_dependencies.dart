@@ -31,12 +31,14 @@ export '../../features/explore/presentation/pages/following_businesses_screen.da
 export '../../features/merchant_flow/presentation/pages/live_owner_portal_screen.dart';
 export '../../features/reels/presentation/pages/merchant_main_shell.dart';
 export '../../features/merchant_flow/billing/live_billing_screen.dart';
+export '../../features/merchant_flow/billing/billing_manual_pay_screen.dart';
 export '../../features/merchant_flow/business_write/business_write_api.dart';
 export '../../features/merchant_flow/business_write/business_write_screen.dart';
 export '../../features/reels/authoring/live_reel_authoring_screen.dart';
 export '../../features/reels/presentation/pages/saved_reels_screen.dart';
 export '../../features/profile/presentation/pages/profile_screen.dart';
 export '../../features/profile/presentation/pages/edit_profile_screen.dart';
+export '../../features/profile/presentation/pages/delete_account_screen.dart';
 export '../../features/merchant_flow/presentation/pages/my_service_requests_screen.dart';
 export '../../features/support/presentation/pages/support_center_screen.dart';
 export '../../features/support/presentation/pages/new_support_request_screen.dart';

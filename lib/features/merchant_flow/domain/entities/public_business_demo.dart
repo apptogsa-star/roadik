@@ -47,16 +47,7 @@ class DemoPublicBusinessContent {
         category.contains('سيارات')) {
       return const DemoPublicBusinessContent(
         descriptionKey: AppStringsCatalog03.demoShowroomDescription,
-        recentWorks: [
-          DemoBusinessWork(
-            titleKey: AppStringsCatalog03.demoShowroomWorkOne,
-            thumbnailPath: 'assets/images/reels/reel_new_cars.webp',
-          ),
-          DemoBusinessWork(
-            titleKey: AppStringsCatalog03.demoShowroomWorkTwo,
-            thumbnailPath: 'assets/images/reels/reel_used_cars.webp',
-          ),
-        ],
+        recentWorks: [],
         services: [
           DemoBusinessService(
             id: 'vehicle-availability',
@@ -87,16 +78,7 @@ class DemoPublicBusinessContent {
         category.contains('إنقاذ')) {
       return const DemoPublicBusinessContent(
         descriptionKey: AppStringsCatalog03.demoRoadsideDescription,
-        recentWorks: [
-          DemoBusinessWork(
-            titleKey: AppStringsCatalog03.demoRoadsideWorkOne,
-            thumbnailPath: 'assets/images/reels/reel_roadside.webp',
-          ),
-          DemoBusinessWork(
-            titleKey: AppStringsCatalog03.demoRoadsideWorkTwo,
-            thumbnailPath: 'assets/images/reels/reel_batteries.webp',
-          ),
-        ],
+        recentWorks: [],
         services: [
           DemoBusinessService(
             id: 'roadside-towing',
@@ -119,16 +101,7 @@ class DemoPublicBusinessContent {
         category.contains('بطاريات')) {
       return const DemoPublicBusinessContent(
         descriptionKey: AppStringsCatalog03.demoProductBusinessDescription,
-        recentWorks: [
-          DemoBusinessWork(
-            titleKey: AppStringsCatalog03.demoProductWorkOne,
-            thumbnailPath: 'assets/images/reels/reel_batteries.webp',
-          ),
-          DemoBusinessWork(
-            titleKey: AppStringsCatalog03.demoProductWorkTwo,
-            thumbnailPath: 'assets/images/reels/reel_maintenance.webp',
-          ),
-        ],
+        recentWorks: [],
         services: [
           DemoBusinessService(
             id: 'product-battery',
@@ -148,16 +121,7 @@ class DemoPublicBusinessContent {
 
     return const DemoPublicBusinessContent(
       descriptionKey: AppStringsCatalog03.demoWorkshopDescription,
-      recentWorks: [
-        DemoBusinessWork(
-          titleKey: AppStringsCatalog03.demoWorkshopWorkOne,
-          thumbnailPath: 'assets/images/reels/reel_electrical.webp',
-        ),
-        DemoBusinessWork(
-          titleKey: AppStringsCatalog03.demoWorkshopWorkTwo,
-          thumbnailPath: 'assets/images/reels/reel_maintenance.webp',
-        ),
-      ],
+      recentWorks: [],
       services: [
         DemoBusinessService(
           id: 'service-diagnostics',

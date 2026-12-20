@@ -1,43 +1,54 @@
 import 'package:flutter/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:roadik/config/routes/app_routes.dart';
+import 'package:roadik/core/navigation/app_navigator.dart';
 import 'package:roadik/features/home/data/models/banners_model.dart';
 import 'package:roadik/features/home/data/models/curated_banner_item.dart';
-import 'package:roadik/features/home/presentation/utils/home_navigation.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class HomeBannerNavigation {
   const HomeBannerNavigation._();
 
-  static void handleTap(BuildContext context, BannerModel banner) {
-    if (banner.deepLink != null) {
-      handleHomeDeepLink(context, banner.deepLink);
-      return;
-    }
-    if (banner.link != null) {
-      final link = banner.link!;
-      if (link['type'] != 'url') return;
-      final value = link['url']?.toString();
-      final uri = value == null ? null : Uri.tryParse(value);
-      if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
-        launchUrl(uri, mode: LaunchMode.externalApplication);
+  /// Optional external URL launcher override for unit/widget tests.
+  @visibleForTesting
+  static Future<bool> Function(Uri uri)? externalUrlLauncher;
+
+  /// Follows Home & Discovery §5b strictly:
+  /// 1. `deep_link` with `type == "screen"` → `AppNavigator.openDeepLink`
+  /// 2. Else when `deep_link == null` and `link.type == "url"` with absolute
+  ///    `http://` or `https://` → external browser
+  /// 3. Else (relative paths, `button_url`, `type == "none"`, or invalid
+  ///    `deep_link`) → safe no-op.
+  static Future<void> handleTap(
+    BuildContext context,
+    BannerModel banner,
+  ) async {
+    final deepLink = banner.deepLink;
+    if (deepLink != null) {
+      if (deepLink['type']?.toString() == 'screen') {
+        AppNavigator.openDeepLink(
+          deepLink,
+          context: context,
+          replaceRoot: false,
+        );
       }
       return;
     }
 
-    final buttonUrl = banner.buttonUrl ?? '';
-    if (buttonUrl.isEmpty) return;
-
-    final uri = Uri.tryParse(buttonUrl);
-    final segments = uri?.pathSegments ?? const <String>[];
-    final actionType = segments.contains('products')
-        ? 'product'
-        : segments.contains('categories')
-        ? 'category'
-        : (segments.contains('stores') || segments.contains('brands'))
-        ? 'brand'
-        : 'external_link';
-    final actionValue = segments.isNotEmpty ? segments.last : buttonUrl;
-    handleHomeAction(context, actionType: actionType, actionValue: actionValue);
+    final link = banner.link;
+    if (link != null && link['type']?.toString() == 'url') {
+      final rawUrl = link['url']?.toString().trim() ?? '';
+      final uri = Uri.tryParse(rawUrl);
+      if (uri != null &&
+          (uri.scheme == 'https' || uri.scheme == 'http') &&
+          uri.host.isNotEmpty) {
+        final launcher = externalUrlLauncher;
+        if (launcher != null) {
+          await launcher(uri);
+        } else {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      }
+    }
   }
 
   static void openCurated(BuildContext context, CuratedBannerItem item) {

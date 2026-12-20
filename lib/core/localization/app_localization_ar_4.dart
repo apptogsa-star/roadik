@@ -108,6 +108,7 @@ const Map<String, String> appLocalizationARPart4 = {
       AppStringsCatalog07.requestTowingTruck: 'طلب ونش إنقاذ',
       AppStringsCatalog07.requestTowingTruckSubtitle: 'سحب آمن لسيارتك لأقرب ورشة أو مركز صيانة',
       AppStringsCatalog08.required: 'مطلوب',
+      AppStringsCatalog01.requiredField: 'هذا الحقل مطلوب',
       AppStringsCatalog06.requiredWeight: 'الوزن المطلوب',
       AppStringsCatalog01.resendCode: 'إعادة إرسال الكود',
       AppStringsCatalog09.resendOtpSuccess: 'تم إعادة إرسال رمز التحقق بنجاح',

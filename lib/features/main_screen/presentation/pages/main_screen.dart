@@ -1,16 +1,21 @@
 import 'dart:async';
+import 'package:roadik/core/sharing/presentation/map_share_readiness.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:roadik/core/app_config/app_bootstrap_service.dart';
+import 'package:roadik/core/app_config/app_update_service.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
+import 'package:roadik/core/widgets/app_update_widgets.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/features/add_request/presentation/pages/add_request_screen.dart';
 import 'package:roadik/features/explore/presentation/pages/explore_screen.dart';
 import 'package:roadik/features/home/presentation/pages/home_screen.dart';
 import 'package:roadik/features/map/presentation/pages/roadik_map_screen.dart';
+import 'package:roadik/features/map/data/map_view_session.dart';
 import 'package:roadik/features/main_screen/presentation/widgets/custom_bottom_nav_bar.dart';
 import 'package:roadik/features/chat/presentation/chat_badge_coordinator.dart';
 import 'package:roadik/features/notifications/presentation/notification_badge_coordinator.dart';
@@ -86,10 +91,18 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   int _reelLinkNonce = 0;
   bool _mapInitialNear = false;
   int _mapNearNonce = 0;
+  final _mapViewSession = MapViewSession();
+  int _exploreVehicleRequest = 0;
+  AppUpdateEvaluation _updateEvaluation = AppUpdateEvaluation.upToDate;
+  bool _forceUpdateDialogShown = false;
 
   @override
   void initState() {
     super.initState();
+    MapShareReadiness.ready.value = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) MapShareReadiness.ready.value = true;
+    });
     _selectedIndex = widget.initialIndex.clamp(0, 4);
     _exploreCategorySlug = widget.initialExploreCategory;
     _exploreVehicleMake = widget.initialExploreVehicleMake;
@@ -108,7 +121,44 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         _refreshBadges();
       }
       _startBadgePolling();
+      AppBootstrapService.instance.appUpdateNotifier.addListener(
+        _onAppUpdateConfigChanged,
+      );
+      _evaluateAppUpdate();
     });
+  }
+
+  void _onAppUpdateConfigChanged() {
+    if (!mounted) return;
+    unawaited(_evaluateAppUpdate());
+  }
+
+  Future<void> _evaluateAppUpdate() async {
+    final config = AppBootstrapService.instance.activeAppUpdateConfig;
+    final evaluation = await AppUpdateService.instance.evaluate(config);
+    if (!mounted) return;
+
+    if (evaluation.isForceRequired && evaluation.platformConfig != null) {
+      setState(() => _updateEvaluation = evaluation);
+      if (!_forceUpdateDialogShown) {
+        _forceUpdateDialogShown = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          unawaited(ForceUpdateDialog.show(context, evaluation.platformConfig!));
+        });
+      }
+      return;
+    }
+
+    setState(() => _updateEvaluation = evaluation);
+  }
+
+  Future<void> _dismissOptionalUpdate() async {
+    final latestBuild = _updateEvaluation.platformConfig?.latestBuild;
+    setState(() => _updateEvaluation = AppUpdateEvaluation.upToDate);
+    if (latestBuild != null) {
+      await AppUpdateService.instance.dismissOptionalUpdate(latestBuild);
+    }
   }
 
   void _refreshBadges() {
@@ -134,6 +184,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _refreshBadges();
       _startBadgePolling();
+      unawaited(_evaluateAppUpdate());
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.detached) {
@@ -143,6 +194,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    AppBootstrapService.instance.appUpdateNotifier.removeListener(
+      _onAppUpdateConfigChanged,
+    );
     _stopBadgePolling();
     WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
@@ -183,6 +237,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       _selectedIndex = index.clamp(0, 4);
       _exploreCategorySlug = categorySlug;
       _exploreVehicleMake = vehicleMake;
+      if (index == 1 && vehicleMake != null) _exploreVehicleRequest++;
       _exploreIntent = intent;
       _exploreSearch = search;
       if (focus != null) {
@@ -238,7 +293,29 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: MainTabSwitcher(
           switchToTab: _switchToTab,
-          child: PageView(
+          child: Builder(
+            builder: (context) {
+              final showOptionalBanner =
+                  _updateEvaluation.isOptionalAvailable &&
+                  _updateEvaluation.platformConfig != null;
+              return Column(
+                children: [
+                  if (showOptionalBanner)
+                    SafeArea(
+                      bottom: false,
+                      child: OptionalUpdateBanner(
+                        config: _updateEvaluation.platformConfig!,
+                        onUpdate: () => AppUpdateService.instance.openStore(
+                          _updateEvaluation.platformConfig,
+                        ),
+                        onDismiss: () => unawaited(_dismissOptionalUpdate()),
+                      ),
+                    ),
+                  Expanded(
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeTop: showOptionalBanner,
+                      child: PageView(
             controller: _pageController,
             physics: const NeverScrollableScrollPhysics(), // Tab driven
             children: [
@@ -247,7 +324,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
               // 1: استكشاف (Explore - includes businesses and reels toggle)
               ExploreScreen(
                 key: ValueKey(
-                  'explore_${_exploreCategorySlug}_${_exploreVehicleMake}_${_exploreIntent}_${_exploreSearch}_${_exploreFocus}_$_exploreOpenFilters',
+                  'explore_${_exploreCategorySlug}_${_exploreVehicleMake}_${_exploreIntent}_${_exploreSearch}_${_exploreFocus}_${_exploreOpenFilters}_$_exploreVehicleRequest',
                 ),
                 initialFocus: _exploreFocus,
                 initialCategorySlug: _exploreCategorySlug,
@@ -267,12 +344,20 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
               ),
               // 4: الخريطة (Map)
               RoadikMapScreen(
+                viewSession: _mapViewSession,
+                isActive: _selectedIndex == 4,
                 initialNear: _mapInitialNear,
                 nearRequestNonce: _mapNearNonce,
                 onSwitchToChat: () =>
                     Navigator.pushNamed(context, AppRoutes.chatsList),
               ),
             ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
         bottomNavigationBar: CustomBottomNavBar(

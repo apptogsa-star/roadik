@@ -7,12 +7,15 @@ import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/app_config/app_bootstrap_service.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/navigation/app_navigator.dart';
+import 'package:roadik/core/network/fcm_service.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:roadik/features/chat/presentation/chat_badge_coordinator.dart';
 import 'package:roadik/features/notifications/presentation/notification_badge_coordinator.dart';
 import 'package:roadik/features/profile/presentation/cubit/profile_cubit.dart';
+import 'package:roadik/injection_container.dart';
 
 /// Unified confirmation & session-termination actions shared by the Drawer,
 /// Profile screen, and More screen so logout and local account removal never
@@ -34,19 +37,103 @@ class AccountSessionActions {
     );
   }
 
-  static Future<void> confirmAndDeleteLocalAccount(BuildContext context) {
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    return _confirmAndExitSession(
-      context,
-      closeDrawerFirst: false,
-      wipeAllCaches: true,
-      title: isAr ? 'حذف حسابي' : 'Delete My Account',
-      message: isAr
-          ? 'سيتم مسح التوكن وبيانات الجلسة والكاش المحلي على هذا الجهاز وتحويلك إلى صفحة تسجيل الدخول وإنشاء الحساب.'
-          : 'Your token, session data, and local caches on this device will be cleared and you will return to the sign-in screen.',
-      confirmLabel: isAr ? 'حذف حسابي' : 'Delete Account',
-    );
+  /// Account deletion is visible ONLY for authenticated `client` accounts
+  /// (hidden for guests and non-client account types).
+  static bool canDeleteCurrentAccount({String? userType}) {
+    final prefs = AppPreferences();
+    if (!prefs.isLoggedIn) return false;
+    final effectiveType =
+        (userType?.trim().isNotEmpty == true ? userType! : prefs.role)
+            .trim()
+            .toLowerCase();
+    return effectiveType == 'client';
   }
+
+  static Future<void> openDeleteAccountScreen(BuildContext context) async {
+    if (!AppPreferences().isLoggedIn) {
+      await Navigator.of(context).pushNamed(AppRoutes.login);
+      return;
+    }
+    await Navigator.of(context).pushNamed(AppRoutes.deleteAccount);
+  }
+
+  /// Clears expired session on `401` and navigates to Login.
+  static Future<void> clearExpiredSessionToLogin(BuildContext context) async {
+    final AuthCubit? authCubit = _maybeRead<AuthCubit>(context);
+    final ProfileCubit? profileCubit = _maybeRead<ProfileCubit>(context);
+    final NavigatorState? capturedRootNav =
+        AppNavigator.navigatorKey.currentState ??
+        Navigator.maybeOf(context, rootNavigator: true);
+
+    await performSessionExit(
+      authCubit: authCubit,
+      profileCubit: profileCubit,
+      wipeAllCaches: false,
+    );
+
+    final NavigatorState? nav =
+        AppNavigator.navigatorKey.currentState ??
+        (capturedRootNav != null && capturedRootNav.mounted
+            ? capturedRootNav
+            : null);
+    nav?.pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+  }
+
+  /// Mandatory local cleanup after confirmed server account deletion
+  /// (`DELETE /account` -> `deleted: true`), followed by navigating to the
+  /// public Guest Shell (Home) without calling `GET /auth/me`.
+  static Future<void> completeAccountDeletionExit(
+    BuildContext context, {
+    required String successMessage,
+  }) async {
+    final AuthCubit? authCubit = _maybeRead<AuthCubit>(context);
+    final ProfileCubit? profileCubit = _maybeRead<ProfileCubit>(context);
+    final NavigatorState? capturedRootNav =
+        AppNavigator.navigatorKey.currentState ??
+        Navigator.maybeOf(context, rootNavigator: true);
+
+    if (authCubit != null) {
+      await authCubit.completeDeletedAccountCleanup();
+    } else {
+      try {
+        if (sl.isRegistered<FcmService>()) {
+          await sl<FcmService>()
+              .unregisterOnLogout()
+              .timeout(const Duration(seconds: 2));
+        }
+      } catch (_) {}
+      try {
+        await GoogleSignIn.instance
+            .signOut()
+            .timeout(const Duration(seconds: 2));
+      } catch (_) {}
+      await AppPreferences().clearLocalAccountAndCaches();
+      await AppPreferences().setGuestMode(true);
+      AppBootstrapService.instance.homePayload = null;
+      NotificationBadgeCoordinator.instance.markAllRead();
+      ChatBadgeCoordinator.instance.markAllRead();
+    }
+    try {
+      profileCubit?.resetSession();
+    } catch (_) {}
+
+    final NavigatorState? nav =
+        AppNavigator.navigatorKey.currentState ??
+        (capturedRootNav != null && capturedRootNav.mounted
+            ? capturedRootNav
+            : null);
+    nav?.pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final targetCtx = AppNavigator.navigatorKey.currentContext;
+      if (targetCtx != null && targetCtx.mounted) {
+        AppToast.showSuccess(targetCtx, successMessage);
+      }
+    });
+  }
+
+  static Future<void> confirmAndDeleteLocalAccount(BuildContext context) =>
+      openDeleteAccountScreen(context);
 
   static Future<void> _confirmAndExitSession(
     BuildContext context, {

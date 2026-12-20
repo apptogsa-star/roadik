@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -10,17 +11,35 @@ import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mapbox;
 import 'package:roadik/core/app_config/app_bootstrap_service.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/network/api_response_parser.dart';
+import 'package:roadik/core/location/data/geolocator_location_repository.dart';
+import 'package:roadik/core/location/data/location_position_adapter.dart';
+import 'package:roadik/core/location/domain/device_location_repository.dart';
+import 'package:roadik/core/location/presentation/location_permission_prompt.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/features/explore/domain/explore_filtering.dart';
-import 'package:roadik/features/map/domain/map_discovery_camera.dart';
+import 'package:roadik/core/localization/map_filter_strings.dart';
+import 'package:roadik/core/location/domain/device_location.dart';
+import '../../data/map_view_session.dart';
+import '../../domain/entities/map_camera_pose.dart';
+import '../controllers/map_camera_controller.dart';
+import '../controllers/mapbox_camera_driver.dart';
+import '../widgets/map_location_button.dart';
 import 'package:roadik/features/map/domain/repositories/map_branches_repository.dart';
 import 'package:roadik/injection_container.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../data/map_demo_data.dart';
+import '../../data/map_filter_locations_asset.dart';
+import '../../domain/entities/map_branch_filters.dart';
+import '../../domain/entities/map_branch.dart';
+import '../../domain/entities/map_location_catalog.dart';
+import '../../domain/map_category_filter.dart';
 import '../widgets/map_filter_sheet.dart';
+import '../widgets/map_category_label.dart';
 import '../widgets/map_place_popup.dart';
+import '../widgets/map_search_results.dart';
+import '../widgets/map_active_filter_chips.dart';
 
 class RoadikMapScreen extends StatefulWidget {
   final VoidCallback? onSwitchToChat;
@@ -29,8 +48,12 @@ class RoadikMapScreen extends StatefulWidget {
   final String? initialVehicleMake;
   final String? initialVehicleModel;
   final MapBranchesRepository? mapRepository;
+  final DeviceLocationRepository? locationRepository;
   final bool initialNear;
   final int nearRequestNonce;
+  final MapViewSession? viewSession;
+  final bool isActive;
+  final MapCameraController? cameraController;
 
   const RoadikMapScreen({
     super.key,
@@ -40,31 +63,88 @@ class RoadikMapScreen extends StatefulWidget {
     this.initialVehicleMake,
     this.initialVehicleModel,
     this.mapRepository,
+    this.locationRepository,
     this.initialNear = false,
     this.nearRequestNonce = 0,
+    this.viewSession,
+    this.isActive = true,
+    this.cameraController,
   });
 
   @override
   State<RoadikMapScreen> createState() => _RoadikMapScreenState();
 }
 
-class _RoadikMapScreenState extends State<RoadikMapScreen> {
-  void _updateMapState(VoidCallback update) => setState(update);
+class _RoadikMapScreenState extends State<RoadikMapScreen>
+    with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
+  @override
+  bool get wantKeepAlive => true;
+
+  late final _viewSession = widget.viewSession ?? MapViewSession();
+  late final _camera = widget.cameraController ?? MapCameraController(_viewSession);
+
+  void _updateMapState(VoidCallback update) {
+    setState(update);
+    _saveViewFilters();
+  }
+
+  void _cameraChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _saveViewFilters() {
+    _viewSession.filters = MapFilterResult(
+      selectedCategory: _selectedCategory, categoryLabel: _selectedCategoryLabel,
+      governorate: _selectedGovernorate, area: _selectedArea,
+      popularType: _selectedPopularType, onlyNear: _onlyNear,
+      nearbyRadiusKm: _nearbyRadiusKm, searchQuery: _searchController.text,
+    );
+  }
+
+  Future<void> _refreshLocationAccess() async {
+    final access = await _locationRepository.locate();
+    if (!mounted) return;
+    _updateMapState(() {
+      _userPosition = access.location?.toPosition();
+      if (_userPosition == null) _onlyNear = false;
+    });
+    await _camera.updateLocation(access.location);
+    await _enableUserLocationPuck();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.isActive) {
+      unawaited(_refreshLocationAccess());
+    }
+  }
 
   late final MapBranchesRepository _mapRepository =
       widget.mapRepository ?? sl<MapBranchesRepository>();
+  late final DeviceLocationRepository _locationRepository =
+      widget.locationRepository ?? GeolocatorLocationRepository.shared;
   List<Map<String, dynamic>>? _livePlaces;
+  List<MapBranch> _liveBranches = const [];
+  bool _searchPending = false;
   bool _mapLoading = true;
   bool _demoMap = false;
   String? _mapError;
   bool _isMapboxAvailable = false;
   mapbox.MapboxMap? _mapboxMap;
+  bool _mapCameraAttached = false;
   mapbox.PointAnnotationManager? _pointAnnotationManager;
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   final Map<String, Uint8List> _markerIconCache = {};
+  Timer? _searchDebounce;
+  int _branchesRequest = 0;
+  Future<void> _pinUpdate = Future<void>.value();
+  Future<void>? _locationRequest;
+  bool _pinTapRegistered = false;
+  MapLocationCatalog _locations = const MapLocationCatalog([]);
 
   String _selectedCategory = 'الكل';
+  String? _selectedCategoryLabel;
   String? _selectedGovernorate;
   String? _selectedArea;
   String? _selectedPopularType;
@@ -81,18 +161,36 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _camera.addListener(_cameraChanged);
+    final saved = _viewSession.filters;
+    if (saved != null) {
+      _selectedCategory = saved.selectedCategory;
+      _selectedCategoryLabel = saved.categoryLabel;
+      _selectedGovernorate = saved.governorate;
+      _selectedArea = saved.area;
+      _selectedPopularType = saved.popularType;
+      _onlyNear = saved.onlyNear;
+      _nearbyRadiusKm = saved.nearbyRadiusKm;
+      _searchController.text = saved.searchQuery;
+    }
+    _searchFocusNode.addListener(_searchFocusChanged);
     _initMapbox();
-    _onlyNear = widget.initialNear;
+    if (widget.initialNear) _onlyNear = true;
     if (widget.initialCategory != null && widget.initialCategory!.isNotEmpty) {
       _selectedCategory = widget.initialCategory!;
+      _selectedCategoryLabel = null;
+      _selectedPopularType = null;
     }
     if (widget.initialSearch != null && widget.initialSearch!.isNotEmpty) {
       _searchController.text = widget.initialSearch!;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadBranches();
+      _loadLocations();
       if (widget.initialNear) {
         _activateInitialNearbyMode();
+      } else {
+        _loadBranches();
       }
     });
   }
@@ -100,6 +198,12 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
   @override
   void didUpdateWidget(covariant RoadikMapScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isActive && widget.isActive) {
+      unawaited(_refreshLocationAccess());
+    } else if (oldWidget.isActive && !widget.isActive) {
+      _searchFocusNode.unfocus();
+      _camera.suspend();
+    }
     if (widget.initialNear &&
         (!oldWidget.initialNear ||
             widget.nearRequestNonce != oldWidget.nearRequestNonce)) {
@@ -109,17 +213,127 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
 
   Future<void> _activateInitialNearbyMode() async {
     _updateMapState(() => _onlyNear = true);
-    await _locateUser();
+    await _locateUser(reload: false);
     if (!mounted) return;
     if (_userPosition == null) {
       _updateMapState(() => _onlyNear = false);
     }
-    await _updateMapboxAnnotations();
+    await _loadBranches();
+  }
+
+  Future<void> _loadLocations() async {
+    try {
+      final locations = await MapFilterLocationsAsset.load();
+      if (!mounted) return;
+      _updateMapState(() => _locations = locations);
+      await _updateMapboxAnnotations();
+    } catch (_) {}
+  }
+
+  void _reloadForFilters() {
+    _searchDebounce?.cancel();
+    if (_demoMap) {
+      unawaited(_updateMapboxAnnotations());
+      return;
+    }
+    unawaited(_loadBranches());
+  }
+
+  void _searchFocusChanged() {
+    if (mounted) _updateMapState(() {});
+  }
+
+  void _clearFilter(MapActiveFilter filter) {
+    _searchFocusNode.unfocus();
+    _updateMapState(() {
+      switch (filter) {
+        case MapActiveFilter.category:
+          _selectedCategory = 'الكل';
+          _selectedCategoryLabel = null;
+          _selectedPopularType = null;
+        case MapActiveFilter.region:
+          _selectedGovernorate = null;
+          _selectedArea = null;
+        case MapActiveFilter.area:
+          _selectedArea = null;
+        case MapActiveFilter.nearby:
+          _onlyNear = false;
+      }
+    });
+    _reloadForFilters();
+  }
+
+  void _clearFilters() {
+    _searchFocusNode.unfocus();
+    _updateMapState(() {
+      _selectedCategory = 'الكل';
+      _selectedCategoryLabel = null;
+      _selectedPopularType = null;
+      _selectedGovernorate = null;
+      _selectedArea = null;
+      _onlyNear = false;
+      _nearbyRadiusKm = 10;
+      _searchController.clear();
+      _searchPending = false;
+    });
+    _reloadForFilters();
+  }
+
+  Future<void> _applyMapFilters(MapFilterResult filters) async {
+    _updateMapState(() {
+      _selectedCategory = filters.selectedCategory;
+      _selectedCategoryLabel = filters.categoryLabel;
+      _selectedGovernorate = filters.governorate;
+      _selectedArea = filters.area;
+      _selectedPopularType = filters.popularType;
+      _onlyNear = filters.onlyNear;
+      _nearbyRadiusKm = filters.nearbyRadiusKm;
+      _searchController.text = filters.searchQuery;
+    });
+    _searchDebounce?.cancel();
+    if (_demoMap) {
+      await _updateMapboxAnnotations();
+      return;
+    }
+    final reload = _loadBranches();
+    final revision = _branchesRequest;
+    await reload;
+    final branch = filters.focusBranch;
+    if (mounted && revision == _branchesRequest && branch != null) {
+      _selectSearchResult(branch);
+    }
+  }
+
+  void _selectSearchResult(MapBranch branch) {
+    final matches = _filteredPlaces.where((p) => p['id'] == branch.id);
+    if (matches.isEmpty) return;
+    _searchFocusNode.unfocus();
+    _updateMapState(() => _activePlaceId = branch.id);
+    unawaited(_camera.showPlace(MapCameraPose(
+      latitude: branch.latitude, longitude: branch.longitude, zoom: 15,
+    )));
+    MapPlacePopup.show(
+      context,
+      matches.first,
+      onOpenChat: widget.onSwitchToChat,
+    );
+  }
+
+  void _searchChanged(String _) {
+    _updateMapState(() => _searchPending = !_demoMap && _searchController.text.trim().isNotEmpty);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), _reloadForFilters);
   }
 
   @override
   void dispose() {
+    _saveViewFilters();
+    WidgetsBinding.instance.removeObserver(this);
+    _camera.removeListener(_cameraChanged);
+    if (widget.cameraController == null) _camera.dispose();
+    _searchDebounce?.cancel();
     _searchController.dispose();
+    _searchFocusNode.removeListener(_searchFocusChanged);
     _searchFocusNode.dispose();
     super.dispose();
   }
@@ -161,10 +375,18 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
         ? _allPlaces
         : (_livePlaces ?? const <Map<String, dynamic>>[]);
     return source.where((place) {
+      // The live endpoint owns category/city/search/radius matching, including
+      // category descendants and English/Arabic city names. Only governorate
+      // grouping remains local because the endpoint has no region filter.
+      if (!_demoMap) {
+        final governorate = _selectedGovernorate;
+        return governorate == null || _selectedArea != null ||
+            _locations.matchesRegion(governorate, place);
+      }
       if (!matchesMapPlaceFilters(
         place,
         governorate: _selectedGovernorate,
-        area: _selectedArea,
+        area: _demoAreaName,
         category: _selectedCategory == 'user' ? null : _selectedCategory,
         popularType: _selectedPopularType,
         searchQuery: _searchController.text,
@@ -186,6 +408,13 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
       }
       return true;
     }).toList();
+  }
+
+  String? get _demoAreaName {
+    for (final city in _locations.citiesFor(_selectedGovernorate)) {
+      if (city.slug == _selectedArea) return city.name;
+    }
+    return _selectedArea;
   }
 
   Future<Uint8List> _getMarkerIconBytes(Color color, IconData icon) async {
@@ -246,7 +475,14 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
     return bytes;
   }
 
-  Future<void> _updateMapboxAnnotations() async {
+  Future<void> _updateMapboxAnnotations() {
+    _pinUpdate = _pinUpdate.then((_) async {
+      if (mounted) await _writeMapboxAnnotations();
+    });
+    return _pinUpdate;
+  }
+
+  Future<void> _writeMapboxAnnotations() async {
     if (!_isMapboxAvailable || _mapboxMap == null) return;
     try {
       _pointAnnotationManager ??= await _mapboxMap!.annotations
@@ -281,8 +517,11 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
 
       await _setupClusterLayer();
 
+      if (_pinTapRegistered) return;
+      _pinTapRegistered = true;
       _pointAnnotationManager?.tapEvents(
         onTap: (annotation) {
+          if (!mounted) return;
           _searchFocusNode.unfocus();
           final clickedLat = annotation.geometry.coordinates.lat.toDouble();
           final clickedLng = annotation.geometry.coordinates.lng.toDouble();
@@ -294,8 +533,9 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                 (((p['longitude'] as num?)?.toDouble() ?? 0) - clickedLng)
                         .abs() <
                     0.005,
-            orElse: () => _filteredPlaces.first,
+            orElse: () => const <String, dynamic>{},
           );
+          if (match.isEmpty) return;
           _updateMapState(() => _activePlaceId = match['id']);
           MapPlacePopup.show(context, match, onOpenChat: widget.onSwitchToChat);
         },
@@ -368,17 +608,42 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
 
   Future<void> _loadBranches() async {
     if (!mounted) return;
+    final request = ++_branchesRequest;
     _updateMapState(() {
       _mapLoading = true;
       _mapError = null;
       _demoMap = false;
+      _livePlaces = null;
+      _liveBranches = const [];
+      _searchPending = false;
+      _activePlaceId = null;
     });
+    unawaited(_updateMapboxAnnotations());
     try {
+      final location = await _locationRepository.locate();
+      if (!mounted || request != _branchesRequest) return;
+      _updateMapState(() {
+        _userPosition = location.location?.toPosition();
+        if (_userPosition == null) _onlyNear = false;
+      });
+      await _camera.updateLocation(location.location);
+      await _enableUserLocationPuck();
+      if (!mounted || request != _branchesRequest) return;
       final branches = await _mapRepository.getBranches(
         locale: Localizations.localeOf(context).languageCode,
+        filters: MapBranchFilters(
+          category: MapCategoryFilter.slug(_selectedCategory, popularType: _selectedPopularType),
+          city: _locations.citySlug(_selectedGovernorate, _selectedArea) ?? _selectedArea,
+          search: _searchController.text,
+          latitude: _userPosition?.latitude,
+          longitude: _userPosition?.longitude,
+          onlyNear: _onlyNear && _userPosition != null,
+          radiusKm: _nearbyRadiusKm,
+        ),
       );
-      if (!mounted) return;
+      if (!mounted || request != _branchesRequest) return;
       _updateMapState(() {
+        _liveBranches = branches;
         _livePlaces = branches.map((branch) {
           final place = branch.toPlace();
           final category = (place['category'] ?? '').toString();
@@ -401,9 +666,9 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
         }).toList();
         _mapLoading = false;
       });
-      _updateMapboxAnnotations();
+      await _updateMapboxAnnotations();
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || request != _branchesRequest) return;
       _updateMapState(() {
         _mapError = error is DioException
             ? ApiResponseParser.exceptionFromDio(error).message
@@ -414,22 +679,10 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
   }
 
   Future<void> _findNearestGasStation() async {
-    final lat = _userPosition?.latitude ?? 30.0444;
-    final lng = _userPosition?.longitude ?? 31.2357;
-
-    AppToast.showSuccess(
-      context,
-      AppStringsCatalog09.nearestGasStation.tr(context),
-    );
-
-    if (_mapboxMap != null) {
-      _mapboxMap?.setCamera(
-        mapbox.CameraOptions(
-          center: mapbox.Point(coordinates: mapbox.Position(lng, lat)),
-          zoom: 14.0,
-        ),
-      );
-    }
+    if (_userPosition == null) await _locateUser(reload: false);
+    if (!mounted || _userPosition == null) return;
+    final lat = _userPosition!.latitude;
+    final lng = _userPosition!.longitude;
 
     final googleMapsUrl = Uri.parse(
       'https://www.google.com/maps/search/%D9%85%D8%AD%D8%B7%D8%A9+%D9%88%D9%82%D9%88%D8%AF/@$lat,$lng,14z',
@@ -443,152 +696,61 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
     } catch (_) {}
   }
 
-  Future<void> _enableUserLocationPuck({
-    bool checkPermissionFirst = false,
-  }) async {
+  Future<void> _enableUserLocationPuck() async {
     final map = _mapboxMap;
     if (map == null) return;
-
     try {
-      if (checkPermissionFirst) {
-        final permission = await Geolocator.checkPermission();
-        if (permission != LocationPermission.always &&
-            permission != LocationPermission.whileInUse) {
-          return;
-        }
-      }
-
-      await map.location.updateSettings(
-        mapbox.LocationComponentSettings(
-          enabled: true,
-          pulsingEnabled: true,
-          pulsingColor: 0xFF2563EB,
-          showAccuracyRing: true,
-        ),
-      );
+      await map.location.updateSettings(mapbox.LocationComponentSettings(
+        enabled: _userPosition != null,
+        pulsingEnabled: true, pulsingColor: 0xFF2563EB,
+        showAccuracyRing: true,
+      ));
     } catch (_) {}
   }
 
-  Future<void> _focusDiscoveryCamera(
-    Position pos, {
-    bool animate = true,
-  }) async {
-    final map = _mapboxMap;
-    if (map == null) return;
-
-    final userCenter = mapbox.Point(
-      coordinates: mapbox.Position(pos.longitude, pos.latitude),
-    );
-    mapbox.CameraOptions camera = mapbox.CameraOptions(
-      center: userCenter,
-      zoom: MapDiscoveryCamera.defaultDiscoveryZoom,
-    );
-
-    final targets = MapDiscoveryCamera.selectNearbyTargets(
-      userLat: pos.latitude,
-      userLng: pos.longitude,
-      places: _filteredPlaces,
-    );
-
-    if (targets.length > 1) {
-      try {
-        final fitted = await map.cameraForCoordinatesPadding(
-          targets
-              .map(
-                (t) => mapbox.Point(
-                  coordinates: mapbox.Position(t.longitude, t.latitude),
-                ),
-              )
-              .toList(),
-          mapbox.CameraOptions(),
-          mapbox.MbxEdgeInsets(top: 150, left: 48, bottom: 165, right: 48),
-          MapDiscoveryCamera.maxDiscoveryZoom,
-          null,
-        );
-        camera = mapbox.CameraOptions(
-          center: fitted.center ?? userCenter,
-          zoom: MapDiscoveryCamera.clampDiscoveryZoom(fitted.zoom),
-        );
-      } catch (_) {
-        // Fallback to neighborhood discovery zoom centered on the user.
-      }
-    }
-
-    if (animate) {
-      await map.flyTo(
-        camera,
-        mapbox.MapAnimationOptions(duration: 850),
-      );
-    } else {
-      await map.setCamera(camera);
-    }
+  Future<void> _locateUser({bool reload = true}) {
+    final pending = _locationRequest;
+    if (pending != null) return pending;
+    final request = _locateUserInternal(reload: reload);
+    _locationRequest = request;
+    return request.whenComplete(() => _locationRequest = null);
   }
 
-  Future<void> _locateUser() async {
-    _updateMapState(() {
-      _isLoadingLocation = true;
-    });
-
+  Future<void> _locateUserInternal({required bool reload}) async {
+    final cameraRevision = _camera.beginLocationAction();
+    _updateMapState(() => _isLoadingLocation = true);
     try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        if (mounted) {
-          AppToast.showWarning(
-            context,
-            AppStringsCatalog09.gpsServiceDisabledPrompt.tr(context),
-          );
-        }
-        return;
-      }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          if (mounted) {
-            AppToast.showWarning(
-              context,
-              AppStringsCatalog04.locationPermissionDenied.tr(context),
-            );
-          }
-          return;
-        }
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        if (mounted) {
-          AppToast.showError(
-            context,
-            AppStringsCatalog04.locationPermissionPermanentlyDenied.tr(context),
-          );
-        }
-        return;
-      }
-
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-        ),
+      final result = await LocationPermissionPrompt.request(
+        context, repository: _locationRepository,
+        request: LocationRequest.userRefresh,
       );
-      if (mounted) {
-        _updateMapState(() => _userPosition = pos);
-      }
-
+      if (!mounted) return;
+      final pos = result.location?.toPosition();
+      _updateMapState(() {
+        _userPosition = pos;
+        if (pos == null) _onlyNear = false;
+      });
+      await _camera.updateLocation(result.location);
       await _enableUserLocationPuck();
-      await _focusDiscoveryCamera(pos);
-
-      if (mounted) {
-        AppToast.showSuccess(
-          context,
-          AppStringsCatalog09.locationFoundAccurately.tr(context),
-        );
+      if (!mounted) return;
+      if (pos == null) {
+        AppToast.showWarning(context,
+          AppStringsCatalog10.unableToDetermineLocation.tr(context));
+        return;
       }
-    } catch (e) {
+      // Center immediately; a slow branch response must not delay the camera.
+      await _camera.centerOnUser(revision: cameraRevision);
+      if (!mounted) return;
+      if (reload) {
+        if (_demoMap) { await _updateMapboxAnnotations(); }
+        else { await _loadBranches(); }
+      }
+    } catch (_) {
       if (mounted) {
-        AppToast.showError(
-          context,
-          '${AppStringsCatalog10.unableToDetermineLocation.tr(context)}: $e',
-        );
+        await _camera.updateLocation(null);
+        if (!mounted) return;
+        AppToast.showError(context,
+          AppStringsCatalog10.unableToDetermineLocation.tr(context));
       }
     } finally {
       if (mounted) _updateMapState(() => _isLoadingLocation = false);
@@ -601,9 +763,23 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
         mapbox.MapWidget(
           key: const ValueKey('roadik_mapbox_widget'),
           onTapListener: (_) => _searchFocusNode.unfocus(),
-          onScrollListener: (_) => _searchFocusNode.unfocus(),
+          onScrollListener: (_) {
+            _searchFocusNode.unfocus();
+            _camera.userGesture();
+          },
+          onZoomListener: (_) => _camera.userGesture(),
+          onCameraChangeListener: (event) => _camera.cameraChanged(
+            MapboxCameraDriver.poseOf(event.cameraState)),
+          onMapLoadedListener: (_) {
+            final map = _mapboxMap;
+            if (map == null || _mapCameraAttached || !mounted) return;
+            _mapCameraAttached = true;
+            unawaited(_camera.attach(MapboxCameraDriver(map)));
+          },
           onMapCreated: (map) {
             _mapboxMap = map;
+            _mapCameraAttached = false;
+            _camera.detach();
             try {
               map.scaleBar.updateSettings(
                 mapbox.ScaleBarSettings(enabled: false),
@@ -613,20 +789,30 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
               );
             } catch (_) {}
             _updateMapboxAnnotations();
-            _enableUserLocationPuck(checkPermissionFirst: true);
-            if (_userPosition != null) {
-              _focusDiscoveryCamera(_userPosition!, animate: false);
-            }
+            _enableUserLocationPuck();
           },
-          cameraOptions: mapbox.CameraOptions(
-            center: mapbox.Point(
-              coordinates: mapbox.Position(31.2357, 30.0444),
-            ),
-            zoom: 12.0,
-          ),
+          cameraOptions: MapboxCameraDriver.optionsFor(_camera.initialPose),
         )
       else
         _buildInteractiveMapFallback(places),
+      if (!_isMapboxAvailable)
+        Positioned(
+          bottom: MediaQuery.paddingOf(context).bottom + 18.h,
+          left: 16.w, right: 16.w,
+          child: IgnorePointer(
+            child: Material(
+              color: AppColors.of(context).surface,
+              borderRadius: BorderRadius.circular(8.r),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                child: Text(MapFilterStrings.schematicMap.tr(context),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11.sp,
+                    color: AppColors.of(context).textPrimary)),
+              ),
+            ),
+          ),
+        ),
     ];
   }
 
@@ -643,38 +829,6 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
           child: Stack(
             children: [
               CustomPaint(size: Size.infinite, painter: _CairoMapPainter()),
-              Positioned(
-                top: 360.h,
-                left: 175.w,
-                child: Column(
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(4.r),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF2563EB).withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Container(
-                        width: 16.r,
-                        height: 16.r,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF2563EB),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2.5),
-                        ),
-                      ),
-                    ),
-                    Text(
-                      _userPosition != null ? 'موقعك بدقة' : 'أنت',
-                      style: TextStyle(
-                        fontSize: 10.sp,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF1E3A8A),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               ...places.asMap().entries.map((entry) {
                 final idx = entry.key;
                 final place = entry.value;
@@ -683,6 +837,7 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                 final isSelected = _activePlaceId == place['id'];
 
                 return Positioned(
+                  key: ValueKey('map-branch-${place['id']}'),
                   left: left,
                   top: top,
                   child: GestureDetector(
@@ -840,6 +995,7 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
   }
 
   Widget _buildTopToolSquare({
+    Key? key,
     IconData? icon,
     FaIconData? faIcon,
     Widget? customChild,
@@ -850,6 +1006,7 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
   }) {
     final c = AppColors.of(context);
     return GestureDetector(
+      key: key,
       onTap: onTap,
       child: Container(
         width: 44.r,
@@ -933,8 +1090,11 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
             onTap: () {
               _updateMapState(() {
                 _selectedCategory = cat['categoryKey'];
+                _selectedCategoryLabel = cat['title'];
+                _selectedPopularType = null;
                 _isLegendMenuOpen = false;
               });
+              _reloadForFilters();
             },
             borderRadius: BorderRadius.circular(8.r),
             child: Padding(
@@ -1010,7 +1170,12 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                     child: TextField(
                       controller: _searchController,
                       focusNode: _searchFocusNode,
-                      onChanged: (_) => _updateMapState(() {}),
+                      onChanged: _searchChanged,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) {
+                        _searchFocusNode.unfocus();
+                        if (_searchDebounce?.isActive == true) _reloadForFilters();
+                      },
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         color: isDark ? Colors.white : const Color(0xFF111827),
@@ -1035,6 +1200,7 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                       onTap: () {
                         _searchController.clear();
                         _updateMapState(() {});
+                        _reloadForFilters();
                       },
                       child: Icon(
                         Icons.close_rounded,
@@ -1045,10 +1211,18 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                 ],
               ),
             ),
+            if (!_demoMap && _searchFocusNode.hasFocus && _searchController.text.trim().isNotEmpty)
+              MapSearchResults(
+                items: _liveBranches.where((branch) => _filteredPlaces.any((p) => p['id'] == branch.id)).toList(),
+                loading: _mapLoading || _searchPending,
+                failed: _mapError != null, onRetry: _reloadForFilters,
+                onSelected: _selectSearchResult,
+              ),
             SizedBox(height: 8.h),
             Row(
               children: [
                 _buildTopToolSquare(
+                  key: const ValueKey('open-map-filters'),
                   faIcon: FontAwesomeIcons.sliders,
                   tooltip: AppStringsCatalog09.mapFilters.tr(context),
                   isActive:
@@ -1061,37 +1235,36 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                       context: context,
                       initialCategory: _selectedCategory,
                       initialSearchQuery: _searchController.text,
+                      mapRepository: _mapRepository,
+                      allowLiveSearch: !_demoMap,
+                      searchContext: MapBranchFilters(
+                        latitude: _userPosition?.latitude, longitude: _userPosition?.longitude,
+                      ),
+                      searchContextProvider: () => MapBranchFilters(
+                        latitude: _userPosition?.latitude, longitude: _userPosition?.longitude,
+                      ),
                       hasUserLocation: _userPosition != null,
+                      requestUserLocation: () async {
+                        await _locateUser(reload: false);
+                        return mounted && _userPosition != null;
+                      },
                       initialGovernorate: _selectedGovernorate,
                       initialArea: _selectedArea,
                       initialPopularType: _selectedPopularType,
                       initialOnlyNear: _onlyNear,
                       initialNearbyRadiusKm: _nearbyRadiusKm,
-                      onApply: (f) {
-                        _updateMapState(() {
-                          _selectedCategory = f.selectedCategory;
-                          _selectedGovernorate = f.governorate;
-                          _selectedArea = f.area;
-                          _selectedPopularType = f.popularType;
-                          _onlyNear = f.onlyNear;
-                          _nearbyRadiusKm = f.nearbyRadiusKm;
-                          _searchController.text = f.searchQuery;
-                        });
-                      },
+                      onApply: _applyMapFilters,
                     );
                   },
                 ),
                 SizedBox(width: 8.w),
-                _buildTopToolSquare(
-                  faIcon: FontAwesomeIcons.locationCrosshairs,
-                  tooltip: AppStringsCatalog10.myCurrentLocationTooltip.tr(
-                    context,
-                  ),
+                MapLocationButton(
+                  key: const ValueKey('map-my-location'),
                   isLoading: _isLoadingLocation,
-                  isActive: _userPosition != null,
-                  onTap: () {
+                  isCentered: _camera.isCenteredOnUser,
+                  onPressed: () {
                     _searchFocusNode.unfocus();
-                    _locateUser();
+                    unawaited(_locateUser());
                   },
                 ),
                 SizedBox(width: 8.w),
@@ -1104,61 +1277,14 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                     _findNearestGasStation();
                   },
                 ),
-                if (_selectedCategory != 'الكل') ...[
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        _searchFocusNode.unfocus();
-                        _updateMapState(() => _selectedCategory = 'الكل');
-                      },
-                      child: Container(
-                        height: 40.r,
-                        padding: EdgeInsets.symmetric(horizontal: 10.w),
-                        decoration: BoxDecoration(
-                          color: c.surface,
-                          borderRadius: BorderRadius.circular(10.r),
-                          border: Border.all(
-                            color:
-                                (c.isDark
-                                        ? AppColors.roadikYellow
-                                        : AppColors.roadikRed)
-                                    .withValues(alpha: 0.6),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                _selectedCategory,
-                                style: TextStyle(
-                                  color: c.isDark
-                                      ? AppColors.roadikYellow
-                                      : AppColors.roadikRed,
-                                  fontSize: 11.sp,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            SizedBox(width: 4.w),
-                            Icon(
-                              Icons.close_rounded,
-                              size: 14.sp,
-                              color: c.isDark
-                                  ? AppColors.roadikYellow
-                                  : AppColors.roadikRed,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+
               ],
+            ),
+            MapActiveFilterChips(
+              category: _selectedCategory == 'الكل' ? null : (_selectedCategoryLabel ?? mapCategoryLabel(context, _selectedCategory)),
+              region: _selectedGovernorate, area: _demoAreaName,
+              radiusKm: _onlyNear ? _nearbyRadiusKm : null,
+              onRemove: _clearFilter, onClear: _clearFilters,
             ),
           ],
         ),
@@ -1413,19 +1539,10 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
                         _updateMapState(() {
                           _activePlaceId = p['id'];
                         });
-                        if (_mapboxMap != null) {
-                          _mapboxMap?.setCamera(
-                            mapbox.CameraOptions(
-                              center: mapbox.Point(
-                                coordinates: mapbox.Position(
-                                  p['longitude'],
-                                  p['latitude'],
-                                ),
-                              ),
-                              zoom: 15.0,
-                            ),
-                          );
-                        }
+                        unawaited(_camera.showPlace(MapCameraPose(
+                          latitude: (p['latitude'] as num).toDouble(),
+                          longitude: (p['longitude'] as num).toDouble(), zoom: 15,
+                        )));
                         MapPlacePopup.show(
                           context,
                           p,
@@ -1585,6 +1702,7 @@ class _RoadikMapScreenState extends State<RoadikMapScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final places = _filteredPlaces;
     final colors = AppColors.of(context);
 

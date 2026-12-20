@@ -59,7 +59,7 @@ class HomeCubit extends Cubit<HomeState> {
     );
   }
 
-  Future<void> initializeHome() async {
+  Future<void> initializeHome({bool requestLocationPermission = false}) async {
     final targetLocale = AppBootstrapService.instance.preferredLocaleCode;
     final localeChanged =
         _loadedLocaleCode != null && _loadedLocaleCode != targetLocale;
@@ -76,11 +76,15 @@ class HomeCubit extends Cubit<HomeState> {
     );
     _prefetchHomeReels(cachedPayload);
 
-    final position = await _locationService.getLastKnownLocationIfAllowed();
+    final position = await _locationService.getHomeLocation(
+      requestPermission: requestLocationPermission,
+    );
+    if (isClosed) return;
     final homeResult = await repository.getHomeData(
       lat: position?.latitude.toString(),
       lng: position?.longitude.toString(),
     );
+    if (isClosed) return;
 
     homeResult.fold(
       (failure) => emit(

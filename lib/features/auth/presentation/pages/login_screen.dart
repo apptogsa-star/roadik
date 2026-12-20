@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'package:roadik/core/sharing/presentation/map_share_readiness.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/app_config/app_bootstrap_service.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/navigation/app_navigator.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
@@ -79,6 +81,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _onContinueAsGuest() {
+    AppNavigator.clearPendingDeepLinkAfterLogin();
     context.read<AuthCubit>().loginAsGuest();
   }
 
@@ -93,6 +96,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _handleLoginState(BuildContext context, AuthState state) {
     if (state is Authenticated) {
+      if (MapShareReadiness.returnAfterLogin) {
+        Navigator.of(context).popUntil((route) => route.settings.name == '/share-location' || route.isFirst);
+        return;
+      }
       final pendingReel = ReelSocialCoordinator.instance.pendingReelSlug;
       final pendingBusiness =
           BusinessFollowCoordinator.instance.pendingBusinessSlug;
@@ -109,7 +116,13 @@ class _LoginScreenState extends State<LoginScreen> {
           LeadContactCoordinator.instance.hasPendingAction;
       LeadContactCoordinator.instance.resumePendingActionAfterLogin();
       if (!hasPendingLeadAction) {
-        context.read<AuthCubit>().fcmService.openPendingNotification();
+        final resumedDeepLink =
+            pendingBusiness == null &&
+            pendingReel == null &&
+            AppNavigator.consumePendingDeepLinkAfterLogin();
+        if (!resumedDeepLink) {
+          context.read<AuthCubit>().fcmService.openPendingNotification();
+        }
       }
     } else if (state is AuthNeedVerification) {
       Navigator.pushNamed(

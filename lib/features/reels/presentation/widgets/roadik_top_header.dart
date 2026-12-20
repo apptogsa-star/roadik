@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/theme/theme_cubit.dart';
 
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -55,7 +57,17 @@ class RoadikTopHeader extends StatelessWidget {
                   color: Colors.white70,
                   size: 15.r,
                 ),
-                onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
+                onTap: () {
+                  if (kDebugMode) {
+                    final p = AppPreferences();
+                    debugPrint(
+                      '[TAP PROFILE - REELS HEADER] isLoggedIn=${p.isLoggedIn} '
+                      'role=${p.role} hasBusinessProfile=${p.hasBusinessProfile} '
+                      'isProvider=${p.isProvider}',
+                    );
+                  }
+                  Navigator.pushNamed(context, AppRoutes.profile);
+                },
               ),
               SizedBox(width: 4.w),
               // Notifications Bell

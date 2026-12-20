@@ -1,3 +1,7 @@
+import 'package:roadik/core/app_config/models/billing_platform_config.dart';
+
+export 'package:roadik/core/app_config/models/billing_platform_config.dart';
+
 class BillingPlan {
   const BillingPlan({
     required this.slug,
@@ -108,6 +112,8 @@ class BillingCatalog {
     required this.sections,
     this.currentSubscriptionPlanId,
     required this.activeAccountBoost,
+    this.accountContext = const {},
+    this.billing = const BillingPlatformConfig(),
   });
   final bool enabled;
   final bool testMode;
@@ -115,19 +121,24 @@ class BillingCatalog {
   final List<BillingSection> sections;
   final String? currentSubscriptionPlanId;
   final Map<String, dynamic> activeAccountBoost;
+  final Map<String, dynamic> accountContext;
+  final BillingPlatformConfig billing;
 
   factory BillingCatalog.fromJson(Map<String, dynamic> json) {
-    final billing = _map(json['billing'], 'billing settings');
+    final billingMap = _map(json['billing'], 'billing settings');
+    final billingConfig = BillingPlatformConfig.fromJson(billingMap);
+    final accountContext = _optionalMap(json['account_context']);
     return BillingCatalog(
-      enabled: billing['enabled'] == true,
-      testMode: billing['test_mode'] == true,
-      isCommercial:
-          _optionalMap(json['account_context'])['is_commercial'] == true,
+      enabled: billingConfig.enabled,
+      testMode: billingConfig.testMode,
+      isCommercial: accountContext['is_commercial'] == true,
       sections: _list(json['sections'], 'billing sections')
           .map((item) => BillingSection.fromJson(_map(item, 'billing section')))
           .toList(),
       currentSubscriptionPlanId: _text(json['current_subscription_plan_id']),
       activeAccountBoost: _optionalMap(json['active_account_boost']),
+      accountContext: accountContext,
+      billing: billingConfig,
     );
   }
 }
@@ -142,6 +153,7 @@ class BillingSubscription {
     required this.pendingSubscription,
     required this.boostSlots,
     required this.activeAccountBoost,
+    this.billing,
   });
   final bool onIncludedPlan;
   final Map<String, dynamic>? effectivePlan;
@@ -151,6 +163,7 @@ class BillingSubscription {
   final Map<String, dynamic> pendingSubscription;
   final Map<String, dynamic> boostSlots;
   final Map<String, dynamic> activeAccountBoost;
+  final BillingPlatformConfig? billing;
 
   factory BillingSubscription.fromJson(Map<String, dynamic> json) {
     if (!json.containsKey('on_included_plan') &&
@@ -161,6 +174,10 @@ class BillingSubscription {
     final boostSlots = _optionalMap(
       listingBoosts['slots'] ?? json['boost_slots'] ?? json['slots'],
     );
+    final rawBilling = json['billing'];
+    final billingConfig = rawBilling is Map
+        ? BillingPlatformConfig.fromJson(Map<String, dynamic>.from(rawBilling))
+        : null;
     return BillingSubscription(
       onIncludedPlan: json['on_included_plan'] == true,
       effectivePlan: json['effective_plan'] is Map
@@ -176,6 +193,7 @@ class BillingSubscription {
       pendingSubscription: _optionalMap(json['pending_subscription']),
       boostSlots: boostSlots,
       activeAccountBoost: _optionalMap(json['active_account_boost']),
+      billing: billingConfig,
     );
   }
 }
@@ -187,17 +205,37 @@ class BillingPayment {
     required this.amountLabel,
     required this.plan,
     required this.reel,
+    this.id,
+    this.flow,
+    this.reviewStatus,
+    this.reviewStatusLabel,
     this.date,
   });
+  final int? id;
   final String status;
+  final String? flow;
+  final String? reviewStatus;
+  final String? reviewStatusLabel;
   final String purchaseType;
   final String amountLabel;
   final Map<String, dynamic>? plan;
   final Map<String, dynamic>? reel;
   final String? date;
 
+  bool get canResumeManualPay =>
+      id != null &&
+      status.toLowerCase() == 'pending' &&
+      (flow?.toLowerCase() == 'manual' ||
+          (reviewStatus != null && reviewStatus!.isNotEmpty));
+
   factory BillingPayment.fromJson(Map<String, dynamic> json) => BillingPayment(
+    id: json['id'] is int
+        ? json['id'] as int
+        : int.tryParse(json['id']?.toString().trim() ?? ''),
     status: _text(json['status']) ?? '',
+    flow: _text(json['flow'] ?? json['gateway']),
+    reviewStatus: _text(json['review_status']),
+    reviewStatusLabel: _text(json['review_status_label']),
     purchaseType: _text(json['purchase_type']) ?? '',
     amountLabel:
         _text(json['amount_formatted'] ?? json['formatted_amount']) ??

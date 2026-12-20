@@ -92,7 +92,7 @@ class _FollowingBusinessesScreenState extends State<FollowingBusinessesScreen> {
     }
 
     return Scaffold(
-      backgroundColor: colors.surface,
+      backgroundColor: colors.bg,
       appBar: MainAppbar(
         title: AppStringsCatalog07.followingBusinesses.tr(context),
         showBottomBorder: true,
@@ -104,16 +104,101 @@ class _FollowingBusinessesScreenState extends State<FollowingBusinessesScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  if (_error != null) ...[
-                    Text(
-                      _error!,
-                      style: TextStyle(color: colors.textSecondary),
+                  if (_error != null)
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        vertical: 56.h,
+                        horizontal: 12.w,
+                      ),
+                      child: Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.symmetric(
+                          vertical: 32.h,
+                          horizontal: 20.w,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.cardBackground,
+                          borderRadius: BorderRadius.circular(18.r),
+                          border: Border.all(color: colors.border),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 68.r,
+                              height: 68.r,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.roadikRed.withValues(
+                                  alpha: colors.isDark ? 0.14 : 0.10,
+                                ),
+                                border: Border.all(
+                                  color: AppColors.roadikRed.withValues(
+                                    alpha: 0.35,
+                                  ),
+                                  width: 1.2,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.wifi_off_rounded,
+                                color: AppColors.roadikRed,
+                                size: 30.r,
+                              ),
+                            ),
+                            SizedBox(height: 16.h),
+                            Text(
+                              Localizations.localeOf(context).languageCode == 'ar'
+                                  ? 'تعذر تحميل الأنشطة'
+                                  : 'Couldn\'t load businesses',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: colors.textPrimary,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15.sp,
+                              ),
+                            ),
+                            SizedBox(height: 8.h),
+                            Text(
+                              _error!,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: colors.textSecondary,
+                                fontSize: 12.5.sp,
+                                height: 1.5,
+                              ),
+                            ),
+                            SizedBox(height: 20.h),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: colors.isDark
+                                    ? AppColors.roadikYellow
+                                    : AppColors.roadikRed,
+                                foregroundColor: colors.isDark
+                                    ? Colors.black
+                                    : Colors.white,
+                                elevation: 0,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 22.w,
+                                  vertical: 10.h,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10.r),
+                                ),
+                              ),
+                              onPressed: _load,
+                              icon: const Icon(Icons.refresh_rounded, size: 18),
+                              label: Text(
+                                AppStringsCatalog04.retry.tr(context),
+                                style: TextStyle(
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    TextButton(
-                      onPressed: _load,
-                      child: Text(AppStringsCatalog04.retry.tr(context)),
-                    ),
-                  ],
                   if (_items.isEmpty && _error == null)
                     Padding(
                       padding: EdgeInsets.symmetric(
@@ -136,7 +221,9 @@ class _FollowingBusinessesScreenState extends State<FollowingBusinessesScreen> {
                             ),
                             child: Icon(
                               Icons.storefront_outlined,
-                              color: AppColors.roadikYellow,
+                              color: colors.isDark
+                                  ? AppColors.roadikYellow
+                                  : colors.primary,
                               size: 32.r,
                             ),
                           ),
@@ -168,50 +255,58 @@ class _FollowingBusinessesScreenState extends State<FollowingBusinessesScreen> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF14171E),
+                        color: colors.surface,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFF262C3A)),
+                        border: Border.all(color: colors.border),
                       ),
                       child: Material(
                         color: Colors.transparent,
                         child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                        leading: Container(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.roadikYellow, width: 1.2),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 4,
                           ),
-                          child: CircleAvatar(
-                            radius: 20.r,
-                            backgroundColor: const Color(0xFF0C0E12),
-                            backgroundImage: business.logoUrl != null
-                                ? NetworkImage(business.logoUrl!)
-                                : null,
-                            child: business.logoUrl == null
-                                ? const Icon(
-                                    Icons.storefront_rounded,
-                                    color: AppColors.roadikYellow,
-                                    size: 20,
-                                  )
-                                : null,
+                          leading: Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: colors.isDark
+                                    ? AppColors.roadikYellow
+                                    : colors.primary,
+                                width: 1.2,
+                              ),
+                            ),
+                            child: CircleAvatar(
+                              radius: 20.r,
+                              backgroundColor: colors.bg,
+                              backgroundImage: business.logoUrl != null
+                                  ? NetworkImage(business.logoUrl!)
+                                  : null,
+                              child: business.logoUrl == null
+                                  ? Icon(
+                                      Icons.storefront_rounded,
+                                      color: colors.isDark
+                                          ? AppColors.roadikYellow
+                                          : colors.primary,
+                                      size: 20,
+                                    )
+                                  : null,
+                            ),
                           ),
-                        ),
-                        title: Text(
-                          business.name,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
+                          title: Text(
+                            business.name,
+                            style: TextStyle(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
                           ),
-                        ),
                         subtitle: Text(
                           business.city,
                           style: TextStyle(color: colors.textSecondary, fontSize: 12),
                         ),
                         trailing: Icon(
-                          Directionality.of(context) == TextDirection.rtl
-                              ? Icons.chevron_left_rounded
-                              : Icons.chevron_right_rounded,
+                          Icons.chevron_right_rounded,
                           color: colors.textSecondary,
                         ),
                         onTap: () async {
@@ -241,6 +336,7 @@ class _FollowingBusinessesScreenState extends State<FollowingBusinessesScreen> {
   }
 
   Widget _buildFollowingShimmer() {
+    final colors = AppColors.of(context);
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: 5,
@@ -248,9 +344,9 @@ class _FollowingBusinessesScreenState extends State<FollowingBusinessesScreen> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFF14171E),
+          color: colors.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF262C3A)),
+          border: Border.all(color: colors.border),
         ),
         child: Row(
           children: [

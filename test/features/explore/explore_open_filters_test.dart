@@ -9,7 +9,6 @@ import 'package:roadik/features/explore/data/discovery_api.dart';
 import 'package:roadik/features/explore/presentation/pages/explore_screen.dart';
 import 'package:roadik/features/home/presentation/cubit/home_location_service.dart';
 import 'package:roadik/features/reels/data/feed_contract.dart';
-import 'package:roadik/features/reels/presentation/pages/reels_screen.dart';
 
 class _FakeDiscoveryApi extends DiscoveryApi {
   _FakeDiscoveryApi() : super(apiClient: ApiClient(dio: Dio()));

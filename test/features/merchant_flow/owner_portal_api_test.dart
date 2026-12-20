@@ -62,6 +62,41 @@ void main() {
     },
   );
 
+  test('PortalReel.fromJson parses comments_count, comments fallback, and normalizes posterUrl', () {
+    final withCommentsCount = PortalReel.fromJson({
+      'id': 42,
+      'slug': 'my-civic-42',
+      'title': 'Honda Civic',
+      'status': 'published',
+      'publish_kind': 'vehicle',
+      'views_count': 120,
+      'likes_count': 14,
+      'comments_count': 9,
+      'poster_url': '/storage/reels/civic.jpg',
+    });
+    expect(withCommentsCount.comments, 9);
+    expect(withCommentsCount.views, 120);
+    expect(withCommentsCount.likes, 14);
+    expect(
+      withCommentsCount.posterUrl,
+      'https://www.goroadik.com/storage/reels/civic.jpg',
+    );
+
+    final withCommentsFallback = PortalReel.fromJson({
+      'id': 43,
+      'title': 'General update',
+      'status': 'published',
+      'publish_kind': 'general',
+      'comments': 4,
+      'thumbnail_url': 'user/thumb.png',
+    });
+    expect(withCommentsFallback.comments, 4);
+    expect(
+      withCommentsFallback.posterUrl,
+      'https://www.goroadik.com/storage/user/thumb.png',
+    );
+  });
+
   test('seller portal is used when current user has no business', () async {
     final requests = <String>[];
     final dio = Dio();

@@ -360,7 +360,7 @@ Future<void> _showLeadActions(BuildContext context, DemoLead lead) async {
                           ),
                           style: IconButton.styleFrom(
                             backgroundColor: Theme.of(context).colorScheme.primary,
-                            foregroundColor: Colors.white,
+                            foregroundColor: Theme.of(context).colorScheme.onPrimary,
                           ),
                           onPressed: () async {
                             final reply = replyController.text.trim();

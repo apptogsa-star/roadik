@@ -66,9 +66,14 @@ class AppTheme {
         scaffoldBackgroundColor: _lightBackground,
         cardColor: _lightSurface,
         snackBarTheme: SnackBarThemeData(
+          backgroundColor: const Color(0xFF141722),
+          behavior: SnackBarBehavior.floating,
           contentTextStyle: TextStyle(
-            fontSize: 12.sp,
-          )
+            color: Colors.white,
+            fontSize: 12.5.sp,
+            fontFamily: 'Tajawal',
+            fontWeight: FontWeight.w500,
+          ),
         ),
         appBarTheme: AppBarTheme(
           backgroundColor: _lightAppBar,
@@ -98,7 +103,27 @@ class AppTheme {
             backgroundColor: _lightPrimary,
             foregroundColor: Colors.white,
             elevation: 0,
+            enableFeedback: false,
           ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(enableFeedback: false),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(enableFeedback: false),
+        ),
+        iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(enableFeedback: false),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(enableFeedback: false),
+        ),
+        listTileTheme: const ListTileThemeData(enableFeedback: false),
+        bottomNavigationBarTheme: const BottomNavigationBarThemeData(enableFeedback: false),
+        textSelectionTheme: TextSelectionThemeData(
+          cursorColor: _lightPrimary,
+          selectionColor: _lightPrimary.withValues(alpha: 0.3),
+          selectionHandleColor: _lightPrimary,
         ),
         iconTheme: IconThemeData(
           color: _lightPrimary,
@@ -155,6 +180,16 @@ class AppTheme {
         scaffoldBackgroundColor: _darkBackground,
 
         cardColor: _darkSurface,
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: const Color(0xFF181C26),
+          behavior: SnackBarBehavior.floating,
+          contentTextStyle: TextStyle(
+            color: Colors.white,
+            fontSize: 12.5.sp,
+            fontFamily: 'Tajawal',
+            fontWeight: FontWeight.w500,
+          ),
+        ),
         appBarTheme: AppBarTheme(
           backgroundColor: _darkAppBar,
           foregroundColor: _darkText,
@@ -178,7 +213,27 @@ class AppTheme {
             backgroundColor: _darkPrimary,
             foregroundColor: Colors.black,
             elevation: 0,
+            enableFeedback: false,
           ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(enableFeedback: false),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(enableFeedback: false),
+        ),
+        iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(enableFeedback: false),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(enableFeedback: false),
+        ),
+        listTileTheme: const ListTileThemeData(enableFeedback: false),
+        bottomNavigationBarTheme: const BottomNavigationBarThemeData(enableFeedback: false),
+        textSelectionTheme: TextSelectionThemeData(
+          cursorColor: _darkPrimary,
+          selectionColor: _darkPrimary.withValues(alpha: 0.3),
+          selectionHandleColor: _darkPrimary,
         ),
         textTheme: TextTheme(
           bodyLarge: TextStyle(color: _darkText, fontSize: 15.sp, fontWeight: FontWeight.bold),

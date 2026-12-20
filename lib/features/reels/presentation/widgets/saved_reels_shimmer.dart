@@ -1,49 +1,66 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/widgets/custom_shimmer.dart';
 
 class SavedReelsShimmer extends StatelessWidget {
   const SavedReelsShimmer({super.key});
 
   @override
-  Widget build(BuildContext context) => ListView.builder(
-    padding: const EdgeInsets.all(16),
-    itemCount: 5,
-    itemBuilder: (_, _) => Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF14171E),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF262C3A)),
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return GridView.builder(
+      padding: EdgeInsets.fromLTRB(14.w, 14.h, 14.w, 24.h),
+      itemCount: 6,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 10.w,
+        mainAxisSpacing: 12.h,
+        childAspectRatio: 0.62,
       ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: const CustomShimmer.rectangular(width: 52, height: 68),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: const CustomShimmer.rectangular(
-                    height: 14,
-                    width: 140,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: const CustomShimmer.rectangular(height: 10, width: 80),
-                ),
-              ],
+      itemBuilder: (_, _) => Container(
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(color: c.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const CustomShimmer.rectangular(
+              width: double.infinity,
+              height: double.infinity,
             ),
-          ),
-        ],
+            PositionedDirectional(
+              start: 10.w,
+              end: 10.w,
+              bottom: 12.h,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4.r),
+                    child: CustomShimmer.rectangular(
+                      width: 110.w,
+                      height: 11.h,
+                    ),
+                  ),
+                  SizedBox(height: 6.h),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4.r),
+                    child: CustomShimmer.rectangular(
+                      width: 72.w,
+                      height: 9.h,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

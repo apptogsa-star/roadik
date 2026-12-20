@@ -19,6 +19,7 @@ class BmwLogoEmblem extends StatelessWidget {
             children: [
               Expanded(
                 child: Row(
+                  textDirection: TextDirection.rtl,
                   children: [
                     Expanded(child: Container(color: const Color(0xFF0066B1))),
                     Expanded(child: Container(color: Colors.white)),
@@ -27,6 +28,7 @@ class BmwLogoEmblem extends StatelessWidget {
               ),
               Expanded(
                 child: Row(
+                  textDirection: TextDirection.rtl,
                   children: [
                     Expanded(child: Container(color: Colors.white)),
                     Expanded(child: Container(color: const Color(0xFF0066B1))),

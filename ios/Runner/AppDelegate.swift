@@ -6,6 +6,7 @@ import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
+  private var mapSharingChannel: MapSharingChannel?
   private let thumbChannel = "com.goroadik.app/video_thumbnail"
   private let thumbQueue = DispatchQueue(
     label: "com.goroadik.app.thumb",
@@ -22,6 +23,7 @@ import UserNotifications
     GeneratedPluginRegistrant.register(with: self)
 
     if let controller = window?.rootViewController as? FlutterViewController {
+      mapSharingChannel = MapSharingChannel(messenger: controller.binaryMessenger)
       let channel = FlutterMethodChannel(
         name: thumbChannel,
         binaryMessenger: controller.binaryMessenger

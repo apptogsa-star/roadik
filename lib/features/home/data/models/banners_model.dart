@@ -17,9 +17,11 @@ class BannerModel {
   final int? categoryId;
   final String? categorySlug;
   final String image;
+  final String? fallbackImage;
   final String? type;
   final String? title;
   final String? description;
+  final String? buttonText;
   final int? storeId; // Added back for UI compatibility
   final String? buttonUrl;
   final Map<String, dynamic>? deepLink;
@@ -30,30 +32,44 @@ class BannerModel {
     this.categoryId,
     this.categorySlug,
     required this.image,
+    this.fallbackImage,
     this.type,
     this.title,
     this.description,
+    this.buttonText,
     this.storeId,
     this.buttonUrl,
     this.deepLink,
     this.link,
   });
 
+  bool get hasRemoteImage =>
+      _isRemoteImageUrl(image) || _isRemoteImageUrl(fallbackImage);
+
   factory BannerModel.fromJson(Map<String, dynamic> json) {
+    final mobileImage = _nonEmptyText(json['mobile_image']);
+    final desktopImage = _nonEmptyText(json['image']);
+    final primaryImage = mobileImage ?? desktopImage ?? '';
+    final fallbackImage =
+        mobileImage != null && desktopImage != null && desktopImage != mobileImage
+        ? desktopImage
+        : null;
+
     return BannerModel(
       id: int.tryParse(json['id']?.toString() ?? '') ?? 0,
       categoryId: int.tryParse(json['category_id']?.toString() ?? ''),
-      categorySlug: json['category_slug']?.toString(),
-      image:
-          json['image']?.toString() ?? json['mobile_image']?.toString() ?? '',
-      type: json['type']?.toString(),
-      title: json['title']?.toString(),
+      categorySlug: _nonEmptyText(json['category_slug']),
+      image: primaryImage,
+      fallbackImage: fallbackImage,
+      type: _nonEmptyText(json['type']),
+      title: _nonEmptyText(json['title']),
       description:
-          json['description']?.toString() ?? json['subtitle']?.toString(),
+          _nonEmptyText(json['description']) ?? _nonEmptyText(json['subtitle']),
+      buttonText: _nonEmptyText(json['button_text']),
       storeId: int.tryParse(
         json['store_id']?.toString() ?? json['shop_id']?.toString() ?? '',
       ),
-      buttonUrl: json['button_url']?.toString(),
+      buttonUrl: _nonEmptyText(json['button_url']),
       deepLink: json['deep_link'] is Map
           ? Map<String, dynamic>.from(json['deep_link'] as Map)
           : null,
@@ -69,14 +85,27 @@ class BannerModel {
       'category_id': categoryId,
       'category_slug': categorySlug,
       'image': image,
+      'fallback_image': fallbackImage,
       'type': type,
       'title': title,
       'description': description,
+      'button_text': buttonText,
       'store_id': storeId,
       'button_url': buttonUrl,
       'deep_link': deepLink,
       'link': link,
     };
+  }
+
+  static bool _isRemoteImageUrl(String? url) {
+    if (url == null) return false;
+    final trimmed = url.trim().toLowerCase();
+    return trimmed.startsWith('http://') || trimmed.startsWith('https://');
+  }
+
+  static String? _nonEmptyText(dynamic value) {
+    final text = value?.toString().trim();
+    return text == null || text.isEmpty ? null : text;
   }
 }
 

@@ -1,3 +1,5 @@
+import 'package:roadik/core/utils/media_url_resolver.dart';
+
 class PortalPage<T> {
   const PortalPage({
     required this.items,
@@ -76,8 +78,10 @@ class PortalReel {
     required this.canMarkSold,
     this.canEdit = false,
     this.canDelete = false,
+    this.canViewStats,
     this.views,
     this.likes,
+    this.comments,
     this.saves,
     this.inquiries,
     this.publishKind,
@@ -93,8 +97,14 @@ class PortalReel {
   final bool canMarkSold;
   final bool canEdit;
   final bool canDelete;
+  final bool? canViewStats;
   final int? views;
+
+  /// Views are locked when the server explicitly denies `view_stats`
+  /// (`can_view_stats == false`) or returns `views_count: null`.
+  bool get isViewsLocked => canViewStats == false || views == null;
   final int? likes;
+  final int? comments;
   final int? saves;
   final int? inquiries;
   final String? publishKind;
@@ -114,8 +124,14 @@ class PortalReel {
       canMarkSold: actions['can_mark_sold'] == true,
       canEdit: actions['can_edit'] == true,
       canDelete: actions['can_delete'] == true,
+      canViewStats: json['can_view_stats'] is bool
+          ? json['can_view_stats'] as bool
+          : (actions['can_view_stats'] is bool
+                ? actions['can_view_stats'] as bool
+                : null),
       views: _number(json['views_count'] ?? json['views']),
       likes: _number(json['likes_count'] ?? json['likes']),
+      comments: _number(json['comments_count'] ?? json['comments']),
       saves: _number(json['saves_count'] ?? json['saves']),
       inquiries: _number(
         json['inquiries_count'] ??
@@ -123,8 +139,10 @@ class PortalReel {
             json['messages_count'],
       ),
       publishKind: _string(json['publish_kind']),
-      posterUrl: _string(
-        json['poster_url'] ?? json['thumbnail_url'] ?? json['cover_url'],
+      posterUrl: MediaUrlResolver.resolve(
+        _string(
+          json['poster_url'] ?? json['thumbnail_url'] ?? json['cover_url'],
+        ),
       ),
       createdAt: _string(json['created_at'] ?? json['published_at']),
       slug: _string(json['slug']),

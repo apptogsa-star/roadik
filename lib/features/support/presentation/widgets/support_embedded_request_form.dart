@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/widgets/roadik_object_dropdown.dart';
 import 'support_email_fallback.dart';
 
 class SupportEmbeddedRequestForm extends StatelessWidget {
@@ -56,13 +57,13 @@ class SupportEmbeddedRequestForm extends StatelessWidget {
               Container(
                 padding: EdgeInsets.all(12.r),
                 decoration: BoxDecoration(
-                  color: AppColors.roadikYellow.withValues(alpha: 0.15),
+                  color: (isDark ? AppColors.roadikYellow : AppColors.roadikRed).withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.headset_mic_rounded,
                   size: 26.sp,
-                  color: AppColors.roadikYellow,
+                  color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                 ),
               ),
               SizedBox(width: 12.w),
@@ -98,65 +99,24 @@ class SupportEmbeddedRequestForm extends StatelessWidget {
             ),
           ),
           SizedBox(height: 6.h),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 14.w),
-            decoration: BoxDecoration(
-              color: inputBg,
-              borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: borderColor),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: category,
-                isExpanded: true,
-                dropdownColor: isDark ? const Color(0xFF1E2129) : Colors.white,
-                icon: Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 20.sp,
-                  color: Colors.grey,
-                ),
-                items: [
-                  DropdownMenuItem(
-                    value: 'billing',
-                    child: Text(
-                      AppStringsCatalog10.topicBilling.tr(context),
-                      style: TextStyle(fontSize: 12.5.sp),
-                    ),
-                  ),
-                  DropdownMenuItem(
-                    value: 'account',
-                    child: Text(
-                      AppStringsCatalog10.topicAccount.tr(context),
-                      style: TextStyle(fontSize: 12.5.sp),
-                    ),
-                  ),
-                  DropdownMenuItem(
-                    value: 'verification',
-                    child: Text(
-                      AppStringsCatalog10.topicVerification.tr(context),
-                      style: TextStyle(fontSize: 12.5.sp),
-                    ),
-                  ),
-                  DropdownMenuItem(
-                    value: 'report',
-                    child: Text(
-                      AppStringsCatalog10.topicReport.tr(context),
-                      style: TextStyle(fontSize: 12.5.sp),
-                    ),
-                  ),
-                  DropdownMenuItem(
-                    value: 'other',
-                    child: Text(
-                      AppStringsCatalog10.topicOther.tr(context),
-                      style: TextStyle(fontSize: 12.5.sp),
-                    ),
-                  ),
-                ],
-                onChanged: (value) {
-                  if (value != null) onCategoryChanged(value);
-                },
-              ),
-            ),
+          RoadikObjectDropdown<String>(
+            items: const ['billing', 'account', 'verification', 'report', 'other'],
+            value: category,
+            hint: AppStringsCatalog10.chooseATopic.tr(context),
+            keyOf: (item) => item,
+            labelOf: (item) => switch (item) {
+              'billing' => AppStringsCatalog10.topicBilling.tr(context),
+              'account' => AppStringsCatalog10.topicAccount.tr(context),
+              'verification' =>
+                AppStringsCatalog10.topicVerification.tr(context),
+              'report' => AppStringsCatalog10.topicReport.tr(context),
+              _ => AppStringsCatalog10.topicOther.tr(context),
+            },
+            fillColor: inputBg,
+            borderColor: borderColor,
+            onChanged: (value) {
+              if (value != null) onCategoryChanged(value);
+            },
           ),
           SizedBox(height: 14.h),
           Text(
@@ -188,8 +148,8 @@ class SupportEmbeddedRequestForm extends StatelessWidget {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.r),
-                borderSide: const BorderSide(
-                  color: AppColors.roadikYellow,
+                borderSide: BorderSide(
+                  color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                   width: 1.5,
                 ),
               ),
@@ -230,8 +190,8 @@ class SupportEmbeddedRequestForm extends StatelessWidget {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.r),
-                borderSide: const BorderSide(
-                  color: AppColors.roadikYellow,
+                borderSide: BorderSide(
+                  color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                   width: 1.5,
                 ),
               ),
@@ -248,7 +208,7 @@ class SupportEmbeddedRequestForm extends StatelessWidget {
               key: const ValueKey('support-submit-btn'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: isDark ? Colors.black : Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
                 ),
@@ -259,9 +219,9 @@ class SupportEmbeddedRequestForm extends StatelessWidget {
                   ? SizedBox(
                       width: 20.r,
                       height: 20.r,
-                      child: const CircularProgressIndicator(
+                      child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: isDark ? Colors.black : Colors.white,
                       ),
                     )
                   : Row(
@@ -270,7 +230,7 @@ class SupportEmbeddedRequestForm extends StatelessWidget {
                         Icon(
                           Icons.send_rounded,
                           size: 18.sp,
-                          color: Colors.white,
+                          color: isDark ? Colors.black : Colors.white,
                         ),
                         SizedBox(width: 8.w),
                         Text(
@@ -278,7 +238,7 @@ class SupportEmbeddedRequestForm extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13.sp,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: isDark ? Colors.black : Colors.white,
                           ),
                         ),
                       ],

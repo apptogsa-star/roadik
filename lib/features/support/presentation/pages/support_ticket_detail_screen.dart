@@ -9,6 +9,7 @@ import '../../domain/entities/support_ticket.dart';
 import '../../domain/repositories/support_repository.dart';
 import '../widgets/support_message_bubble.dart';
 import '../widgets/support_reply_composer.dart';
+import '../widgets/support_shimmer.dart';
 import '../widgets/support_ticket_header_card.dart';
 
 class SupportTicketDetailScreen extends StatefulWidget {
@@ -133,7 +134,7 @@ class _SupportTicketDetailScreenState extends State<SupportTicketDetailScreen> {
       ),
       body: SafeArea(
         child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
+            ? SupportTicketDetailShimmer(isDark: isDark)
             : _ticket == null
             ? Center(
                 child: Text(

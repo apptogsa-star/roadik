@@ -76,7 +76,7 @@ class AboutUsScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.roadikYellow,
+                      color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                     ),
                   ),
                   SizedBox(height: 12.h),
@@ -154,11 +154,14 @@ class AboutUsScreen extends StatelessWidget {
                 padding: EdgeInsets.all(16.r),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [const Color(0xFF1E2129), const Color(0xFF282D3A)],
+                    colors: isDark
+                        ? const [Color(0xFF1E2129), Color(0xFF282D3A)]
+                        : const [Color(0xFFFFF5F5), Color(0xFFFEE2E2)],
                   ),
                   borderRadius: BorderRadius.circular(16.r),
                   border: Border.all(
-                    color: AppColors.roadikYellow.withValues(alpha: 0.3),
+                    color: (isDark ? AppColors.roadikYellow : AppColors.roadikRed)
+                        .withValues(alpha: 0.35),
                   ),
                 ),
                 child: Row(
@@ -166,12 +169,17 @@ class AboutUsScreen extends StatelessWidget {
                     Container(
                       padding: EdgeInsets.all(10.r),
                       decoration: BoxDecoration(
-                        color: AppColors.roadikYellow.withValues(alpha: 0.15),
+                        color: (isDark
+                                ? AppColors.roadikYellow
+                                : AppColors.roadikRed)
+                            .withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.handshake_rounded,
-                        color: AppColors.roadikYellow,
+                        color: isDark
+                            ? AppColors.roadikYellow
+                            : AppColors.roadikRed,
                         size: 24.sp,
                       ),
                     ),
@@ -185,7 +193,7 @@ class AboutUsScreen extends StatelessWidget {
                               context,
                             ),
                             style: TextStyle(
-                              color: Colors.white,
+                              color: isDark ? Colors.white : Colors.black87,
                               fontSize: 13.sp,
                               fontWeight: FontWeight.bold,
                             ),
@@ -194,7 +202,7 @@ class AboutUsScreen extends StatelessWidget {
                           Text(
                             AppStringsCatalog10.majorQualityBrands.tr(context),
                             style: TextStyle(
-                              color: Colors.white70,
+                              color: isDark ? Colors.white70 : Colors.black54,
                               fontSize: 10.sp,
                             ),
                           ),
@@ -202,10 +210,8 @@ class AboutUsScreen extends StatelessWidget {
                       ),
                     ),
                     Icon(
-                      Directionality.of(context) == TextDirection.rtl
-                          ? Icons.chevron_left_rounded
-                          : Icons.chevron_right_rounded,
-                      color: Colors.white70,
+                      Icons.chevron_right_rounded,
+                      color: isDark ? Colors.white70 : Colors.black54,
                       size: 16.sp,
                     ),
                   ],

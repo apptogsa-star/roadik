@@ -88,7 +88,9 @@ class TermsOfUseScreen extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.roadikYellow,
+                        color: isDark
+                            ? AppColors.roadikYellow
+                            : AppColors.roadikRed,
                         letterSpacing: 0.2,
                       ),
                     ),
@@ -99,10 +101,16 @@ class TermsOfUseScreen extends StatelessWidget {
                         vertical: 5.h,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.roadikYellow.withValues(alpha: 0.15),
+                        color: (isDark
+                                ? AppColors.roadikYellow
+                                : AppColors.roadikRed)
+                            .withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(20.r),
                         border: Border.all(
-                          color: AppColors.roadikYellow.withValues(alpha: 0.35),
+                          color: (isDark
+                                  ? AppColors.roadikYellow
+                                  : AppColors.roadikRed)
+                              .withValues(alpha: 0.35),
                         ),
                       ),
                       child: Text.rich(
@@ -113,7 +121,9 @@ class TermsOfUseScreen extends StatelessWidget {
                               child: Icon(
                                 Icons.verified_user_rounded,
                                 size: 15.sp,
-                                color: AppColors.roadikYellow,
+                                color: isDark
+                                    ? AppColors.roadikYellow
+                                    : AppColors.roadikRed,
                               ),
                             ),
                             const WidgetSpan(child: SizedBox(width: 6)),
@@ -189,14 +199,17 @@ class TermsOfUseScreen extends StatelessWidget {
                           Container(
                             padding: EdgeInsets.all(8.r),
                             decoration: BoxDecoration(
-                              color: AppColors.roadikYellow.withValues(
-                                alpha: 0.15,
-                              ),
+                              color: (isDark
+                                      ? AppColors.roadikYellow
+                                      : AppColors.roadikRed)
+                                  .withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(10.r),
                             ),
                             child: Icon(
                               sec['icon'] as IconData,
-                              color: AppColors.roadikYellow,
+                              color: isDark
+                                  ? AppColors.roadikYellow
+                                  : AppColors.roadikRed,
                               size: 19.sp,
                             ),
                           ),
@@ -235,7 +248,7 @@ class TermsOfUseScreen extends StatelessWidget {
                   onPressed: () => Navigator.of(context).pop(),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.primary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),

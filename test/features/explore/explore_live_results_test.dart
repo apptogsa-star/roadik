@@ -30,9 +30,12 @@ class _FakeLocationService extends HomeLocationService {
 }
 
 class _FakeDiscoveryApi extends DiscoveryApi {
-  _FakeDiscoveryApi() : super(apiClient: ApiClient(dio: Dio()));
+  _FakeDiscoveryApi({this.categories = const []})
+      : super(apiClient: ApiClient(dio: Dio()));
 
+  final List<DiscoveryCategory> categories;
   FeedQuery? lastBusinessFilters;
+  String? lastCategoriesLocale;
 
   @override
   Future<DiscoveryPage<BusinessSummary>> getBusinesses(
@@ -81,7 +84,10 @@ class _FakeDiscoveryApi extends DiscoveryApi {
   @override
   Future<List<DiscoveryCategory>> getCategories({
     required String locale,
-  }) async => const [];
+  }) async {
+    lastCategoriesLocale = locale;
+    return categories;
+  }
 
   @override
   Future<List<VehicleMakeItem>> getVehicleMakes({String? locale}) async => const [
@@ -101,6 +107,8 @@ class _FakeDiscoveryApi extends DiscoveryApi {
   Future<List<VehicleYearItem>> getVehicleYears({
     required String make,
     required String model,
+    int? modelId,
+    int? generationId,
   }) async => const [
     VehicleYearItem(value: 2024, label: '2024'),
   ];
@@ -110,6 +118,7 @@ class _FakeDiscoveryApi extends DiscoveryApi {
     required String make,
     required String model,
     required int year,
+    int? modelId,
   }) async => const [];
 
   @override
@@ -117,10 +126,12 @@ class _FakeDiscoveryApi extends DiscoveryApi {
     required String make,
     required String model,
     required int year,
+    int? generationId,
+    String? generation,
   }) async => const [];
 }
 
-Widget _buildTestApp(Widget home) {
+Widget _buildTestApp(Widget home, {Locale locale = const Locale('ar')}) {
   return ScreenUtilInit(
     designSize: const Size(375, 812),
     builder: (_, _) => MaterialApp(
@@ -132,7 +143,7 @@ Widget _buildTestApp(Widget home) {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: const [Locale('ar'), Locale('en')],
-      locale: const Locale('ar'),
+      locale: locale,
       home: home,
     ),
   );
@@ -254,4 +265,87 @@ void main() {
     expect(find.text('ريل حي للتلميع'), findsWidgets);
     expect(find.text('مركز تلميع حي'), findsWidgets);
   });
+
+  testWidgets(
+    'Explore forwards subcategory, intent, and search deep-link params immediately',
+    (tester) async {
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final api = _FakeDiscoveryApi();
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          ExploreScreen(
+            discoveryApi: api,
+            initialFocus: 'businesses',
+            initialCategorySlug: 'oil-change',
+            initialIntent: 'sale',
+            initialSearch: 'tucson',
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(api.lastBusinessFilters?.category, 'oil-change');
+      expect(api.lastBusinessFilters?.intent, 'sale');
+      expect(api.lastBusinessFilters?.search, 'tucson');
+    },
+  );
+
+  testWidgets(
+    'Explore displays backend category names directly without static override',
+    (tester) async {
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final api = _FakeDiscoveryApi(
+        categories: const [
+          DiscoveryCategory(
+            id: 1,
+            slug: 'vehicles',
+            name: 'Dealerships & Cars',
+            children: [],
+          ),
+          DiscoveryCategory(
+            id: 9,
+            slug: 'roadside-assistance',
+            name: 'Roadside Assistance',
+            children: [],
+          ),
+          DiscoveryCategory(
+            id: 14,
+            slug: 'detailing-protection',
+            name: 'Protection and Care',
+            children: [],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          ExploreScreen(discoveryApi: api),
+          locale: const Locale('en'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(api.lastCategoriesLocale, 'en');
+      expect(find.text('Dealerships & Cars'), findsOneWidget);
+      expect(find.text('Roadside Assistance'), findsOneWidget);
+      await tester.drag(
+        find.text('Dealerships & Cars'),
+        const Offset(-280, 0),
+      );
+      await tester.pump();
+      expect(find.text('Protection and Care'), findsOneWidget);
+      expect(find.text('المساعدة على الطريق'), findsNothing);
+      expect(find.text('Showrooms & Cars'), findsNothing);
+    },
+  );
 }

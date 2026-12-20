@@ -85,9 +85,7 @@ class ProfileMenuTile extends StatelessWidget {
             children: [
               if (trailing != null) ...[trailing!, SizedBox(width: 6.w)],
               Icon(
-                Directionality.of(context) == TextDirection.rtl
-                    ? Icons.chevron_left_rounded
-                    : Icons.chevron_right_rounded,
+                Icons.chevron_right_rounded,
                 color: c.textMuted,
                 size: 18.sp,
               ),

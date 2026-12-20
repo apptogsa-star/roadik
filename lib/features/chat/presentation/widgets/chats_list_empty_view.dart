@@ -41,7 +41,11 @@ class ChatsListEmptyView extends StatelessWidget {
                   width: 1.5,
                 ),
               ),
-              child: Icon(icon, size: 30.r, color: AppColors.roadikYellow),
+              child: Icon(
+                icon,
+                size: 30.r,
+                color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
+              ),
             ),
             SizedBox(height: 14.h),
             Text(

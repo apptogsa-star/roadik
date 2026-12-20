@@ -20,8 +20,10 @@ class NotificationListItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeCol = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
     final (icon, iconColor, background) = _notificationTheme(
       item.notificationType,
+      isDark: isDark,
     );
 
     return InkWell(
@@ -35,11 +37,11 @@ class NotificationListItemCard extends StatelessWidget {
               ? (item.isRead
                     ? const Color(0xFF141720)
                     : const Color(0xFF191D28))
-              : (item.isRead ? Colors.white : const Color(0xFFFFFDF5)),
+              : (item.isRead ? Colors.white : const Color(0xFFFFF5F5)),
           borderRadius: BorderRadius.circular(16.r),
           border: Border.all(
             color: !item.isRead
-                ? AppColors.roadikYellow.withValues(alpha: 0.4)
+                ? activeCol.withValues(alpha: 0.4)
                 : (isDark
                       ? const Color(0xFF202532)
                       : Colors.grey.withValues(alpha: 0.15)),
@@ -62,8 +64,8 @@ class NotificationListItemCard extends StatelessWidget {
                 if (!item.isRead)
                   Container(
                     width: 4.5.w,
-                    decoration: const BoxDecoration(
-                      color: AppColors.roadikYellow,
+                    decoration: BoxDecoration(
+                      color: activeCol,
                     ),
                   ),
                 Expanded(
@@ -100,7 +102,10 @@ class NotificationListItemCard extends StatelessWidget {
     );
   }
 
-  (IconData, Color, Color) _notificationTheme(String type) {
+  (IconData, Color, Color) _notificationTheme(
+    String type, {
+    required bool isDark,
+  }) {
     if (type.contains('lead')) {
       return (
         Icons.group_outlined,
@@ -111,10 +116,11 @@ class NotificationListItemCard extends StatelessWidget {
     if (type.contains('billing') ||
         type.contains('invoice') ||
         type.contains('subscription')) {
+      final billingColor = isDark ? AppColors.roadikYellow : AppColors.roadikRed;
       return (
         Icons.receipt_long_rounded,
-        AppColors.roadikYellow,
-        AppColors.roadikYellow.withValues(alpha: 0.15),
+        billingColor,
+        billingColor.withValues(alpha: 0.15),
       );
     }
     if (type.contains('support')) {
@@ -206,7 +212,9 @@ class _NotificationCopy extends StatelessWidget {
             timeLabel,
             style: TextStyle(
               fontSize: 10.sp,
-              color: item.isRead ? Colors.grey : AppColors.roadikYellow,
+              color: item.isRead
+                  ? Colors.grey
+                  : (isDark ? AppColors.roadikYellow : AppColors.roadikRed),
               fontWeight: item.isRead ? FontWeight.normal : FontWeight.bold,
             ),
           ),

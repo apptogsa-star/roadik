@@ -1,16 +1,22 @@
 import 'package:dio/dio.dart';
+import 'vehicle_catalog_api.dart';
 import 'package:roadik/core/constants/end_points.dart';
 import 'package:roadik/core/network/api_client.dart';
 import 'package:roadik/core/network/api_exception.dart';
+import 'package:roadik/core/location/data/location_request_headers.dart';
 import 'package:roadik/features/reels/data/feed_contract.dart';
 import 'package:roadik/features/explore/data/models/discovery_models.dart';
 
 export 'package:roadik/features/explore/data/models/discovery_models.dart';
 
 class DiscoveryApi {
-  const DiscoveryApi({required ApiClient apiClient}) : _apiClient = apiClient;
+  const DiscoveryApi({
+    required ApiClient apiClient,
+    LocationRequestHeaders locationHeaders = const LocationRequestHeaders(),
+  }) : _apiClient = apiClient, _locationHeaders = locationHeaders;
 
   final ApiClient _apiClient;
+  final LocationRequestHeaders _locationHeaders;
 
   Future<DiscoveryPage<FeedReel>> getReels(
     FeedQuery filters, {
@@ -23,7 +29,9 @@ class DiscoveryApi {
         page: page,
         perPage: perPage,
       ),
-      options: Options(headers: filters.locationHeaders),
+      options: Options(
+        headers: await _locationHeaders.load(explicit: filters.locationHeaders),
+      ),
     );
     return _page(response, FeedReel.fromJson);
   }
@@ -39,7 +47,9 @@ class DiscoveryApi {
         page: page,
         perPage: perPage,
       ),
-      options: Options(headers: filters.locationHeaders),
+      options: Options(
+        headers: await _locationHeaders.load(explicit: filters.locationHeaders),
+      ),
     );
     return _page(response, BusinessSummary.fromJson);
   }
@@ -69,114 +79,47 @@ class DiscoveryApi {
         : const [];
   }
 
-  Future<List<VehicleMakeItem>> getVehicleMakes({String? locale}) async {
-    final response = await _apiClient.get(
-      AppEndPoints.vehicleMakesEndPoint,
-      queryParameters: {if (locale != null) 'locale': locale},
-    );
-    final body = _body(response);
-    final data = body['data'];
-    final items = data is Map ? data['items'] : (data is List ? data : null);
-    return items is List
-        ? items
-              .whereType<Map>()
-              .map(
-                (item) =>
-                    VehicleMakeItem.fromJson(Map<String, dynamic>.from(item)),
-              )
-              .toList()
-        : const [];
-  }
+  VehicleCatalogApi get _vehicles => VehicleCatalogApi(_apiClient);
+
+  Future<List<VehicleMakeItem>> getVehicleMakes({String? locale}) =>
+      _vehicles.makes(locale: locale);
 
   Future<List<VehicleModelItem>> getVehicleModels({
     required String make,
     String? locale,
-  }) async {
-    final response = await _apiClient.get(
-      AppEndPoints.vehicleModelsEndPoint,
-      queryParameters: {'make': make, if (locale != null) 'locale': locale},
-    );
-    final body = _body(response);
-    final data = body['data'];
-    final items = data is Map ? data['items'] : (data is List ? data : null);
-    return items is List
-        ? items
-              .whereType<Map>()
-              .map(
-                (item) =>
-                    VehicleModelItem.fromJson(Map<String, dynamic>.from(item)),
-              )
-              .toList()
-        : const [];
-  }
+  }) => _vehicles.models(make, locale: locale);
 
   Future<List<VehicleYearItem>> getVehicleYears({
     required String make,
     required String model,
-  }) async {
-    final response = await _apiClient.get(
-      AppEndPoints.vehicleYearsEndPoint,
-      queryParameters: {'make': make, 'model': model},
-    );
-    final body = _body(response);
-    final data = body['data'];
-    final items = data is Map ? data['items'] : (data is List ? data : null);
-    return items is List
-        ? items
-              .whereType<Map>()
-              .map(
-                (item) =>
-                    VehicleYearItem.fromJson(Map<String, dynamic>.from(item)),
-              )
-              .toList()
-        : const [];
-  }
+    int? modelId,
+    int? generationId,
+  }) => _vehicles.years(
+    make: make,
+    model: model,
+    modelId: modelId,
+    generationId: generationId,
+  );
 
   Future<List<VehicleLookupItem>> getVehicleGenerations({
     required String make,
     required String model,
     required int year,
-  }) async {
-    final response = await _apiClient.get(
-      AppEndPoints.vehicleGenerationsEndPoint,
-      queryParameters: {'make': make, 'model': model, 'year': year},
-    );
-    final body = _body(response);
-    final data = body['data'];
-    final items = data is Map ? data['items'] : (data is List ? data : null);
-    return items is List
-        ? items
-              .whereType<Map>()
-              .map(
-                (item) =>
-                    VehicleLookupItem.fromJson(Map<String, dynamic>.from(item)),
-              )
-              .toList()
-        : const [];
-  }
+    int? modelId,
+  }) => _vehicles.generations(make: make, model: model, modelId: modelId);
 
   Future<List<VehicleLookupItem>> getVehicleTrims({
     required String make,
     required String model,
     required int year,
-  }) async {
-    final response = await _apiClient.get(
-      AppEndPoints.vehicleTrimsEndPoint,
-      queryParameters: {'make': make, 'model': model, 'year': year},
-    );
-    final body = _body(response);
-    final data = body['data'];
-    final items = data is Map ? data['items'] : (data is List ? data : null);
-    return items is List
-        ? items
-              .whereType<Map>()
-              .map(
-                (item) =>
-                    VehicleLookupItem.fromJson(Map<String, dynamic>.from(item)),
-              )
-              .toList()
-        : const [];
-  }
+    int? generationId,
+    String? generation,
+  }) => _vehicles.trims(generation: generation, generationId: generationId);
+
+  Future<List<VehicleLookupItem>> getVehicleTrimsByGeneration({
+    required String generation,
+    int? generationId,
+  }) => _vehicles.trims(generation: generation, generationId: generationId);
 
   static DiscoveryPage<T> _page<T>(
     Response response,

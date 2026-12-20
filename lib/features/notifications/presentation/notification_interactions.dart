@@ -1,14 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:roadik/config/routes/app_routes.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/navigation/app_navigator.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
+import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/features/notifications/domain/entities/notification_models.dart';
 import 'package:roadik/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:roadik/features/notifications/presentation/pages/notification_preferences_sheet.dart';
-import 'package:roadik/features/reels/presentation/pages/reels_screen.dart';
 
 class NotificationInteractions {
   const NotificationInteractions._();
@@ -19,61 +20,36 @@ class NotificationInteractions {
     required ValueChanged<NotificationEntry> markRead,
   }) {
     markRead(item);
-    final screen = item.deepLink?['screen']?.toString();
-    final params = item.deepLink?['params'];
-
-    if (screen != null) {
-      switch (screen) {
-        case 'leads':
-        case 'lead_detail':
-          Navigator.pushNamed(context, AppRoutes.leads);
-          return;
-        case 'billing':
-        case 'plans':
-          Navigator.pushNamed(context, AppRoutes.plansAndPricing);
-          return;
-        case 'chat':
-        case 'chat_detail':
-          final reference = params is Map
-              ? params['reference']?.toString() ?? ''
-              : '';
-          Navigator.pushNamed(
-            context,
-            AppRoutes.chatDetail,
-            arguments: {'reference': reference},
-          );
-          return;
-        case 'support':
-        case 'support_ticket':
-          Navigator.pushNamed(context, AppRoutes.supportCenter);
-          return;
-        case 'reel':
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const ReelsScreen()),
-          );
-          return;
-        case 'merchant_reports':
-          Navigator.pushNamed(context, AppRoutes.merchantReports);
-          return;
+    final rawDeepLink = item.deepLink;
+    if (rawDeepLink == null || rawDeepLink['type']?.toString() != 'screen') {
+      return;
+    }
+    final deepLink = Map<String, dynamic>.from(rawDeepLink);
+    if (deepLink['screen']?.toString().trim() == 'feed') {
+      final params = deepLink['params'] is Map
+          ? Map<String, dynamic>.from(deepLink['params'] as Map)
+          : <String, dynamic>{};
+      final existingReel =
+          (params['reel'] ?? params['reel_slug'] ?? params['slug'])
+              ?.toString()
+              .trim() ??
+          '';
+      if (existingReel.isEmpty) {
+        final fallbackSlug =
+            (item.data['reel_slug'] ?? item.data['slug'])?.toString().trim() ??
+            '';
+        if (fallbackSlug.isNotEmpty) {
+          params['reel'] = fallbackSlug;
+          deepLink['params'] = params;
+        }
       }
     }
-
-    final type = item.notificationType;
-    if (type.contains('lead')) {
-      Navigator.pushNamed(context, AppRoutes.leads);
-    } else if (type.contains('billing') ||
-        type.contains('invoice') ||
-        type.contains('subscription')) {
-      Navigator.pushNamed(context, AppRoutes.plansAndPricing);
-    } else if (type.contains('support')) {
-      Navigator.pushNamed(context, AppRoutes.supportCenter);
-    } else if (type.contains('reel')) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const ReelsScreen()),
-      );
-    }
+    AppNavigator.openDeepLink(
+      deepLink,
+      context: context,
+      replaceRoot: false,
+      allowNotificationsRoute: false,
+    );
   }
 
   static void showItemOptions(
@@ -101,12 +77,16 @@ class NotificationInteractions {
                   item.isRead
                       ? Icons.mark_email_unread_rounded
                       : Icons.mark_email_read_rounded,
-                  color: AppColors.roadikYellow,
+                  color: isDark ? AppColors.roadikYellow : AppColors.roadikRed,
                 ),
                 title: Text(
                   item.isRead
-                      ? 'تحديد كغير مقروء'
-                      : 'تحديد كمقروء',
+                      ? (Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'تحديد كغير مقروء'
+                            : 'Mark as unread')
+                      : (Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'تحديد كمقروء'
+                            : 'Mark as read'),
                   style: TextStyle(
                     color: isDark ? Colors.white : Colors.black87,
                     fontWeight: FontWeight.w600,
@@ -130,22 +110,20 @@ class NotificationInteractions {
                   ),
                 ),
                 onTap: () {
+                  final messenger = ScaffoldMessenger.maybeOf(context);
+                  final brightness = Theme.of(context).brightness;
+                  final copiedText =
+                      AppStringsCatalog07.notificationTextCopied.tr(context);
                   Navigator.pop(sheetContext);
                   Clipboard.setData(
                     ClipboardData(text: '${item.title}\n${item.body}'),
                   );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        AppStringsCatalog07.notificationTextCopied.tr(context),
-                      ),
-                      backgroundColor: const Color(0xFF1E222D),
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
-                      duration: const Duration(seconds: 1),
-                    ),
+                  AppToast.showSuccess(
+                    context,
+                    copiedText,
+                    duration: const Duration(seconds: 1),
+                    messenger: messenger,
+                    brightness: brightness,
                   );
                 },
               ),
@@ -160,6 +138,9 @@ class NotificationInteractions {
     BuildContext context,
     NotificationRepository repository,
   ) {
+    if (kDebugMode) {
+      debugPrint('[NOTIFICATION SETTINGS] Opening NotificationPreferencesSheet');
+    }
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -168,37 +149,47 @@ class NotificationInteractions {
     );
   }
 
-  static String filterTitle(String key) {
+  static String filterTitle(String key, {bool isAr = true}) {
     switch (key) {
       case 'all':
-        return 'الكل';
+        return isAr ? 'الكل' : 'All';
       case 'unread':
-        return 'غير مقروءة';
+        return isAr ? 'غير مقروءة' : 'Unread';
       case 'leads':
-        return 'العملاء المحتملون';
+        return isAr ? 'العملاء المحتملون' : 'Leads';
       case 'billing':
-        return 'الفوترة';
+        return isAr ? 'الفوترة' : 'Billing';
       case 'activity':
-        return 'النشاطات';
+        return isAr ? 'النشاطات' : 'Activity';
       case 'support':
-        return 'الدعم الفني';
+        return isAr ? 'الدعم الفني' : 'Support';
       case 'emergency':
-        return 'الطوارئ';
+        return isAr ? 'الطوارئ' : 'Emergency';
       default:
         return key;
     }
   }
 
-  static String timeLabel(DateTime? dateTime) {
+  static String timeLabel(DateTime? dateTime, {bool isAr = true}) {
     if (dateTime == null) return '';
     final difference = DateTime.now().difference(dateTime);
-    if (difference.inMinutes < 1) return 'الآن';
+    if (difference.inMinutes < 1) return isAr ? 'الآن' : 'Just now';
     if (difference.inMinutes < 60) {
-      return 'منذ ${difference.inMinutes} دقيقة';
+      return isAr
+          ? 'منذ ${difference.inMinutes} دقيقة'
+          : '${difference.inMinutes}m ago';
     }
-    if (difference.inHours < 24) return 'منذ ${difference.inHours} ساعة';
-    if (difference.inDays == 1) return 'أمس';
-    if (difference.inDays < 7) return 'منذ ${difference.inDays} أيام';
+    if (difference.inHours < 24) {
+      return isAr
+          ? 'منذ ${difference.inHours} ساعة'
+          : '${difference.inHours}h ago';
+    }
+    if (difference.inDays == 1) return isAr ? 'أمس' : 'Yesterday';
+    if (difference.inDays < 7) {
+      return isAr
+          ? 'منذ ${difference.inDays} أيام'
+          : '${difference.inDays}d ago';
+    }
     return '${dateTime.year}/${dateTime.month}/${dateTime.day}';
   }
 }

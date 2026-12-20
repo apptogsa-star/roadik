@@ -1,6 +1,7 @@
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/theme/app_theme.dart';
+import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_sizes.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 
@@ -53,23 +54,34 @@ class FilterBottomSheetActions extends StatelessWidget {
           AppSizes.w(16),
           Expanded(
             flex: 2,
-            child: ElevatedButton(
-              onPressed: onApply,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: theme.primaryColor,
-                padding: EdgeInsets.symmetric(vertical: 14.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                elevation: 0,
-              ),
-              child: Text(
-                AppStringsCatalog06.applyFilters.tr(context),
-                style: context.text.titleSmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+            child: Builder(
+              builder: (context) {
+                final isDark = theme.brightness == Brightness.dark;
+                final btnBg = isDark ? AppColors.roadikYellow : theme.primaryColor;
+                final btnFg = (isDark || btnBg == AppColors.roadikYellow)
+                    ? Colors.black
+                    : Colors.white;
+
+                return ElevatedButton(
+                  onPressed: onApply,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: btnBg,
+                    foregroundColor: btnFg,
+                    padding: EdgeInsets.symmetric(vertical: 14.h),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: Text(
+                    AppStringsCatalog06.applyFilters.tr(context),
+                    style: context.text.titleSmall?.copyWith(
+                      color: btnFg,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ],
