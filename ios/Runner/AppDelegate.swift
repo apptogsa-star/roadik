@@ -1,13 +1,13 @@
 import AVFoundation
 import Flutter
 import UIKit
-import GoogleMaps
 import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   private var mapSharingChannel: MapSharingChannel?
   private let thumbChannel = "com.goroadik.app/video_thumbnail"
+  private let notificationSettingsChannel = "com.goroadik.app/notification_settings"
   private let thumbQueue = DispatchQueue(
     label: "com.goroadik.app.thumb",
     qos: .utility,
@@ -19,11 +19,48 @@ import UserNotifications
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GMSServices.provideAPIKey("YOUR_GOOGLE_MAPS_API_KEY_HERE")
     GeneratedPluginRegistrant.register(with: self)
 
     if let controller = window?.rootViewController as? FlutterViewController {
       mapSharingChannel = MapSharingChannel(messenger: controller.binaryMessenger)
+      let settingsChannel = FlutterMethodChannel(
+        name: notificationSettingsChannel,
+        binaryMessenger: controller.binaryMessenger
+      )
+      settingsChannel.setMethodCallHandler { call, result in
+        guard call.method == "openNotificationSettings" else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        let primaryUrlString: String
+        if #available(iOS 16.0, *) {
+          primaryUrlString = UIApplication.openNotificationSettingsURLString
+        } else {
+          primaryUrlString = UIApplication.openSettingsURLString
+        }
+        DispatchQueue.main.async {
+          let openFallback = {
+            guard let fallbackUrl = URL(string: UIApplication.openSettingsURLString) else {
+              result(false)
+              return
+            }
+            UIApplication.shared.open(fallbackUrl, options: [:]) { opened in
+              result(opened)
+            }
+          }
+          if let primaryUrl = URL(string: primaryUrlString) {
+            UIApplication.shared.open(primaryUrl, options: [:]) { opened in
+              if opened || primaryUrlString == UIApplication.openSettingsURLString {
+                result(opened)
+              } else {
+                openFallback()
+              }
+            }
+          } else {
+            openFallback()
+          }
+        }
+      }
       let channel = FlutterMethodChannel(
         name: thumbChannel,
         binaryMessenger: controller.binaryMessenger

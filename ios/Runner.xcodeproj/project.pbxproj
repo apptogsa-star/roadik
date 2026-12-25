@@ -26,7 +26,7 @@
 		E6120601000000000000000D = {isa = PBXBuildFile; fileRef = E61206010000000000000005; };
 		E6120601000000000000000E = {isa = PBXBuildFile; fileRef = E61206010000000000000006; };
 		E6120601000000000000000F = {isa = PBXBuildFile; fileRef = E61206010000000000000007; };
-		E61206010000000000000012 = {isa = PBXBuildFile; fileRef = E61206010000000000000010; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E61206010000000000000012 = {isa = PBXBuildFile; fileRef = E61206010000000000000010; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -181,13 +181,13 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
 			buildPhases = (
-				E61206010000000000000013,
 				9740EEB61CF901F6004384FC /* Run Script */,
 				97C146EA1CF9000F007C117D /* Sources */,
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
+				E61206010000000000000013,
 			);
 			buildRules = (
 			);
@@ -395,7 +395,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = iphoneos;
@@ -522,7 +522,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -573,7 +573,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = iphoneos;
@@ -634,7 +634,7 @@
         CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
         CODE_SIGN_STYLE = Automatic;
         INFOPLIST_FILE = ShareExtension/Info.plist;
-        IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+        IPHONEOS_DEPLOYMENT_TARGET = 14.0;
         LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
         PRODUCT_BUNDLE_IDENTIFIER = com.goroadik.app.RoadikShare;
         PRODUCT_NAME = "$(TARGET_NAME)";
@@ -648,7 +648,7 @@
         CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
         CODE_SIGN_STYLE = Automatic;
         INFOPLIST_FILE = ShareExtension/Info.plist;
-        IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+        IPHONEOS_DEPLOYMENT_TARGET = 14.0;
         LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
         PRODUCT_BUNDLE_IDENTIFIER = com.goroadik.app.RoadikShare;
         PRODUCT_NAME = "$(TARGET_NAME)";
@@ -662,7 +662,7 @@
         CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
         CODE_SIGN_STYLE = Automatic;
         INFOPLIST_FILE = ShareExtension/Info.plist;
-        IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+        IPHONEOS_DEPLOYMENT_TARGET = 14.0;
         LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
         PRODUCT_BUNDLE_IDENTIFIER = com.goroadik.app.RoadikShare;
         PRODUCT_NAME = "$(TARGET_NAME)";

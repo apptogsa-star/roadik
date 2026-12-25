@@ -115,6 +115,8 @@ class AppNavigator {
 
     if (_authRequiredScreens.contains(screen) && !AppPreferences().isLoggedIn) {
       _pendingDeepLinkAfterLogin = Map<String, dynamic>.from(deepLink);
+      navigator.pushNamed(AppRoutes.login);
+      return true;
     }
 
     void pushRoute(String routeName, {Object? arguments}) {

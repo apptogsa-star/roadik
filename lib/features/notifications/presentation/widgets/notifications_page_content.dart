@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/notifications/presentation/notification_permission_prompt.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/widgets/main_appbar.dart';
@@ -27,6 +28,8 @@ class NotificationsPageContent extends StatelessWidget {
     required this.onRefresh,
     required this.onNotificationTap,
     required this.onNotificationLongPress,
+    this.showPermissionBanner = false,
+    this.onEnableNotificationsTap,
     super.key,
   });
 
@@ -45,6 +48,8 @@ class NotificationsPageContent extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final ValueChanged<NotificationEntry> onNotificationTap;
   final ValueChanged<NotificationEntry> onNotificationLongPress;
+  final bool showPermissionBanner;
+  final VoidCallback? onEnableNotificationsTap;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +91,10 @@ class NotificationsPageContent extends StatelessWidget {
             filterTitle: filterTitle,
             onSelected: onFilterChanged,
           ),
+          if (showPermissionBanner && onEnableNotificationsTap != null)
+            NotificationPermissionDisabledBanner(
+              onTap: onEnableNotificationsTap!,
+            ),
           Expanded(
             child: !isAvailable
                 ? NotificationsUnavailableState(onRetry: onRefresh)

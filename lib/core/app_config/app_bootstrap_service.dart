@@ -195,10 +195,20 @@ class AppBootstrapService {
         homePayload = HomePayload.fromJson(
           jsonDecode(cachedHome) as Map<String, dynamic>,
         );
+        _mergeHomeIntegrations();
       } catch (_) {}
     }
 
     _syncAppUpdateNotifier();
+  }
+
+  void _mergeHomeIntegrations() {
+    final rawHomeIntegrations = homePayload?.rawIntegrations;
+    if (rawHomeIntegrations != null) {
+      settings = settings.copyWith(
+        integrations: settings.integrations.mergeFromJson(rawHomeIntegrations),
+      );
+    }
   }
 
   Future<void> _refreshFromApi() async {
@@ -255,6 +265,7 @@ class AppBootstrapService {
       if (homeResponse is Map<String, dynamic>) {
         homePayload = HomePayload.fromJson(homeResponse);
         syncBillingConfig(homePayload?.billing);
+        _mergeHomeIntegrations();
         await prefs.setString(_cachedHomeKey, jsonEncode(homeResponse));
       }
 

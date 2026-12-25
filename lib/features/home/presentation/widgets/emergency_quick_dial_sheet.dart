@@ -1,5 +1,6 @@
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/theme/app_theme.dart';
 import 'package:roadik/core/utils/app_colors.dart';
@@ -15,20 +16,31 @@ class EmergencyQuickDialFab extends StatelessWidget {
 
   /// Opens the nearest gas station directly in the user's maps app.
   ///
-  /// Uses a `geo:` intent so Android opens the default maps app right away,
-  /// or shows the system "Open with" picker (Google Maps, Waze, ...) when no
-  /// default is set. We launch directly instead of gating on [canLaunchUrl],
-  /// which returns false on some Android 11+ devices (e.g. Samsung One UI)
-  /// and made the tap silently do nothing.
+  /// On iOS, tries Apple Maps (`https://maps.apple.com/...`) first and falls
+  /// back to Google Maps web URL. On Android, uses a `geo:` intent so the
+  /// default maps app opens right away (or shows the system "Open with"
+  /// picker). We launch directly instead of gating on [canLaunchUrl], which
+  /// returns false on some Android 11+ devices (e.g. Samsung One UI) and made
+  /// the tap silently do nothing.
   Future<void> _openNearestGasStation(BuildContext context) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final brightness = Theme.of(context).brightness;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
 
-    final candidates = <Uri>[
-      Uri.parse('geo:0,0?q=gas+station'),
-      Uri.parse('https://www.google.com/maps/search/?api=1&query=gas+station'),
-    ];
+    final isIOS = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final candidates = isIOS
+        ? <Uri>[
+            Uri.parse('https://maps.apple.com/?q=gas+station'),
+            Uri.parse(
+              'https://www.google.com/maps/search/?api=1&query=gas+station',
+            ),
+          ]
+        : <Uri>[
+            Uri.parse('geo:0,0?q=gas+station'),
+            Uri.parse(
+              'https://www.google.com/maps/search/?api=1&query=gas+station',
+            ),
+          ];
 
     for (final uri in candidates) {
       try {

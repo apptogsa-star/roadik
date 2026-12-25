@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:roadik/core/audio/data/sound_preferences.dart';
 import 'package:roadik/core/network/api_exception.dart';
 import 'package:roadik/core/network/api_response_parser.dart';
+import 'package:roadik/core/notifications/presentation/notification_permission_prompt.dart';
 import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/features/notifications/domain/entities/notification_models.dart';
 import 'package:roadik/features/notifications/domain/repositories/notification_repository.dart';
@@ -22,7 +23,8 @@ class NotificationPreferencesSheet extends StatefulWidget {
 }
 
 class _NotificationPreferencesSheetState
-    extends State<NotificationPreferencesSheet> {
+    extends State<NotificationPreferencesSheet>
+    with WidgetsBindingObserver {
   static const Map<String, bool> _defaultValues = {
     SoundPreferences.generalSoundKey: true,
     'notify_leads_in_app': true,
@@ -37,6 +39,7 @@ class _NotificationPreferencesSheetState
 
   bool _isLoading = true;
   bool _isSaving = false;
+  bool _notificationsDenied = false;
   String? _errorMessage;
   Map<String, bool> _values = Map<String, bool>.from(_defaultValues);
   Map<String, dynamic> _capabilities = {};
@@ -45,7 +48,36 @@ class _NotificationPreferencesSheetState
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadPreferences();
+    _checkNotificationPermission();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkNotificationPermission();
+    }
+  }
+
+  Future<void> _checkNotificationPermission() async {
+    final denied = await NotificationPermissionPrompt.isPermissionDenied();
+    if (!mounted || _notificationsDenied == denied) return;
+    setState(() => _notificationsDenied = denied);
+  }
+
+  Future<void> _onEnableNotificationsTap() async {
+    await NotificationPermissionPrompt.ensureOrPrompt(
+      context,
+      userInitiated: true,
+    );
+    if (mounted) await _checkNotificationPermission();
   }
 
   Future<void> _loadPreferences() async {
@@ -190,5 +222,7 @@ class _NotificationPreferencesSheetState
     categories: _categories,
     onChanged: _changePreference,
     onSave: _savePreferences,
+    showPermissionBanner: _notificationsDenied,
+    onEnableNotificationsTap: _onEnableNotificationsTap,
   );
 }

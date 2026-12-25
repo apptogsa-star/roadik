@@ -14,4 +14,5 @@ abstract class AuthRepository {
   );
   Future<Either<Failure, UserModel>> getCurrentUser();
   Future<Either<Failure, LoginResult>> signInWithGoogle();
+  Future<Either<Failure, LoginResult>> signInWithApple();
 }

@@ -1,0 +1,79 @@
+workflows:
+  ios-release:
+    name: Roadik iOS Release (TestFlight + Smoke Test)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      # Confirm this matches the integration name in Codemagic -> Team/App Settings -> App Store Connect API
+      app_store_connect: app_store_connect
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      vars:
+        XCODE_WORKSPACE: "ios/Runner.xcworkspace"
+        XCODE_SCHEME: "Runner"
+        BUNDLE_ID: "com.goroadik.app"
+        SHARE_EXTENSION_BUNDLE_ID: "com.goroadik.app.RoadikShare"
+        APP_STORE_APPLE_ID: 6851802332
+    scripts:
+      - name: Get Flutter packages & run auth/notifications checks
+        script: |
+          flutter pub get
+          flutter analyze lib/core/app_config/ lib/core/notifications/ lib/features/auth/
+          flutter test test/features/auth/ test/core/notifications/notification_permission_prompt_test.dart
+      - name: Generate iOS config & install CocoaPods
+        script: |
+          flutter build ios --config-only --no-codesign
+          find ios -name "Podfile.lock" -delete
+          cd ios && pod install --repo-update
+      - name: iOS Simulator launch smoke test (10s crash check)
+        script: |
+          set -e
+          SIM_UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
+          echo "Booting iOS Simulator: $SIM_UDID"
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          flutter build ios --simulator --debug
+          xcrun simctl install "$SIM_UDID" "build/ios/iphonesimulator/Runner.app"
+          LAUNCH_OUT=$(xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID")
+          echo "Launch output: $LAUNCH_OUT"
+          PID=$(echo "$LAUNCH_OUT" | awk -F': ' '{print $2}' | tr -d '[:space:]')
+          sleep 10
+          if [ -n "$PID" ] && ps -p "$PID" > /dev/null 2>&1; then
+            echo "Smoke test passed: $BUNDLE_ID stayed alive for 10 seconds (PID $PID)."
+          else
+            echo "ERROR: $BUNDLE_ID exited or crashed within 10 seconds!"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
+            exit 1
+          fi
+          xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
+      - name: Set up code signing (Runner + ShareExtension)
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          app-store-connect fetch-signing-files "$SHARE_EXTENSION_BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build signed Release IPA for App Store Connect
+        script: |
+          LATEST_BUILD=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          NEXT_BUILD=$((LATEST_BUILD + 1))
+          echo "Building version 1.0.0 ($NEXT_BUILD)..."
+          flutter build ipa --release \
+            --build-name=1.0.0 \
+            --build-number="$NEXT_BUILD" \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - flutter_drive.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false

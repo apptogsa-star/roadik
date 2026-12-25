@@ -4,9 +4,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:roadik/config/routes/app_routes.dart';
+import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/navigation/app_navigator.dart';
 import 'package:roadik/core/network/fcm_service.dart';
@@ -52,7 +54,13 @@ class _CapabilitiesPreferencesRepository implements NotificationRepository {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+    await AppPreferences.init();
+    await AppPreferences().setLoggedIn(false);
+    AppNavigator.clearPendingDeepLinkAfterLogin();
+  });
   group('FCM deep link payload parsing (§4)', () {
     test(
       'decodes stringified JSON deep_link and distinguishes chat vs portal_lead',
@@ -225,6 +233,7 @@ void main() {
           ),
         };
 
+        await AppPreferences().setLoggedIn(true);
         await tester.pumpWidget(
           MaterialApp(
             theme: ThemeData(splashFactory: NoSplash.splashFactory),
@@ -308,6 +317,7 @@ void main() {
     testWidgets(
       'AppNavigator.openDeepLink routes FCM support_ticket and feed via navigatorKey',
       (tester) async {
+        await AppPreferences().setLoggedIn(true);
         final routes = <String?>[];
         final args = <Object?>[];
 

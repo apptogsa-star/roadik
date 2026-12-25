@@ -187,4 +187,10 @@ const Map<String, String> appLocalizationENPart5 = {
       AppStringsCatalog11.mainLocationAddBranchesLaterNotice:
           'This is your main location. You can add more branches later.',
       AppStringsCatalog11.businessBranchesSheetTitle: 'Business Branches',
+      AppStringsCatalog11.continueWithApple: 'Continue with Apple',
+      AppStringsCatalog11.failedToLoginWithApple: 'Apple sign-in failed',
+      AppStringsCatalog11.failedToGetAppleIdentityToken:
+          'Failed to get identity token from Apple',
+      AppStringsCatalog11.loginWithAppleUnavailable:
+          'Sign in with Apple is currently unavailable',
 };

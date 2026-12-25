@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:roadik/core/app_config/app_bootstrap_service.dart';
 import 'package:roadik/core/constants/end_points.dart';
 import 'package:roadik/core/errors/failures.dart';
@@ -18,18 +19,49 @@ import 'package:roadik/features/auth/domain/entities/user.dart';
 
 import '../../../../config/shared_preference/shared_preference.dart';
 
+typedef AppleCredentialProvider = Future<AuthorizationCredentialAppleID>
+    Function();
+
 abstract class AuthRemoteDataSource {
   Future<void> requestOtp(AuthChallenge challenge);
   Future<LoginResult> verifyOtp(AuthChallenge challenge, String otp);
   Future<UserModel> getCurrentUser();
   Future<void> logout();
   Future<LoginResult> signInWithGoogle();
+  Future<LoginResult> signInWithApple();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final ApiClient apiClient;
+  final AppleCredentialProvider _appleCredentialProvider;
 
-  AuthRemoteDataSourceImpl({required this.apiClient});
+  AuthRemoteDataSourceImpl({
+    required this.apiClient,
+    AppleCredentialProvider? appleCredentialProvider,
+  }) : _appleCredentialProvider =
+           appleCredentialProvider ?? _defaultAppleCredentialProvider;
+
+  static Future<AuthorizationCredentialAppleID>
+  _defaultAppleCredentialProvider() {
+    final appleSettings =
+        AppBootstrapService.instance.settings.integrations.appleSignIn;
+    final needsWebAuth =
+        !kIsWeb && defaultTargetPlatform != TargetPlatform.iOS;
+    final webOptions =
+        needsWebAuth && appleSettings.isAndroidConfigured
+            ? WebAuthenticationOptions(
+                clientId: appleSettings.clientId,
+                redirectUri: Uri.parse(appleSettings.redirectUri),
+              )
+            : null;
+    return SignInWithApple.getAppleIDCredential(
+      scopes: const [
+        AppleIDAuthorizationScopes.email,
+        AppleIDAuthorizationScopes.fullName,
+      ],
+      webAuthenticationOptions: webOptions,
+    );
+  }
 
   @override
   Future<void> requestOtp(AuthChallenge challenge) async {
@@ -179,7 +211,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     try {
       final googleSettings =
           AppBootstrapService.instance.settings.integrations.googleSignIn;
-      if (!googleSettings.isConfigured) {
+      if (!googleSettings.isAvailableForPlatform(
+        isWeb: kIsWeb,
+        platform: defaultTargetPlatform,
+      )) {
         throw const AuthFailure(AppStringsCatalog06.loginWithGoogleUnavailable);
       }
 
@@ -235,6 +270,102 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       throw _failureFromDio(e, AppStringsCatalog06.failedToLoginWithGoogle);
     } on GoogleSignInException catch (e) {
       throw AuthFailure(e.description ?? AppStringsCatalog06.failedToLoginWithGoogle);
+    } catch (e) {
+      if (e is Failure) rethrow;
+      throw AuthFailure(e.toString());
+    }
+  }
+
+  @override
+  Future<LoginResult> signInWithApple() async {
+    try {
+      final appleSettings =
+          AppBootstrapService.instance.settings.integrations.appleSignIn;
+      if (!appleSettings.enabled) {
+        throw const AuthFailure(AppStringsCatalog11.loginWithAppleUnavailable);
+      }
+
+      final credential = await _appleCredentialProvider();
+      final identityToken = credential.identityToken?.trim();
+      if (identityToken == null || identityToken.isEmpty) {
+        throw const AuthFailure(
+          AppStringsCatalog11.failedToGetAppleIdentityToken,
+        );
+      }
+
+      final givenName = credential.givenName?.trim();
+      final familyName = credential.familyName?.trim();
+      final email = credential.email?.trim();
+      final payload = <String, dynamic>{
+        'identity_token': identityToken,
+        'authorization_code': credential.authorizationCode,
+        'device_name': _deviceName,
+        if (givenName != null && givenName.isNotEmpty) 'given_name': givenName,
+        if (familyName != null && familyName.isNotEmpty)
+          'family_name': familyName,
+        if (email != null && email.isNotEmpty) 'email': email,
+      };
+
+      final response = await apiClient.post(
+        AppEndPoints.appleLoginEndPoint,
+        data: payload,
+      );
+      final envelope = ApiResponseParser.thisEnvelope<Map<String, dynamic>>(
+        response,
+        parser: (value) => Map<String, dynamic>.from(value as Map),
+      );
+      if (!envelope.status || envelope.data == null) {
+        throw AuthFailure(
+          envelope.message.isNotEmpty
+              ? envelope.message
+              : AppStringsCatalog11.failedToLoginWithApple,
+        );
+      }
+
+      final data = envelope.data!;
+      final accessToken = _accessToken(data);
+      final rawUser = data['user'];
+      if (accessToken == null || rawUser is! Map) {
+        throw AuthFailure(
+          envelope.message.isNotEmpty
+              ? envelope.message
+              : AppStringsCatalog11.failedToLoginWithApple,
+        );
+      }
+
+      final userMap = Map<String, dynamic>.from(rawUser);
+      _debugLogAuthPayload(
+        'POST ${AppEndPoints.appleLoginEndPoint}',
+        userMap,
+      );
+      userMap['token'] = accessToken;
+      final user = UserModel.fromJson(userMap);
+      await AppPreferences().saveToken(accessToken);
+      return LoginSuccess(user);
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) {
+        return LoginCancelled();
+      }
+      throw AuthFailure(
+        e.message.trim().isNotEmpty
+            ? e.message.trim()
+            : AppStringsCatalog11.failedToLoginWithApple,
+      );
+    } on DioException catch (e) {
+      final failure = _failureFromDio(
+        e,
+        AppStringsCatalog11.failedToLoginWithApple,
+      );
+      if (failure is AuthFailure &&
+          (failure.statusCode == 404 || failure.statusCode == 503)) {
+        throw AuthFailure(
+          AppStringsCatalog11.loginWithAppleUnavailable,
+          statusCode: failure.statusCode,
+        );
+      }
+      throw failure;
+    } on ApiException catch (e) {
+      throw AuthFailure(e.message, statusCode: e.statusCode);
     } catch (e) {
       if (e is Failure) rethrow;
       throw AuthFailure(e.toString());

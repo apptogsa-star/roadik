@@ -294,5 +294,9 @@ class _CurrentUserRepository implements AuthRepository {
       Left(googleFailure ?? const AuthFailure('Unexpected Google request'));
 
   @override
+  Future<Either<Failure, LoginResult>> signInWithApple() async =>
+      Left(const AuthFailure('Unexpected Apple request'));
+
+  @override
   Future<Either<Failure, void>> logout() => throw UnimplementedError();
 }

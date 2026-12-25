@@ -1,3 +1,4 @@
+import 'app_settings_integrations.dart';
 import 'app_update_config.dart';
 import 'billing_platform_config.dart';
 
@@ -11,6 +12,8 @@ class HomePayload {
   final Map<String, bool> featureFlags;
   final BillingPlatformConfig? billing;
   final AppUpdateConfig? appUpdate;
+  final IntegrationsSettings? integrations;
+  final Map<String, dynamic>? rawIntegrations;
 
   const HomePayload({
     required this.schemaVersion,
@@ -19,6 +22,8 @@ class HomePayload {
     this.featureFlags = const {},
     this.billing,
     this.appUpdate,
+    this.integrations,
+    this.rawIntegrations,
   });
 
   /// Whether in-app billing checkout is enabled by `GET /api/v1/home` via
@@ -60,6 +65,12 @@ class HomePayload {
         ? BillingPlatformConfig.fromJson(_asMap(rawBilling))
         : null;
     final appUpdate = AppUpdateConfig.tryFromJson(data['app_update']);
+    final rawIntegrations = data['integrations'] is Map
+        ? _asMap(data['integrations'])
+        : null;
+    final integrations = rawIntegrations != null
+        ? IntegrationsSettings.fromJson(rawIntegrations)
+        : null;
 
     return HomePayload(
       schemaVersion: _intValue(
@@ -71,6 +82,8 @@ class HomePayload {
       featureFlags: _extractHomeFeatureFlags(data, meta),
       billing: billing,
       appUpdate: appUpdate,
+      integrations: integrations,
+      rawIntegrations: rawIntegrations,
     );
   }
 

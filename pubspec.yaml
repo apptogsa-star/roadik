@@ -81,6 +81,7 @@ dependencies:
   flutter_secure_storage: ^10.3.4
   audioplayers: 6.8.1
   file_picker: ^11.0.3
+  sign_in_with_apple: ^8.2.0
 
 dev_dependencies:
   flutter_test:

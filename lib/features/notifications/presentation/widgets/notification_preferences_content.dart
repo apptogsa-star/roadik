@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/localization/sound_strings.dart';
+import 'package:roadik/core/notifications/presentation/notification_permission_prompt.dart';
 import 'package:roadik/core/utils/app_colors.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/audio/data/sound_preferences.dart';
@@ -18,6 +19,8 @@ class NotificationPreferencesContent extends StatelessWidget {
     required this.onSave,
     this.capabilities = const {},
     this.categories = const {},
+    this.showPermissionBanner = false,
+    this.onEnableNotificationsTap,
     super.key,
   });
 
@@ -29,6 +32,8 @@ class NotificationPreferencesContent extends StatelessWidget {
   final Map<String, dynamic> categories;
   final ValueChanged<NotificationPreferenceChange> onChanged;
   final VoidCallback onSave;
+  final bool showPermissionBanner;
+  final VoidCallback? onEnableNotificationsTap;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +71,8 @@ class NotificationPreferencesContent extends StatelessWidget {
                 ),
                 onChanged: onChanged,
                 onSave: onSave,
+                showPermissionBanner: showPermissionBanner,
+                onEnableNotificationsTap: onEnableNotificationsTap,
               ),
       ),
     );
@@ -114,6 +121,8 @@ class _PreferencesForm extends StatelessWidget {
     required this.preferences,
     required this.onChanged,
     required this.onSave,
+    required this.showPermissionBanner,
+    required this.onEnableNotificationsTap,
   });
 
   final bool isDark;
@@ -122,6 +131,8 @@ class _PreferencesForm extends StatelessWidget {
   final NotificationPreferences preferences;
   final ValueChanged<NotificationPreferenceChange> onChanged;
   final VoidCallback onSave;
+  final bool showPermissionBanner;
+  final VoidCallback? onEnableNotificationsTap;
 
   @override
   Widget build(BuildContext context) {
@@ -135,6 +146,12 @@ class _PreferencesForm extends StatelessWidget {
           const _SheetHandle(bottomMargin: 10),
           _PreferencesTitle(isDark: isDark, isAr: isAr),
           SizedBox(height: 12.h),
+          if (showPermissionBanner && onEnableNotificationsTap != null) ...[
+            NotificationPermissionDisabledBanner(
+              margin: EdgeInsets.only(bottom: 12.h),
+              onTap: onEnableNotificationsTap!,
+            ),
+          ],
           if (errorMessage != null) _PreferencesError(message: errorMessage!),
           _leadsSection(context, isAr),
           SizedBox(height: 10.h),

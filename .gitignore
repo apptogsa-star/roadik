@@ -57,6 +57,15 @@ app.*.map.json
 # Scratch & temp files
 scratch/
 qa-artifacts/
+store_assets/
 *.html
 *.apk
 *.aab
+
+# Signing keys & secrets
+*.p8
+*.p12
+*.jks
+*.keystore
+key.properties
+.env

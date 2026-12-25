@@ -6,6 +6,7 @@ class AppEndPoints {
   static const String requestPhoneOtpEndPoint = 'auth/request-phone-otp';
   static const String verifyPhoneOtpEndPoint = 'auth/verify-phone-otp';
   static const String googleLoginEndPoint = 'auth/google';
+  static const String appleLoginEndPoint = 'auth/apple';
   static const String logoutEndPoint = 'auth/logout';
   static const String meEndPoint = 'auth/me';
   static const String accountDeletionRequestOtpEndPoint =

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -52,16 +53,26 @@ void main() async {
     initializeDateFormatting('ar', null),
   ]);
   await AppBootstrapService.instance.load(deferRemoteRefresh: true);
-  try {
-    final googleSignInSettings =
-        AppBootstrapService.instance.settings.integrations.googleSignIn;
-    if (googleSignInSettings.clientId.isNotEmpty) {
-      await GoogleSignIn.instance.initialize(
-        serverClientId: googleSignInSettings.clientId,
-      );
+  if (!kIsWeb) {
+    try {
+      final googleSignInSettings =
+          AppBootstrapService.instance.settings.integrations.googleSignIn;
+      final isIos = defaultTargetPlatform == TargetPlatform.iOS;
+      if (isIos) {
+        if (googleSignInSettings.isIosConfigured) {
+          await GoogleSignIn.instance.initialize(
+            clientId: googleSignInSettings.iosClientId,
+            serverClientId: googleSignInSettings.clientId,
+          );
+        }
+      } else if (googleSignInSettings.clientId.isNotEmpty) {
+        await GoogleSignIn.instance.initialize(
+          serverClientId: googleSignInSettings.clientId,
+        );
+      }
+    } catch (e) {
+      debugPrint('Google Sign In initialization bypassed: $e');
     }
-  } catch (e) {
-    debugPrint('Google Sign In initialization bypassed: $e');
   }
 
   runApp(const MyApp());

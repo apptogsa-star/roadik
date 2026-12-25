@@ -188,4 +188,11 @@ const Map<String, String> appLocalizationARPart5 = {
       AppStringsCatalog11.mainLocationAddBranchesLaterNotice:
           'هذا موقعك الرئيسي. يمكنك إضافة فروع أخرى لاحقًا.',
       AppStringsCatalog11.businessBranchesSheetTitle: 'فروع النشاط',
+      AppStringsCatalog11.continueWithApple: 'المتابعة باستخدام Apple',
+      AppStringsCatalog11.failedToLoginWithApple:
+          'فشل تسجيل الدخول باستخدام Apple',
+      AppStringsCatalog11.failedToGetAppleIdentityToken:
+          'فشل في الحصول على رمز الهوية من Apple',
+      AppStringsCatalog11.loginWithAppleUnavailable:
+          'تسجيل الدخول باستخدام Apple غير متاح حالياً',
 };

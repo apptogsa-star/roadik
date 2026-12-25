@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:roadik/core/sharing/presentation/map_share_readiness.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -36,6 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   bool _emailOtpAvailable = true;
   bool _googleAvailable = true;
+  bool _appleAvailable = true;
   Timer? _cooldownTimer;
   int _cooldownSeconds = 0;
 
@@ -43,9 +45,23 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     final settings = AppBootstrapService.instance.settings;
-    // Align with goroadik.com & user requirement: Email OTP and Google only
+    // Align with goroadik.com & platform guidelines: Email OTP, Google
+    // (Android always when configured; iOS once `iosClientId` is provided),
+    // and Sign in with Apple (iOS always; Android once `clientId` +
+    // `redirectUri` Services ID config is provided).
     _emailOtpAvailable = settings.allowsAccountLogin;
-    _googleAvailable = settings.isFeatureEnabled('auth_google', fallback: true);
+    _googleAvailable =
+        settings.isFeatureEnabled('auth_google', fallback: true) &&
+        settings.integrations.googleSignIn.isAvailableForPlatform(
+          isWeb: kIsWeb,
+          platform: defaultTargetPlatform,
+        );
+    _appleAvailable =
+        settings.isFeatureEnabled('auth_apple', fallback: true) &&
+        settings.integrations.appleSignIn.isAvailableForPlatform(
+          isWeb: kIsWeb,
+          platform: defaultTargetPlatform,
+        );
   }
 
   void _updateLoginState(VoidCallback update) => setState(update);
@@ -137,6 +153,9 @@ class _LoginScreenState extends State<LoginScreen> {
       if (state.unavailableGoogle) {
         _updateLoginState(() => _googleAvailable = false);
       }
+      if (state.unavailableApple) {
+        _updateLoginState(() => _appleAvailable = false);
+      }
       if (state.retryAfterSeconds != null) {
         _startCooldown(state.retryAfterSeconds!);
       }
@@ -150,7 +169,21 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = AppBootstrapService.instance.settings;
-    final showGoogleLogin = settings.allowsAccountLogin && _googleAvailable;
+    final showGoogleLogin =
+        settings.allowsAccountLogin &&
+        _googleAvailable &&
+        settings.integrations.googleSignIn.isAvailableForPlatform(
+          isWeb: kIsWeb,
+          platform: defaultTargetPlatform,
+        );
+    final showAppleLogin =
+        settings.allowsAccountLogin &&
+        _appleAvailable &&
+        settings.integrations.appleSignIn.isAvailableForPlatform(
+          isWeb: kIsWeb,
+          platform: defaultTargetPlatform,
+        );
+    final showSocialLogin = showGoogleLogin || showAppleLogin;
     final showOtpLogin = settings.allowsAccountLogin && _emailOtpAvailable;
 
     final canPop = Navigator.of(context).canPop();
@@ -238,7 +271,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 },
                               ),
                               AppSizes.h(18),
-                            ] else if (!showGoogleLogin) ...[
+                            ] else if (!showSocialLogin) ...[
                               Text(
                                 AppStringsCatalog10.loginNotAvailable.tr(
                                   context,
@@ -256,11 +289,14 @@ class _LoginScreenState extends State<LoginScreen> {
                             LoginSubmitActions(
                               showOtpLogin: showOtpLogin,
                               showGoogleLogin: showGoogleLogin,
+                              showAppleLogin: showAppleLogin,
                               cooldownSeconds: _cooldownSeconds,
                               onLogin: _login,
                               onContinueAsGuest: _onContinueAsGuest,
                               onGoogleTap: () =>
                                   context.read<AuthCubit>().signInWithGoogle(),
+                              onAppleTap: () =>
+                                  context.read<AuthCubit>().signInWithApple(),
                               onStateChanged: _handleLoginState,
                             ),
                           ],

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -20,8 +21,20 @@ class RegisterScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accountLoginEnabled =
-        AppBootstrapService.instance.settings.allowsAccountLogin;
+    final settings = AppBootstrapService.instance.settings;
+    final accountLoginEnabled = settings.allowsAccountLogin;
+    final showGoogleLogin =
+        settings.isFeatureEnabled('auth_google', fallback: true) &&
+        settings.integrations.googleSignIn.isAvailableForPlatform(
+          isWeb: kIsWeb,
+          platform: defaultTargetPlatform,
+        );
+    final showAppleLogin =
+        settings.isFeatureEnabled('auth_apple', fallback: true) &&
+        settings.integrations.appleSignIn.isAvailableForPlatform(
+          isWeb: kIsWeb,
+          platform: defaultTargetPlatform,
+        );
 
     final canPop = Navigator.of(context).canPop();
 
@@ -202,9 +215,14 @@ class RegisterScreen extends StatelessWidget {
                               AppSizes.h(16),
                               SocialAuthSection(
                                 isLogin: false,
+                                showGoogle: showGoogleLogin,
+                                showApple: showAppleLogin,
                                 onGoogleTap: () => context
                                     .read<AuthCubit>()
                                     .signInWithGoogle(),
+                                onAppleTap: () => context
+                                    .read<AuthCubit>()
+                                    .signInWithApple(),
                               ),
                             ] else ...[
                               Text(

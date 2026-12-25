@@ -75,6 +75,10 @@ class AppPreferences {
   static const String _guestTokenKey = 'guest_token';
   static const String _expiredGuestTokenKey = 'expired_guest_token';
   static const String _isOnboardingCompletedKey = 'is_onboarding_completed';
+  static const String notificationPermissionOsRequestedKey =
+      'notification_permission_os_requested';
+  static const String notificationPermissionDeferredAtMsKey =
+      'notification_permission_deferred_at_ms';
 
   Future<void> saveToken(String token) async {
     if (token.isEmpty) {
@@ -192,13 +196,21 @@ class AppPreferences {
         ...SoundPreferences.deviceKeys,
         _isOnboardingCompletedKey,
         'home_location_permission_requested',
+        notificationPermissionOsRequestedKey,
       ])
         if (getBool(key) != null) key: getBool(key)!,
+    };
+    final deviceInts = {
+      for (final key in [notificationPermissionDeferredAtMsKey])
+        if (getInt(key) != null) key: getInt(key)!,
     };
     await clearToken();
     await clear();
     for (final entry in devicePreferences.entries) {
       await setBool(entry.key, entry.value);
+    }
+    for (final entry in deviceInts.entries) {
+      await setInt(entry.key, entry.value);
     }
     if (guestInfoCandidate != null) {
       await saveGuestToken(guestInfoCandidate);

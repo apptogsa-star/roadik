@@ -14,19 +14,23 @@ class LoginSubmitActions extends StatelessWidget {
     super.key,
     required this.showOtpLogin,
     required this.showGoogleLogin,
+    this.showAppleLogin = false,
     required this.cooldownSeconds,
     required this.onLogin,
     required this.onContinueAsGuest,
     required this.onGoogleTap,
+    this.onAppleTap,
     required this.onStateChanged,
   });
 
   final bool showOtpLogin;
   final bool showGoogleLogin;
+  final bool showAppleLogin;
   final int cooldownSeconds;
   final VoidCallback onLogin;
   final VoidCallback onContinueAsGuest;
   final VoidCallback onGoogleTap;
+  final VoidCallback? onAppleTap;
   final void Function(BuildContext context, AuthState state) onStateChanged;
 
   @override
@@ -99,9 +103,16 @@ class LoginSubmitActions extends StatelessWidget {
               backgroundColor: const Color(0xFF0F1218),
             ),
           ),
-          if (showGoogleLogin) ...[
+          if (showGoogleLogin || showAppleLogin) ...[
             AppSizes.h(16),
-            SocialAuthSection(isLogin: true, onGoogleTap: onGoogleTap),
+            SocialAuthSection(
+              isLogin: true,
+              showGoogle: showGoogleLogin,
+              showApple: showAppleLogin,
+              isLoading: isLoading,
+              onGoogleTap: onGoogleTap,
+              onAppleTap: onAppleTap,
+            ),
           ],
         ],
       );

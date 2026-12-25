@@ -66,6 +66,8 @@ class PushNotificationChannels {
       iOS: DarwinNotificationDetails(
         presentAlert: true,
         presentBadge: true,
+        presentBanner: true,
+        presentList: true,
         presentSound: policy.playSound,
         sound: policy.playSound
             ? (isChat ? 'roadik_chat.wav' : 'roadik_notification.wav')

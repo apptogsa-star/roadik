@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
 import 'package:roadik/core/network/api_exception.dart';
+import 'package:roadik/core/notifications/presentation/notification_permission_prompt.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/features/notifications/domain/entities/notification_models.dart';
@@ -26,11 +27,13 @@ class NotificationsScreen extends StatefulWidget {
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> {
+class _NotificationsScreenState extends State<NotificationsScreen>
+    with WidgetsBindingObserver {
   String _selectedFilter = 'all';
   bool _isLoading = true;
   bool _isAvailable = true;
   bool _unauthorized = false;
+  bool _notificationsDenied = false;
   int _unreadCount = 0;
   List<NotificationEntry> _notifications = [];
   List<String> _filters = const [
@@ -56,16 +59,45 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (_isGuest) {
       _isLoading = false;
     } else {
       _load(filter: _selectedFilter);
+      _checkNotificationPermission();
       if (widget.openPreferencesInitially) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _openPreferences();
         });
       }
     }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_isGuest) {
+      _checkNotificationPermission();
+    }
+  }
+
+  Future<void> _checkNotificationPermission() async {
+    final denied = await NotificationPermissionPrompt.isPermissionDenied();
+    if (!mounted || _notificationsDenied == denied) return;
+    setState(() => _notificationsDenied = denied);
+  }
+
+  Future<void> _onEnableNotificationsTap() async {
+    await NotificationPermissionPrompt.ensureOrPrompt(
+      context,
+      userInitiated: true,
+    );
+    if (mounted) await _checkNotificationPermission();
   }
 
   Future<void> _load({String? filter}) async {
@@ -226,5 +258,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     onRefresh: _load,
     onNotificationTap: _onNotificationTap,
     onNotificationLongPress: _onNotificationLongPress,
+    showPermissionBanner: _notificationsDenied,
+    onEnableNotificationsTap: _onEnableNotificationsTap,
   );
 }

@@ -35,11 +35,13 @@ final class AuthError extends AuthState {
   final AuthChannel? unavailableChannel;
   final int? retryAfterSeconds;
   final bool unavailableGoogle;
+  final bool unavailableApple;
   const AuthError(
     this.message, {
     this.unavailableChannel,
     this.retryAfterSeconds,
     this.unavailableGoogle = false,
+    this.unavailableApple = false,
   });
 
   @override
@@ -48,6 +50,7 @@ final class AuthError extends AuthState {
     unavailableChannel,
     retryAfterSeconds,
     unavailableGoogle,
+    unavailableApple,
   ];
 }
 

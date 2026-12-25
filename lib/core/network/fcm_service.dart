@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -62,10 +63,29 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 class FcmService with WidgetsBindingObserver {
   static const String _storedTokenKey = 'fcm_device_token';
+  static const MethodChannel _notificationSettingsChannel = MethodChannel(
+    'com.goroadik.app/notification_settings',
+  );
 
-  FcmService({required ApiClient apiClient}) : _apiClient = apiClient;
+  FcmService({
+    required ApiClient apiClient,
+    @visibleForTesting Future<AuthorizationStatus> Function()?
+        authorizationStatusReader,
+    @visibleForTesting Future<AuthorizationStatus> Function()?
+        permissionRequester,
+    @visibleForTesting Future<void> Function()? tokenRegistrar,
+    @visibleForTesting Future<bool> Function()? settingsOpener,
+  }) : _apiClient = apiClient,
+       _authorizationStatusReader = authorizationStatusReader,
+       _permissionRequester = permissionRequester,
+       _tokenRegistrar = tokenRegistrar,
+       _settingsOpener = settingsOpener;
 
   final ApiClient _apiClient;
+  final Future<AuthorizationStatus> Function()? _authorizationStatusReader;
+  final Future<AuthorizationStatus> Function()? _permissionRequester;
+  final Future<void> Function()? _tokenRegistrar;
+  final Future<bool> Function()? _settingsOpener;
   FirebaseMessaging get _fcm => FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
@@ -77,6 +97,8 @@ class FcmService with WidgetsBindingObserver {
 
   bool _isInitialized = false;
   bool _firebaseAvailable = false;
+  bool _pendingSyncAfterInit = false;
+  bool _pendingSyncRequestPermission = false;
   Future<void>? _initFuture;
   Future<void>? _registerInFlight;
   String? _lastRegisteredFcmToken;
@@ -180,11 +202,20 @@ class FcmService with WidgetsBindingObserver {
 
       _isInitialized = true;
 
+      final hasPendingSync = _pendingSyncAfterInit;
+      final shouldRequestPermission = _pendingSyncRequestPermission;
+      _pendingSyncAfterInit = false;
+      _pendingSyncRequestPermission = false;
+
       // Fetch/print token and register without stalling initialization or listeners.
       unawaited(printDeviceToken());
       if (AppPreferences().isLoggedIn) {
-        unawaited(_refreshSoundPreferences());
-        unawaited(_registerIfPermissionGranted());
+        if (hasPendingSync && shouldRequestPermission) {
+          unawaited(onLoginSuccess());
+        } else {
+          unawaited(_refreshSoundPreferences());
+          unawaited(_registerIfPermissionGranted());
+        }
         unawaited(NotificationBadgeCoordinator.instance.refresh());
         unawaited(ChatBadgeCoordinator.instance.refresh());
       }
@@ -195,23 +226,24 @@ class FcmService with WidgetsBindingObserver {
     }
   }
 
-  /// Called after a successful OTP or Google sign in. Push is optional, so
-  /// failures here never affect the authenticated session.
+  /// Called after a successful OTP or Google sign in. Never fires the raw OS
+  /// notification permission prompt directly so the friendly pre-permission
+  /// dialog on [MainScreen] can preserve the single iOS prompt chance.
+  /// If notification permission is already granted, registers the token now.
   Future<void> onLoginSuccess() async {
     _lastRegisteredFcmToken = null;
     _lastRegisteredAuthToken = null;
-    if (!_firebaseAvailable) return;
+    if (!_isInitialized || !_firebaseAvailable) {
+      _pendingSyncAfterInit = true;
+      _pendingSyncRequestPermission = false;
+      return;
+    }
+    _pendingSyncAfterInit = false;
+    _pendingSyncRequestPermission = false;
     unawaited(_refreshSoundPreferences());
     try {
       if (!await isPushEnabledOnServer()) return;
-      final settings = await _fcm.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-        provisional: false,
-      );
-      if (!_permissionGranted(settings.authorizationStatus)) return;
-      await _registerCurrentToken();
+      await _registerIfPermissionGranted();
     } catch (error, stackTrace) {
       log(
         'Unable to register push notifications: $error',
@@ -220,8 +252,98 @@ class FcmService with WidgetsBindingObserver {
     }
   }
 
+  /// Returns the current OS notification authorization status without prompting.
+  Future<AuthorizationStatus> getAuthorizationStatus() async {
+    final reader = _authorizationStatusReader;
+    if (reader != null) return reader();
+    if (!_firebaseAvailable) return AuthorizationStatus.notDetermined;
+    try {
+      final settings = await _fcm.getNotificationSettings();
+      return settings.authorizationStatus;
+    } catch (error, stackTrace) {
+      log(
+        'Unable to read notification authorization status: $error',
+        stackTrace: stackTrace,
+      );
+      return AuthorizationStatus.notDetermined;
+    }
+  }
+
+  /// Triggers the OS notification permission prompt and immediately registers
+  /// the FCM token with the backend when granted.
+  Future<AuthorizationStatus> requestPermissionAndRegister() async {
+    await AppPreferences().setBool(
+      AppPreferences.notificationPermissionOsRequestedKey,
+      true,
+    );
+    final requester = _permissionRequester;
+    final AuthorizationStatus status;
+    if (requester != null) {
+      status = await requester();
+    } else if (!_firebaseAvailable) {
+      return AuthorizationStatus.notDetermined;
+    } else {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        try {
+          final androidPlugin = _localNotificationsPlugin
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >();
+          await androidPlugin?.requestNotificationsPermission();
+        } catch (error) {
+          log('Android local notifications permission error: $error');
+        }
+      }
+      final settings = await _fcm.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+        provisional: false,
+      );
+      status = settings.authorizationStatus;
+    }
+
+    if (_permissionGranted(status) && AppPreferences().isLoggedIn) {
+      final registrar = _tokenRegistrar;
+      if (registrar != null) {
+        await registrar();
+      } else if (await isPushEnabledOnServer()) {
+        await _registerCurrentToken();
+      }
+    }
+    return status;
+  }
+
+  /// Opens the app's notification settings screen in iOS / Android OS settings.
+  Future<bool> openNotificationSettings() async {
+    final opener = _settingsOpener;
+    if (opener != null) return opener();
+    try {
+      final opened = await _notificationSettingsChannel.invokeMethod<bool>(
+        'openNotificationSettings',
+      );
+      return opened ?? false;
+    } catch (error, stackTrace) {
+      log(
+        'Unable to open notification settings: $error',
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  @visibleForTesting
+  void markReadyForTesting({bool initialized = true, bool available = true}) {
+    _isInitialized = initialized;
+    _firebaseAvailable = available;
+  }
+
   Future<void> onSessionRestored() async {
-    if (!_firebaseAvailable) return;
+    if (!_isInitialized || !_firebaseAvailable) {
+      _pendingSyncAfterInit = true;
+      return;
+    }
+    _pendingSyncAfterInit = false;
     unawaited(_refreshSoundPreferences());
     await _registerIfPermissionGranted();
   }
@@ -249,6 +371,8 @@ class FcmService with WidgetsBindingObserver {
     _lastRegisteredAuthToken = null;
     _isInitialized = false;
     _firebaseAvailable = false;
+    _pendingSyncAfterInit = false;
+    _pendingSyncRequestPermission = false;
   }
 
   Future<void> unregisterOnLogout() async {
@@ -257,8 +381,13 @@ class FcmService with WidgetsBindingObserver {
     if (!_firebaseAvailable) return;
     final preferences = AppPreferences();
     try {
-      final token =
-          await _fcm.getToken() ?? preferences.getString(_storedTokenKey);
+      final String? token;
+      if (_isIOS && await _fcm.getAPNSToken() == null) {
+        token = preferences.getString(_storedTokenKey);
+      } else {
+        token =
+            await _fcm.getToken() ?? preferences.getString(_storedTokenKey);
+      }
       if (token == null || token.isEmpty) return;
       await _apiClient.delete(
         AppEndPoints.pushTokensEndPoint,
@@ -287,15 +416,20 @@ class FcmService with WidgetsBindingObserver {
 
   Future<void> _registerIfPermissionGranted() async {
     try {
-      final settings = await _fcm.getNotificationSettings();
+      final status = await getAuthorizationStatus();
       debugPrint(
-        '🔔 [FCM REGISTER CHECK] isLoggedIn=${AppPreferences().isLoggedIn}, permission=${settings.authorizationStatus.name}',
+        '🔔 [FCM REGISTER CHECK] isLoggedIn=${AppPreferences().isLoggedIn}, permission=${status.name}',
       );
-      if (_permissionGranted(settings.authorizationStatus)) {
-        await _registerCurrentToken();
+      if (_permissionGranted(status)) {
+        final registrar = _tokenRegistrar;
+        if (registrar != null) {
+          await registrar();
+        } else {
+          await _registerCurrentToken();
+        }
       } else {
         debugPrint(
-          '⚠️ [FCM REGISTER SKIPPED] Notification permission not granted (${settings.authorizationStatus.name})',
+          '⚠️ [FCM REGISTER SKIPPED] Notification permission not granted (${status.name})',
         );
       }
     } catch (error) {
@@ -315,9 +449,36 @@ class FcmService with WidgetsBindingObserver {
     }
   }
 
+  Future<String?> _waitForApnsToken({
+    int maxAttempts = 5,
+    Duration delay = const Duration(milliseconds: 500),
+  }) async {
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        final apnsToken = await _fcm.getAPNSToken();
+        if (apnsToken != null && apnsToken.isNotEmpty) {
+          return apnsToken;
+        }
+      } catch (error) {
+        log('APNs token check failed (attempt $attempt/$maxAttempts): $error');
+      }
+      if (attempt < maxAttempts) {
+        await Future<void>.delayed(delay);
+      }
+    }
+    return null;
+  }
+
   Future<String?> _getTokenWithRetry({
     Duration initialDelay = const Duration(seconds: 2),
   }) async {
+    if (_isIOS) {
+      final apnsToken = await _waitForApnsToken();
+      if (apnsToken == null) {
+        log('APNs token not yet available on iOS; deferring FCM token fetch.');
+        return null;
+      }
+    }
     const maxAttempts = 3;
     for (var attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
@@ -549,6 +710,8 @@ class FcmService with WidgetsBindingObserver {
       status == AuthorizationStatus.authorized ||
       status == AuthorizationStatus.provisional;
 
+  bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
   String get _platformName {
     if (kIsWeb) return 'web';
     return switch (defaultTargetPlatform) {
@@ -598,17 +761,16 @@ class FcmService with WidgetsBindingObserver {
     );
 
     if (defaultTargetPlatform == TargetPlatform.android) {
-      final androidPlugin = _localNotificationsPlugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
       await PushNotificationChannels.create(_localNotificationsPlugin);
-      await androidPlugin?.requestNotificationsPermission();
     }
   }
 
   Future<String?> getToken() async {
     try {
+      if (_isIOS) {
+        final apnsToken = await _waitForApnsToken();
+        if (apnsToken == null) return null;
+      }
       return await _fcm.getToken();
     } catch (e) {
       log('Error getting FCM token: $e');

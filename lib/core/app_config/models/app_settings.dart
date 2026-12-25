@@ -153,6 +153,35 @@ class AppSettings {
     );
   }
 
+  bool get isEmpty => false;
+
+  AppSettings copyWith({IntegrationsSettings? integrations}) {
+    return AppSettings(
+      appName: appName,
+      storeName: storeName,
+      logoUrl: logoUrl,
+      faviconUrl: faviconUrl,
+      primaryColorHex: primaryColorHex,
+      secondaryColorHex: secondaryColorHex,
+      backgroundColorHex: backgroundColorHex,
+      surfaceColorHex: surfaceColorHex,
+      appBarColorHex: appBarColorHex,
+      lightTheme: lightTheme,
+      darkTheme: darkTheme,
+      currencyCode: currencyCode,
+      currencySymbol: currencySymbol,
+      allowGuest: allowGuest,
+      featureFlags: featureFlags,
+      raw: raw,
+      supportEmail: supportEmail,
+      phone: phone,
+      address: address,
+      mapIframeSrc: mapIframeSrc,
+      allowsAccountLogin: allowsAccountLogin,
+      integrations: integrations ?? this.integrations,
+    );
+  }
+
   Color? get primaryColor => _parseHex(primaryColorHex);
   Color? get secondaryColor => _parseHex(secondaryColorHex);
   Color? get backgroundColor => _parseHex(backgroundColorHex);

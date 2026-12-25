@@ -30,4 +30,11 @@ abstract final class AppStringsCatalog11 {
   static const String mainLocationAddBranchesLaterNotice =
       'mainLocationAddBranchesLaterNotice';
   static const String businessBranchesSheetTitle = 'businessBranchesSheetTitle';
+  static const String continueWithApple = 'المتابعة باستخدام Apple';
+  static const String failedToLoginWithApple =
+      'فشل تسجيل الدخول باستخدام Apple';
+  static const String failedToGetAppleIdentityToken =
+      'فشل في الحصول على رمز الهوية من Apple';
+  static const String loginWithAppleUnavailable =
+      'تسجيل الدخول باستخدام Apple غير متاح حالياً';
 }

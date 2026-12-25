@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:roadik/config/routes/app_routes.dart';
+import 'package:roadik/config/shared_preference/shared_preference.dart';
 import 'package:roadik/core/app_config/models/home_contract.dart';
 import 'package:roadik/core/navigation/app_navigator.dart';
 import 'package:roadik/features/home/data/models/banners_model.dart';
@@ -309,6 +312,10 @@ void main() {
   testWidgets(
     'AppNavigator.openDeepLink routes all §5c/§6 account, portal, billing, support, legal, and content screens',
     (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
+      await AppPreferences.init();
+      await AppPreferences().setLoggedIn(true);
       final routes = <String?>[];
       final args = <Object?>[];
       final externalUris = <Uri>[];
@@ -316,9 +323,10 @@ void main() {
         externalUris.add(uri);
         return true;
       };
-      addTearDown(() {
+      addTearDown(() async {
         AppNavigator.externalUrlLauncher = null;
         AppNavigator.clearPendingDeepLinkAfterLogin();
+        await AppPreferences().setLoggedIn(false);
       });
 
       await tester.pumpWidget(
@@ -456,4 +464,46 @@ void main() {
     expect(find.byType(Padding), findsNothing);
     expect(find.byType(Container), findsNothing);
   });
+
+  testWidgets(
+    'AppNavigator.openDeepLink redirects auth-required screens to login when logged out and resumes after login',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
+      await AppPreferences.init();
+      await AppPreferences().setLoggedIn(false);
+      AppNavigator.clearPendingDeepLinkAfterLogin();
+      addTearDown(() async {
+        AppNavigator.clearPendingDeepLinkAfterLogin();
+        await AppPreferences().setLoggedIn(false);
+      });
+
+      final routes = <String?>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: AppNavigator.navigatorKey,
+          onGenerateRoute: (settings) {
+            routes.add(settings.name);
+            return MaterialPageRoute(builder: (_) => const Scaffold());
+          },
+          home: const Scaffold(),
+        ),
+      );
+
+      final handled = AppNavigator.openDeepLink({
+        'type': 'screen',
+        'screen': 'chat',
+        'params': {'reference': 'LED-LOGIN-1'},
+      });
+
+      expect(handled, isTrue);
+      expect(routes, [AppRoutes.login]);
+      expect(AppNavigator.hasPendingDeepLinkAfterLogin, isTrue);
+
+      await AppPreferences().setLoggedIn(true);
+      expect(AppNavigator.consumePendingDeepLinkAfterLogin(), isTrue);
+      expect(routes.last, AppRoutes.chatDetail);
+      expect(AppNavigator.hasPendingDeepLinkAfterLogin, isFalse);
+    },
+  );
 }

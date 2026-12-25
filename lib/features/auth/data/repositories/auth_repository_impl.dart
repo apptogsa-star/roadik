@@ -74,4 +74,16 @@ class AuthRepositoryImpl implements AuthRepository {
       return Left(ServerFailure(e.toString()));
     }
   }
+
+  @override
+  Future<Either<Failure, LoginResult>> signInWithApple() async {
+    try {
+      final result = await remoteDataSource.signInWithApple();
+      return Right(result);
+    } on Failure catch (e) {
+      return Left(e);
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
 }

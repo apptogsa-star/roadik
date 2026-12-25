@@ -6,10 +6,12 @@ import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.provider.Settings
 import androidx.activity.enableEdgeToEdge
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -38,6 +40,7 @@ class MainActivity : FlutterFragmentActivity() {
         mapSharing?.receive(intent)
     }
     private val thumbChannel = "com.goroadik.app/video_thumbnail"
+    private val notificationSettingsChannel = "com.goroadik.app/notification_settings"
     private val mainHandler = Handler(Looper.getMainLooper())
     private val thumbExecutor: ExecutorService by lazy {
         val poolSize = computeSafePoolSize()
@@ -73,6 +76,16 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         mapSharing = IncomingMapShareBridge(flutterEngine.dartExecutor.binaryMessenger)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            notificationSettingsChannel
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "openNotificationSettings") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            result.success(openAppNotificationSettings())
+        }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             thumbChannel
@@ -201,6 +214,31 @@ class MainActivity : FlutterFragmentActivity() {
             500_000L,
             MediaMetadataRetriever.OPTION_CLOSEST_SYNC
         ) ?: retriever.getFrameAtTime(-1L)
+    }
+
+    private fun openAppNotificationSettings(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(intent)
+                return true
+            } catch (_: Throwable) {
+                // Fall back to application details settings below.
+            }
+        }
+        return try {
+            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(fallback)
+            true
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     override fun onDestroy() {

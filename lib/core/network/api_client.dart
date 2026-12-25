@@ -108,7 +108,8 @@ class ApiClient {
     final normalizedPath = path.startsWith('/') ? path.substring(1) : path;
     return normalizedPath == AppEndPoints.verifyOtpEndPoint ||
         normalizedPath == AppEndPoints.verifyPhoneOtpEndPoint ||
-        normalizedPath == AppEndPoints.googleLoginEndPoint;
+        normalizedPath == AppEndPoints.googleLoginEndPoint ||
+        normalizedPath == AppEndPoints.appleLoginEndPoint;
   }
 
   Future<void> _syncGuestTokenFromResponse(Response response) async {

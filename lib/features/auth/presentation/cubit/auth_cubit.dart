@@ -277,6 +277,32 @@ class AuthCubit extends Cubit<AuthState> {
       (loginResult) async {
         if (loginResult is LoginSuccess) {
           await _completeLogin(loginResult);
+        } else if (loginResult is LoginCancelled) {
+          emit(AuthInitial());
+        }
+      },
+    );
+  }
+
+  Future<void> signInWithApple() async {
+    emit(AuthLoading());
+    final result = await authRepository.signInWithApple();
+    result.fold(
+      (failure) => emit(
+        AuthError(
+          failure.message,
+          unavailableApple:
+              failure is AuthFailure &&
+              (failure.statusCode == 403 ||
+                  failure.statusCode == 404 ||
+                  failure.statusCode == 503),
+        ),
+      ),
+      (loginResult) async {
+        if (loginResult is LoginSuccess) {
+          await _completeLogin(loginResult);
+        } else if (loginResult is LoginCancelled) {
+          emit(AuthInitial());
         }
       },
     );

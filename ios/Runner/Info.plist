@@ -51,6 +51,21 @@
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>GIDClientID</key>
+	<string>762770213336-lgj2floh168it3aeaq5fpfa5k6e7eghg.apps.googleusercontent.com</string>
+	<key>GIDServerClientID</key>
+	<string>762770213336-m346r90rjfvoq1m0gje824isca3ea5gm.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.762770213336-lgj2floh168it3aeaq5fpfa5k6e7eghg</string>
+			</array>
+		</dict>
+	</array>
 
 	<key>UIBackgroundModes</key>
 	<array>

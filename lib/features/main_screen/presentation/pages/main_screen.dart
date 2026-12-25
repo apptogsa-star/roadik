@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:roadik/core/app_config/app_bootstrap_service.dart';
 import 'package:roadik/core/app_config/app_update_service.dart';
 import 'package:roadik/core/localization/app_localizations.dart';
+import 'package:roadik/core/notifications/presentation/notification_permission_prompt.dart';
 import 'package:roadik/core/utils/app_strings.dart';
 import 'package:roadik/core/utils/app_toast.dart';
 import 'package:roadik/core/widgets/app_update_widgets.dart';
@@ -95,6 +96,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   int _exploreVehicleRequest = 0;
   AppUpdateEvaluation _updateEvaluation = AppUpdateEvaluation.upToDate;
   bool _forceUpdateDialogShown = false;
+  bool _notificationPromptScheduled = false;
 
   @override
   void initState() {
@@ -119,6 +121,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       if (AppPreferences().isLoggedIn) {
         context.read<ProfileCubit>().loadProfile();
         _refreshBadges();
+        _scheduleNotificationPermissionPrompt();
       }
       _startBadgePolling();
       AppBootstrapService.instance.appUpdateNotifier.addListener(
@@ -126,6 +129,21 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       );
       _evaluateAppUpdate();
     });
+  }
+
+  void _scheduleNotificationPermissionPrompt() {
+    if (_notificationPromptScheduled || !AppPreferences().isLoggedIn) return;
+    _notificationPromptScheduled = true;
+    unawaited(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      if (!mounted || !AppPreferences().isLoggedIn) return;
+      if (_forceUpdateDialogShown || _updateEvaluation.isForceRequired) return;
+      await NotificationPermissionPrompt.maybePromptOnMainScreen(
+        context,
+        shouldSkip: () =>
+            _forceUpdateDialogShown || _updateEvaluation.isForceRequired,
+      );
+    }());
   }
 
   void _onAppUpdateConfigChanged() {
