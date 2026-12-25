@@ -178,7 +178,10 @@ class AppleSignInIntegrationSettings {
 
   factory AppleSignInIntegrationSettings.fromJson(Map<String, dynamic> json) {
     final rawClient =
-        json['service_id']?.toString() ?? json['client_id']?.toString() ?? '';
+        json['services_id']?.toString() ??
+        json['service_id']?.toString() ??
+        json['client_id']?.toString() ??
+        '';
     final rawRedirect =
         json['redirect_uri']?.toString() ??
         json['callback_url']?.toString() ??

@@ -510,7 +510,8 @@ void main() {
           },
           'apple_sign_in': {
             'enabled': false,
-            'client_id': 'com.goroadik.web',
+            'bundle_id': 'com.goroadik.app',
+            'services_id': 'com.goroadik.web',
             'redirect_uri': 'https://www.goroadik.com/auth/apple/callback',
           },
         },
