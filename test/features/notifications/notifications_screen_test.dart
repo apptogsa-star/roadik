@@ -202,6 +202,7 @@ void main() {
             'billing',
             'activity',
             'support',
+            'marketing',
           ],
           notifications: const [
             NotificationEntry(
@@ -270,6 +271,14 @@ void main() {
       await tester.tap(find.byKey(const Key('notification_filter_support')));
       await tester.pumpAndSettle();
       expect(api.filters.last, 'support');
+
+      // Tap marketing filter
+      await tester.ensureVisible(
+        find.byKey(const Key('notification_filter_marketing')),
+      );
+      await tester.tap(find.byKey(const Key('notification_filter_marketing')));
+      await tester.pumpAndSettle();
+      expect(api.filters.last, 'marketing');
     },
   );
 }

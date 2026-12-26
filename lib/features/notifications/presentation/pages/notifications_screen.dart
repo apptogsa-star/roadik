@@ -43,7 +43,9 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     'billing',
     'activity',
     'support',
+    'marketing',
   ];
+  Map<String, String> _filterLabels = const {};
 
   bool get _isGuest =>
       _unauthorized || (!AppPreferences().isLoggedIn && widget.repository == null);
@@ -136,7 +138,10 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         if (inbox.available) {
           _notifications = List<NotificationEntry>.from(inbox.notifications);
           _unreadCount = unread.available ? unread.count : inbox.unreadCount;
-          if (inbox.filters.isNotEmpty) _filters = inbox.filters;
+          if (inbox.filters.isNotEmpty) {
+            _filters = inbox.filters;
+            _filterLabels = inbox.filterLabels;
+          }
         }
       });
       if (unread.available) {
@@ -247,6 +252,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     filterTitle: (key) => NotificationInteractions.filterTitle(
       key,
       isAr: Localizations.localeOf(context).languageCode == 'ar',
+      serverLabels: _filterLabels,
     ),
     timeLabel: (dateTime) => NotificationInteractions.timeLabel(
       dateTime,

@@ -149,7 +149,11 @@ class NotificationInteractions {
     );
   }
 
-  static String filterTitle(String key, {bool isAr = true}) {
+  static String filterTitle(
+    String key, {
+    bool isAr = true,
+    Map<String, String> serverLabels = const {},
+  }) {
     switch (key) {
       case 'all':
         return isAr ? 'الكل' : 'All';
@@ -163,10 +167,13 @@ class NotificationInteractions {
         return isAr ? 'النشاطات' : 'Activity';
       case 'support':
         return isAr ? 'الدعم الفني' : 'Support';
+      case 'marketing':
+        return isAr ? 'نصائح وتحديثات' : 'Tips & updates';
       case 'emergency':
         return isAr ? 'الطوارئ' : 'Emergency';
       default:
-        return key;
+        final label = serverLabels[key]?.trim();
+        return (label != null && label.isNotEmpty) ? label : key;
     }
   }
 

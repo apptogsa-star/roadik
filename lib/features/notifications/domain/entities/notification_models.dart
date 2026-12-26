@@ -53,12 +53,14 @@ class NotificationInbox {
   final List<NotificationEntry> notifications;
   final int unreadCount;
   final List<String> filters;
+  final Map<String, String> filterLabels;
 
   const NotificationInbox({
     required this.available,
     this.notifications = const [],
     this.unreadCount = 0,
     this.filters = const [],
+    this.filterLabels = const {},
   });
 }
 

@@ -85,6 +85,45 @@ void main() {
     },
   );
 
+  test(
+    'inbox parses meta.filters map including marketing filter and labels',
+    () async {
+      final requests = <RequestOptions>[];
+      final api = apiFor(
+        (_) => {
+          'status': true,
+          'data': <dynamic>[],
+          'meta': {
+            'unread_count': 0,
+            'filters': {
+              'all': 'All',
+              'unread': 'Unread',
+              'leads': 'Messages',
+              'billing': 'Billing',
+              'activity': 'Activity',
+              'support': 'Support',
+              'marketing': 'Tips & updates',
+            },
+          },
+        },
+        requests,
+      );
+
+      final inbox = await api.getNotifications(filter: 'marketing');
+      expect(requests.single.queryParameters['filter'], 'marketing');
+      expect(inbox.filters, [
+        'all',
+        'unread',
+        'leads',
+        'billing',
+        'activity',
+        'support',
+        'marketing',
+      ]);
+      expect(inbox.filterLabels['marketing'], 'Tips & updates');
+    },
+  );
+
   test('read actions call the documented POST routes', () async {
     final requests = <RequestOptions>[];
     final api = apiFor(

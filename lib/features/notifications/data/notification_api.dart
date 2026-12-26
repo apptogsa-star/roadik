@@ -46,13 +46,13 @@ class NotificationApi {
           : const <NotificationEntry>[];
       final meta = envelope.meta ?? _asMap(data['meta']);
       final rawFilters = meta['filters'];
+      final parsedFilters = _parseFilters(rawFilters);
       return NotificationInbox(
         available: true,
         notifications: notifications,
         unreadCount: _intValue(meta['unread_count'] ?? data['unread_count']),
-        filters: rawFilters is List
-            ? rawFilters.map((item) => item.toString()).toList(growable: false)
-            : const [],
+        filters: parsedFilters.keys,
+        filterLabels: parsedFilters.labels,
       );
     } on DioException catch (error) {
       if (error.response?.statusCode == 503) {
@@ -224,6 +224,36 @@ class NotificationApi {
       errors: envelope.errors,
       meta: envelope.meta,
     );
+  }
+
+  static ({List<String> keys, Map<String, String> labels}) _parseFilters(
+    dynamic rawFilters,
+  ) {
+    if (rawFilters is Map) {
+      final keys = <String>[];
+      final labels = <String, String>{};
+      for (final entry in rawFilters.entries) {
+        final key = entry.key.toString().trim();
+        if (key.isEmpty) continue;
+        keys.add(key);
+        final label = entry.value?.toString().trim() ?? '';
+        if (label.isNotEmpty) {
+          labels[key] = label;
+        }
+      }
+      return (
+        keys: List<String>.unmodifiable(keys),
+        labels: Map<String, String>.unmodifiable(labels),
+      );
+    }
+    if (rawFilters is List) {
+      final keys = rawFilters
+          .map((item) => item.toString().trim())
+          .where((item) => item.isNotEmpty)
+          .toList(growable: false);
+      return (keys: keys, labels: const <String, String>{});
+    }
+    return (keys: const <String>[], labels: const <String, String>{});
   }
 
   static Map<String, dynamic> _asMap(dynamic value) =>

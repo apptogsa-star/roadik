@@ -100,12 +100,12 @@ class AppSettings {
     ]);
 
     return AppSettings(
-      appName:
-          data['app_name']?.toString() ??
-          branding['app_name']?.toString() ??
-          store['name']?.toString() ??
-          data['name']?.toString() ??
-          'Elbayan',
+      appName: _firstNonEmpty([
+        data['app_name'],
+        branding['app_name'],
+        store['name'],
+        data['name'],
+      ], fallback: 'Roadik'),
       storeName: store['name']?.toString() ?? data['store_name']?.toString(),
       logoUrl:
           data['logo']?.toString() ??
@@ -195,6 +195,19 @@ class AppSettings {
     for (final key in keys) {
       if (featureFlags.containsKey(key)) {
         return featureFlags[key] ?? fallback;
+      }
+    }
+    return fallback;
+  }
+
+  static String _firstNonEmpty(
+    List<dynamic> candidates, {
+    required String fallback,
+  }) {
+    for (final candidate in candidates) {
+      final value = candidate?.toString().trim();
+      if (value != null && value.isNotEmpty) {
+        return value;
       }
     }
     return fallback;
