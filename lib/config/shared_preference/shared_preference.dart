@@ -16,14 +16,20 @@ class AppPreferences {
 
   static Future<void> init() async {
     _prefs ??= await SharedPreferences.getInstance();
-    _secureToken = await _secureStorage.read(key: _tokenKey);
+    try {
+      _secureToken = await _secureStorage.read(key: _tokenKey);
+    } catch (_) {
+      _secureToken = null;
+    }
 
     // Migrate tokens saved by older app builds from plain preferences.
     final legacyToken = _prefs!.getString(_tokenKey);
     if ((_secureToken == null || _secureToken!.isEmpty) &&
         legacyToken != null &&
         legacyToken.isNotEmpty) {
-      await _secureStorage.write(key: _tokenKey, value: legacyToken);
+      try {
+        await _secureStorage.write(key: _tokenKey, value: legacyToken);
+      } catch (_) {}
       _secureToken = legacyToken;
     }
     await _prefs!.remove(_tokenKey);
@@ -85,7 +91,9 @@ class AppPreferences {
       await clearToken();
       return;
     }
-    await _secureStorage.write(key: _tokenKey, value: token);
+    try {
+      await _secureStorage.write(key: _tokenKey, value: token);
+    } catch (_) {}
     _secureToken = token;
     await remove(_tokenKey);
     await NativeMapShareBridge.syncSession(token);
@@ -94,7 +102,9 @@ class AppPreferences {
   String? get token => _secureToken;
 
   Future<void> clearToken() async {
-    await _secureStorage.delete(key: _tokenKey);
+    try {
+      await _secureStorage.delete(key: _tokenKey);
+    } catch (_) {}
     _secureToken = null;
     await remove(_tokenKey);
     await NativeMapShareBridge.syncSession(null);
