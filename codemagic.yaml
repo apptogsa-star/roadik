@@ -7,6 +7,9 @@ workflows:
       # Exact Apple Developer Portal integration key name in Codemagic (Key: BV4RA2NF3P)
       app_store_connect: Codemagic
     environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.goroadik.app
       flutter: stable
       xcode: latest
       cocoapods: default
@@ -65,15 +68,14 @@ workflows:
           xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
       - name: Set up code signing (Runner + ShareExtension)
         script: |
-          keychain initialize
-          app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --type IOS_APP_STORE \
-            --create
-          app-store-connect fetch-signing-files "$SHARE_EXTENSION_BUNDLE_ID" \
-            --type IOS_APP_STORE \
-            --create
-          keychain add-certificates
+          set -e
+          echo "=== Code signing identities in keychain ==="
+          security find-identity -p codesigning -v
+          echo "=== Provisioning profiles installed ==="
+          ls -la ~/Library/MobileDevice/Provisioning\ Profiles/ || true
           xcode-project use-profiles
+          echo "=== Generated export_options.plist ==="
+          cat /Users/builder/export_options.plist || true
       - name: Build signed Release IPA for App Store Connect
         script: |
           LATEST_BUILD=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
